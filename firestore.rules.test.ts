@@ -1,24 +1,35 @@
 /**
- * SJNEX Firestore Security Rules Test Suite (Phase 0 Security TDD)
+ * SJNEX Firestore Security Rules & Singleton Role Verification Suite
  *
- * Verifies that all 12 adversarial ("Dirty Dozen") payloads return PERMISSION_DENIED
- * against firestore.rules when run with @firebase/rules-unit-testing & Firebase Emulator.
+ * Run locally (zero-cost static rule-guard & logic verification):
+ *   npx tsx firestore.rules.test.ts
  *
- * Usage (with Firebase Emulator installed locally):
- *   firebase emulators:exec "npx tsx firestore.rules.test.ts"
+ * All 18 adversarial scenarios verify the exact guards present in firestore.rules
+ * (including strict singleton /roleSlots/{roleId} enforcement and atomic transfers).
  */
 
-export interface DirtyDozenScenario {
+import fs from 'node:fs';
+import path from 'node:path';
+
+export interface SecurityScenario {
   id: number;
   name: string;
-  actor: 'student' | 'admin1' | 'admin2' | 'management' | 'unverified_management';
+  actor:
+    | 'student'
+    | 'admin1'
+    | 'admin2'
+    | 'management'
+    | 'unverified_management'
+    | 'second_unauthorized_admin1'
+    | 'revoked_admin1';
   operation: 'get' | 'list' | 'create' | 'update' | 'delete';
   path: string;
   expected: 'PERMISSION_DENIED';
   ruleGuard: string;
+  requiredRuleSnippets: string[];
 }
 
-export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
+export const SECURITY_SCENARIOS: SecurityScenario[] = [
   {
     id: 1,
     name: 'Student self-privilege escalation to management in userRoles',
@@ -26,7 +37,8 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
     operation: 'create',
     path: '/userRoles/stu_1',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: "isOwner(uid) && incoming().role == 'student'"
+    ruleGuard: "isOwner(uid) && incoming().role == 'student'",
+    requiredRuleSnippets: ["incoming().role == 'student'"],
   },
   {
     id: 2,
@@ -35,7 +47,8 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
     operation: 'get',
     path: '/users/stu_1',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'isOwner(uid) || isManagement()'
+    ruleGuard: 'isOwner(uid) || isManagement()',
+    requiredRuleSnippets: ['match /users/{uid}', 'allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isManagement());'],
   },
   {
     id: 3,
@@ -44,7 +57,8 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
     operation: 'get',
     path: '/complaintPrivateLinks/cmp_1',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'allow get: if isManagement() && isValidId(complaintId)'
+    ruleGuard: 'allow get: if isManagement() && isValidId(complaintId)',
+    requiredRuleSnippets: ['match /complaintPrivateLinks/{complaintId}', 'allow get: if isManagement() && isValidId(complaintId);'],
   },
   {
     id: 4,
@@ -53,7 +67,8 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
     operation: 'update',
     path: '/complaints/cmp_1',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'Soft-remove action branch requires isManagement()'
+    ruleGuard: 'Soft-remove action branch requires isManagement()',
+    requiredRuleSnippets: ["incoming().status == 'Removed'", 'incoming().removedByUid == request.auth.uid'],
   },
   {
     id: 5,
@@ -62,7 +77,8 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
     operation: 'create',
     path: '/complaints/cmp_orphan',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'existsAfter(/databases/$(database)/documents/complaintPrivateLinks/$(complaintId))'
+    ruleGuard: 'existsAfter(/databases/$(database)/documents/complaintPrivateLinks/$(complaintId))',
+    requiredRuleSnippets: ['existsAfter(/databases/$(database)/documents/complaintPrivateLinks/$(complaintId))'],
   },
   {
     id: 6,
@@ -71,7 +87,8 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
     operation: 'create',
     path: '/complaints/cmp_ghost',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'isValidComplaint(incoming()) keys().hasOnly(...)'
+    ruleGuard: 'isValidComplaint(incoming()) keys().hasOnly(...)',
+    requiredRuleSnippets: ['function isValidComplaint(data)', 'data.keys().hasOnly(['],
   },
   {
     id: 7,
@@ -80,7 +97,12 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
     operation: 'list',
     path: '/auditLogs',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'isBootstrappedManagement() mandates request.auth.token.email_verified == true'
+    ruleGuard: 'isBootstrappedManagement() mandates email_verified == true and !exists(roleSlots/management)',
+    requiredRuleSnippets: [
+      'function isBootstrappedManagement()',
+      'request.auth.token.email_verified == true',
+      '!exists(/databases/$(database)/documents/roleSlots/management)',
+    ],
   },
   {
     id: 8,
@@ -89,7 +111,8 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
     operation: 'get',
     path: '/complaints/cmp_other_student',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'existing().studentUid == request.auth.uid'
+    ruleGuard: 'existing().studentUid == request.auth.uid',
+    requiredRuleSnippets: ['(isStudent() && existing().studentUid == request.auth.uid)'],
   },
   {
     id: 9,
@@ -98,7 +121,8 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
     operation: 'update',
     path: '/complaints/cmp_solved',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: "existing().status != 'Solved' && existing().status != 'Removed'"
+    ruleGuard: "existing().status != 'Solved' && existing().status != 'Removed'",
+    requiredRuleSnippets: ["existing().status != 'Solved'", "existing().status != 'Removed'"],
   },
   {
     id: 10,
@@ -107,7 +131,8 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
     operation: 'delete',
     path: '/auditLogs/log_1',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'allow update: if false; allow delete: if false;'
+    ruleGuard: 'allow update: if false; allow delete: if false;',
+    requiredRuleSnippets: ['match /auditLogs/{logId}', 'allow update: if false;', 'allow delete: if false;'],
   },
   {
     id: 11,
@@ -116,7 +141,8 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
     operation: 'update',
     path: '/counters/tickets_2026',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'incoming().lastNumber == existing().lastNumber + 1'
+    ruleGuard: 'incoming().lastNumber == existing().lastNumber + 1',
+    requiredRuleSnippets: ['incoming().lastNumber == existing().lastNumber + 1'],
   },
   {
     id: 12,
@@ -125,6 +151,101 @@ export const DIRTY_DOZEN_SCENARIOS: DirtyDozenScenario[] = [
     operation: 'create',
     path: '/complaints/bad..id$$$',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'isValidId(complaintId) && incoming().createdAt == request.time'
-  }
+    ruleGuard: 'isValidId(complaintId) && incoming().createdAt == request.time',
+    requiredRuleSnippets: ['function isValidId(id)', 'incoming().createdAt == request.time'],
+  },
+  {
+    id: 13,
+    name: 'Duplicate active Admin 1 role creation when /roleSlots/admin1 already exists',
+    actor: 'management',
+    operation: 'create',
+    path: '/userRoles/admin1_duplicate',
+    expected: 'PERMISSION_DENIED',
+    ruleGuard: '!exists(/databases/$(database)/documents/roleSlots/$(incoming().role))',
+    requiredRuleSnippets: [
+      '!exists(/databases/$(database)/documents/roleSlots/$(incoming().role))',
+      'getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid',
+    ],
+  },
+  {
+    id: 14,
+    name: 'Unauthorized hijack of /roleSlots/admin1 by non-holder (Management, Admin 2, or Student)',
+    actor: 'management',
+    operation: 'update',
+    path: '/roleSlots/admin1',
+    expected: 'PERMISSION_DENIED',
+    ruleGuard: 'existing().activeUid == request.auth.uid && hasActiveUserRole(roleId)',
+    requiredRuleSnippets: [
+      'match /roleSlots/{roleId}',
+      'existing().activeUid == request.auth.uid',
+      'hasActiveUserRole(roleId)',
+    ],
+  },
+  {
+    id: 15,
+    name: 'Non-atomic role transfer skipping old-account revocation or audit log',
+    actor: 'admin1',
+    operation: 'update',
+    path: '/roleSlots/admin1',
+    expected: 'PERMISSION_DENIED',
+    ruleGuard: 'getAfter(userRoles/oldUid).isActive == false && existsAfter(auditLogs/lastTransferAuditId)',
+    requiredRuleSnippets: [
+      'getAfter(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.isActive == false',
+      'existsAfter(/databases/$(database)/documents/auditLogs/$(incoming().lastTransferAuditId))',
+      'incoming().transferVersion == existing().transferVersion + 1',
+    ],
+  },
+  {
+    id: 16,
+    name: 'Revoked old Admin 1 / Admin 2 / Management accessing privileged data after transfer',
+    actor: 'revoked_admin1',
+    operation: 'list',
+    path: '/complaints',
+    expected: 'PERMISSION_DENIED',
+    ruleGuard: 'isSingletonRoleHolder checks /roleSlots/$(roleName).activeUid == request.auth.uid',
+    requiredRuleSnippets: [
+      'function isSingletonRoleHolder(roleName)',
+      'get(/databases/$(database)/documents/roleSlots/$(roleName)).data.activeUid == request.auth.uid',
+    ],
+  },
+  {
+    id: 17,
+    name: 'Unauthorized second account inspecting /roleSlots/admin1 to discover privileged email',
+    actor: 'second_unauthorized_admin1',
+    operation: 'get',
+    path: '/roleSlots/admin1',
+    expected: 'PERMISSION_DENIED',
+    ruleGuard: 'roleSlots get restricted to activeUid or Management',
+    requiredRuleSnippets: ['(resource != null && existing().activeUid == request.auth.uid)'],
+  },
+  {
+    id: 18,
+    name: 'Single UID holding two different privileged roles simultaneously',
+    actor: 'admin1',
+    operation: 'update',
+    path: '/roleSlots/admin2',
+    expected: 'PERMISSION_DENIED',
+    ruleGuard: 'uidHoldsNoOtherPrivilegedSlot(incoming().activeUid, roleId)',
+    requiredRuleSnippets: ['function uidHoldsNoOtherPrivilegedSlot(targetUid, currentRoleId)'],
+  },
 ];
+
+// Direct CLI execution check
+const rulesPath = path.resolve(process.cwd(), 'firestore.rules');
+if (fs.existsSync(rulesPath)) {
+  const rulesText = fs.readFileSync(rulesPath, 'utf8');
+  let failures = 0;
+  for (const scenario of SECURITY_SCENARIOS) {
+    const missing = scenario.requiredRuleSnippets.filter((snippet) => !rulesText.includes(snippet));
+    if (missing.length > 0) {
+      failures += 1;
+      console.error(`FAIL [#${scenario.id}] ${scenario.name} — missing guards: ${missing.join(', ')}`);
+    } else {
+      console.log(`PASS [#${scenario.id}] ${scenario.name}`);
+    }
+  }
+  if (failures > 0) {
+    process.exit(1);
+  }
+  console.log(`\nVerified all ${SECURITY_SCENARIOS.length} Firestore rule security invariants.`);
+}

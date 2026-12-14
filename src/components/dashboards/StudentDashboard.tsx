@@ -439,50 +439,78 @@ export const StudentDashboard: React.FC = () => {
             </button>
           </div>
 
-          {/* Four Summary Cards */}
+          {/* Four Large Colourful Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-500">Total Complaints</p>
-                <span className="w-10 h-10 rounded-xl bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#172554] via-[#1E3A8A] to-[#1D4ED8] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-blue-400/30">
+              <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10" />
+              <div className="relative flex items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-blue-100">
+                  Total Complaints
+                </p>
+                <span className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
                   <FolderKanban className="w-5 h-5" />
                 </span>
               </div>
-              <p className="text-3xl font-extrabold text-[#172554] mt-3 tabular-nums">{counts.total}</p>
-              <p className="text-xs text-slate-500 mt-1">Logged under your student account</p>
+              <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                {counts.total}
+              </p>
+              <p className="relative text-xs font-medium text-blue-100 mt-1.5">
+                Logged under your student account
+              </p>
             </div>
 
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-500">Solved Complaints</p>
-                <span className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#075985] via-[#0284C7] to-[#0EA5E9] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-sky-300/40">
+              <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15" />
+              <div className="relative flex items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-sky-50">
+                  Solved Complaints
+                </p>
+                <span className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
                   <CheckCircle2 className="w-5 h-5" />
                 </span>
               </div>
-              <p className="text-3xl font-extrabold text-emerald-600 mt-3 tabular-nums">{counts.solved}</p>
-              <p className="text-xs text-slate-500 mt-1">Completed with recorded resolution</p>
+              <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                {counts.solved}
+              </p>
+              <p className="relative text-xs font-medium text-sky-50 mt-1.5">
+                Completed with recorded resolution
+              </p>
             </div>
 
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-500">Pending Complaints</p>
-                <span className="w-10 h-10 rounded-xl bg-[#FEF3C7] text-amber-700 flex items-center justify-center">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#C2410C] via-[#EA580C] to-[#F97316] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-orange-300/40">
+              <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15" />
+              <div className="relative flex items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-orange-50">
+                  Pending Complaints
+                </p>
+                <span className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
                   <Clock className="w-5 h-5" />
                 </span>
               </div>
-              <p className="text-3xl font-extrabold text-amber-600 mt-3 tabular-nums">{counts.pending}</p>
-              <p className="text-xs text-slate-500 mt-1">Awaiting review or approval</p>
+              <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                {counts.pending}
+              </p>
+              <p className="relative text-xs font-medium text-orange-50 mt-1.5">
+                Awaiting review or approval
+              </p>
             </div>
 
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-500">In Process Complaints</p>
-                <span className="w-10 h-10 rounded-xl bg-sky-50 text-[#0284C7] flex items-center justify-center">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#9D174D] via-[#DB2777] to-[#EC4899] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-pink-300/40">
+              <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15" />
+              <div className="relative flex items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-pink-50">
+                  In Process Complaints
+                </p>
+                <span className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
                   <RefreshCw className="w-5 h-5" />
                 </span>
               </div>
-              <p className="text-3xl font-extrabold text-[#0284C7] mt-3 tabular-nums">{counts.inProcess}</p>
-              <p className="text-xs text-slate-500 mt-1">Actively being resolved on campus</p>
+              <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                {counts.inProcess}
+              </p>
+              <p className="relative text-xs font-medium text-pink-50 mt-1.5">
+                Actively being resolved on campus
+              </p>
             </div>
           </div>
 
@@ -580,39 +608,46 @@ export const StudentDashboard: React.FC = () => {
       {/* 2. RAISE COMPLAINT */}
       {activeTab === 'raise' && (
         <div className="max-w-3xl space-y-6">
-          <div>
-            <h2 className="text-2xl font-extrabold text-[#172554]">Raise a Complaint</h2>
-            <p className="text-sm text-slate-500 mt-0.5">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#172554] via-[#DB2777] to-[#EA580C] p-6 sm:p-7 text-white shadow-lg">
+            <div className="pointer-events-none absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/10" />
+            <div className="pointer-events-none absolute right-20 -bottom-10 w-24 h-24 rounded-full bg-[#FACC15]/25" />
+            <p className="relative text-xs font-bold uppercase tracking-wider text-[#FEF08A]">
+              Confidential Grievance Submission
+            </p>
+            <h2 className="relative text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+              Raise a Complaint
+            </h2>
+            <p className="relative text-sm text-white/90 mt-1.5 max-w-2xl">
               Your name, roll number, and email are stored separately and visible only to SJCET Management.
             </p>
           </div>
 
           {submittedTicket && (
-            <div className="bg-white border border-emerald-200 rounded-2xl p-6 shadow-sm">
+            <div className="bg-gradient-to-br from-emerald-50 via-white to-sky-50 border-2 border-emerald-300 rounded-2xl p-6 shadow-md">
               <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
                   <h3 className="text-base font-bold text-[#172554]">Complaint Submitted Successfully</h3>
-                  <p className="text-sm text-slate-500 mt-1">
+                  <p className="text-sm text-slate-600 mt-1">
                     Your grievance has been assigned to Admin 1 with sequential ticket number:
                   </p>
-                  <p className="mt-2.5 inline-block px-4 py-1.5 rounded-xl bg-[#172554] text-[#FEF3C7] font-mono text-base font-bold tracking-wide shadow-sm">
+                  <p className="mt-2.5 inline-block px-4 py-1.5 rounded-xl bg-[#172554] text-[#FEF08A] font-mono text-base font-bold tracking-wide shadow-sm">
                     {submittedTicket.ticketNumber}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-3">
                     <button
                       type="button"
                       onClick={() => openTicketTracking(submittedTicket.complaintId)}
-                      className="px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] shadow-sm transition-colors cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#172554] to-[#0284C7] text-white text-xs font-semibold hover:opacity-95 shadow-sm transition-all cursor-pointer"
                     >
                       Track This Complaint
                     </button>
                     <button
                       type="button"
                       onClick={() => setSubmittedTicket(null)}
-                      className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-[#172554] hover:bg-[#F1F5F9] cursor-pointer"
+                      className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-[#172554] hover:bg-slate-50 cursor-pointer"
                     >
                       Submit Another
                     </button>
@@ -622,205 +657,213 @@ export const StudentDashboard: React.FC = () => {
             </div>
           )}
 
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 shadow-sm">
-            {submitError && (
-              <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{submitError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleRaiseSubmit} className="space-y-5">
-              <div>
-                <label className="block text-xs font-semibold text-[#172554] mb-1.5">
-                  Complaint Title <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  minLength={BLUEPRINT_LIMITS.title.min}
-                  maxLength={BLUEPRINT_LIMITS.title.max}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Drinking water cooler not working on Block B 2nd Floor"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[#172554] mb-1.5">
-                    Complaint Category <span className="text-rose-600">*</span>
-                  </label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value as ComplaintCategory)}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
-                  >
-                    {COMPLAINT_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+          <div className="rounded-2xl overflow-hidden border-2 border-[#38BDF8]/60 bg-white shadow-lg">
+            <div className="h-2 w-full bg-gradient-to-r from-[#172554] via-[#EC4899] via-[#F97316] via-[#FACC15] to-[#0EA5E9]" />
+            <div className="p-5 sm:p-8 bg-gradient-to-b from-white via-[#F8FAFC] to-[#EFF6FF]/40">
+              {submitError && (
+                <div className="mb-5 p-3.5 rounded-xl bg-red-600 text-white text-xs font-medium flex items-start gap-2 shadow-sm">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{submitError}</span>
                 </div>
+              )}
 
-                <div>
-                  <label className="block text-xs font-semibold text-[#172554] mb-1.5">
-                    Department or Location <span className="text-rose-600">*</span>
+              <form onSubmit={handleRaiseSubmit} className="space-y-5">
+                {/* Dark Blue Box: Complaint Title */}
+                <div className="rounded-2xl bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE]/80 border-2 border-[#60A5FA]/70 p-4 sm:p-5 shadow-xs">
+                  <label className="block text-xs font-extrabold uppercase tracking-wide text-[#172554] mb-2">
+                    Complaint Title <span className="text-red-600">*</span>
                   </label>
                   <input
                     type="text"
                     required
-                    minLength={BLUEPRINT_LIMITS.location.min}
-                    maxLength={BLUEPRINT_LIMITS.location.max}
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    placeholder="e.g., CAI Block, Room 204 / Boys Hostel Wing A"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                    minLength={BLUEPRINT_LIMITS.title.min}
+                    maxLength={BLUEPRINT_LIMITS.title.max}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g., Drinking water cooler not working on Block B 2nd Floor"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white border border-[#93C5FD] text-[#172554] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/40 focus:border-[#1D4ED8]"
                   />
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#172554] mb-1.5">
-                  Detailed Description <span className="text-rose-600">*</span>
-                </label>
-                <textarea
-                  required
-                  rows={5}
-                  minLength={BLUEPRINT_LIMITS.description.min}
-                  maxLength={BLUEPRINT_LIMITS.description.max}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe the issue clearly, when it started, and how it affects students. Avoid writing your name or roll number here to preserve anonymity during Admin 1 & Admin 2 review."
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
-                />
-                <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
-                  {description.length} / {BLUEPRINT_LIMITS.description.max} characters (min {BLUEPRINT_LIMITS.description.min})
-                </p>
-              </div>
+                {/* Pink & Orange Boxes: Category + Location */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="rounded-2xl bg-gradient-to-br from-[#FDF2F8] to-[#FCE7F3] border-2 border-[#F472B6]/70 p-4 sm:p-5 shadow-xs">
+                    <label className="block text-xs font-extrabold uppercase tracking-wide text-[#9D174D] mb-2">
+                      Complaint Category <span className="text-red-600">*</span>
+                    </label>
+                    <select
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value as ComplaintCategory)}
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#F472B6] bg-white text-[#172554] font-medium focus:outline-none focus:ring-2 focus:ring-[#DB2777]/35 focus:border-[#DB2777]"
+                    >
+                      {COMPLAINT_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#172554] mb-1.5">
-                  Optional Evidence Notes
-                </label>
-                <textarea
-                  rows={3}
-                  maxLength={BLUEPRINT_LIMITS.evidenceNotes.max}
-                  value={evidenceNotes}
-                  onChange={(e) => setEvidenceNotes(e.target.value)}
-                  placeholder="Optional: Equipment serial/asset tag, bus route number, lab workstation number, or exact time of observation."
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
-                />
-              </div>
+                  <div className="rounded-2xl bg-gradient-to-br from-[#FFF7ED] to-[#FFEDD5] border-2 border-[#FB923C]/75 p-4 sm:p-5 shadow-xs">
+                    <label className="block text-xs font-extrabold uppercase tracking-wide text-[#9A3412] mb-2">
+                      Department or Location <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={BLUEPRINT_LIMITS.location.min}
+                      maxLength={BLUEPRINT_LIMITS.location.max}
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      placeholder="e.g., CAI Block, Room 204 / Boys Hostel Wing A"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white border border-[#FDBA74] text-[#172554] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#EA580C]/35 focus:border-[#EA580C]"
+                    />
+                  </div>
+                </div>
 
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                  <label className="block text-xs font-semibold text-[#172554]">
-                    Optional Evidence Picture (JPG / PNG / WebP)
+                {/* Yellow Box: Detailed Description */}
+                <div className="rounded-2xl bg-gradient-to-br from-[#FEFCE8] to-[#FEF08A]/70 border-2 border-[#FACC15] p-4 sm:p-5 shadow-xs">
+                  <label className="block text-xs font-extrabold uppercase tracking-wide text-[#854D0E] mb-2">
+                    Detailed Description <span className="text-red-600">*</span>
                   </label>
-                  <input
-                    ref={raisePhotoInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleRaisePhotoPick}
-                    className="hidden"
+                  <textarea
+                    required
+                    rows={5}
+                    minLength={BLUEPRINT_LIMITS.description.min}
+                    maxLength={BLUEPRINT_LIMITS.description.max}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Describe the issue clearly, when it started, and how it affects students. Avoid writing your name or roll number here to preserve anonymity during Admin 1 & Admin 2 review."
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white border border-[#EAB308]/80 text-[#172554] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/35 focus:border-[#CA8A04]"
                   />
-                  {raisePhoto && (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={raisePhotoBusy}
-                        onClick={() => raisePhotoInputRef.current?.click()}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#2563EB]/30 bg-[#2563EB]/5 text-xs font-semibold text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors cursor-pointer"
-                      >
-                        <Camera className="w-3.5 h-3.5" />
-                        Change Picture
-                      </button>
-                      <button
-                        type="button"
-                        disabled={raisePhotoBusy}
-                        onClick={() => {
-                          setRaisePhoto(null);
-                          setRaisePhotoErr(null);
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Remove
-                      </button>
+                  <p className="text-[11px] font-semibold text-[#854D0E] mt-1.5 tabular-nums">
+                    {description.length} / {BLUEPRINT_LIMITS.description.max} characters (min {BLUEPRINT_LIMITS.description.min})
+                  </p>
+                </div>
+
+                {/* Red / Rose Box: Optional Evidence Notes */}
+                <div className="rounded-2xl bg-gradient-to-br from-[#FEF2F2] to-[#FEE2E2]/90 border-2 border-[#F87171]/75 p-4 sm:p-5 shadow-xs">
+                  <label className="block text-xs font-extrabold uppercase tracking-wide text-[#991B1B] mb-2">
+                    Optional Evidence Notes
+                  </label>
+                  <textarea
+                    rows={3}
+                    maxLength={BLUEPRINT_LIMITS.evidenceNotes.max}
+                    value={evidenceNotes}
+                    onChange={(e) => setEvidenceNotes(e.target.value)}
+                    placeholder="Optional: Equipment serial/asset tag, bus route number, lab workstation number, or exact time of observation."
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white border border-[#FCA5A5] text-[#172554] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#DC2626]/35 focus:border-[#DC2626]"
+                  />
+                </div>
+
+                {/* Sky Blue Box: Optional Evidence Picture */}
+                <div className="rounded-2xl bg-gradient-to-br from-[#F0F9FF] to-[#E0F2FE] border-2 border-[#38BDF8] p-4 sm:p-5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <label className="block text-xs font-extrabold uppercase tracking-wide text-[#075985]">
+                      Optional Evidence Picture (JPG / PNG / WebP)
+                    </label>
+                    <input
+                      ref={raisePhotoInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleRaisePhotoPick}
+                      className="hidden"
+                    />
+                    {raisePhoto && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={raisePhotoBusy}
+                          onClick={() => raisePhotoInputRef.current?.click()}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#2563EB]/30 bg-white text-xs font-semibold text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors cursor-pointer"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          Change Picture
+                        </button>
+                        <button
+                          type="button"
+                          disabled={raisePhotoBusy}
+                          onClick={() => {
+                            setRaisePhoto(null);
+                            setRaisePhotoErr(null);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Remove
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {raisePhotoErr && (
+                    <div className="mb-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{raisePhotoErr}</span>
                     </div>
                   )}
+
+                  {raisePhoto ? (
+                    <div className="rounded-xl overflow-hidden border border-[#38BDF8] bg-white">
+                      <img
+                        src={raisePhoto.photoDataUrl}
+                        alt="Selected complaint evidence preview"
+                        className="w-full max-h-64 object-cover"
+                      />
+                      <div className="px-3.5 py-2 bg-white border-t border-sky-200 flex items-center justify-between gap-2 text-xs text-slate-600">
+                        <span className="truncate font-medium">{raisePhoto.fileName}</span>
+                        <span className="text-emerald-700 font-semibold shrink-0">Ready to attach</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={raisePhotoBusy}
+                      onClick={() => raisePhotoInputRef.current?.click()}
+                      className="w-full p-5 rounded-xl border-2 border-dashed border-[#0284C7] hover:border-[#1D4ED8] bg-gradient-to-br from-[#DBEAFE] via-[#E0F2FE] to-[#BAE6FD]/80 hover:from-[#BFDBFE] hover:to-[#7DD3FC]/70 transition-all shadow-2xs flex flex-col items-center justify-center gap-2 text-center cursor-pointer disabled:opacity-60"
+                    >
+                      <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#1D4ED8] to-[#0284C7] text-white shadow-sm flex items-center justify-center">
+                        {raisePhotoBusy ? (
+                          <RefreshCw className="w-5 h-5 animate-spin" />
+                        ) : (
+                          <ImageIcon className="w-5 h-5" />
+                        )}
+                      </span>
+                      <span className="text-sm font-bold text-[#172554]">
+                        {raisePhotoBusy ? 'Compressing photo...' : 'Upload Evidence Picture'}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#075985]">
+                        Auto-compressed for ₹0 free tier · Camera/GPS metadata stripped automatically · Avoid including your face or ID card
+                      </span>
+                    </button>
+                  )}
+
+                  <div className="mt-3 p-3 rounded-xl bg-white/90 border border-sky-200 flex items-start gap-2 text-xs text-[#0C4A6E]">
+                    <Info className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" />
+                    <span>
+                      Evidence photos are visible to assigned staff so they can inspect the issue quickly. You can also upload, change, or remove the photo anytime from Track Complaint while the ticket is open.
+                    </span>
+                  </div>
                 </div>
 
-                {raisePhotoErr && (
-                  <div className="mb-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{raisePhotoErr}</span>
-                  </div>
-                )}
-
-                {raisePhoto ? (
-                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
-                    <img
-                      src={raisePhoto.photoDataUrl}
-                      alt="Selected complaint evidence preview"
-                      className="w-full max-h-64 object-cover"
-                    />
-                    <div className="px-3.5 py-2 bg-white border-t border-slate-200/80 flex items-center justify-between gap-2 text-xs text-slate-600">
-                      <span className="truncate font-medium">{raisePhoto.fileName}</span>
-                      <span className="text-emerald-700 font-semibold shrink-0">Ready to attach</span>
-                    </div>
-                  </div>
-                ) : (
+                <div className="pt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-7 py-3 rounded-xl bg-gradient-to-r from-[#172554] via-[#2563EB] to-[#0284C7] text-white text-sm font-bold hover:opacity-95 shadow-md hover:shadow-lg transition-all cursor-pointer disabled:opacity-60"
+                  >
+                    {submitting ? 'Generating Ticket...' : 'Submit Complaint'}
+                  </button>
                   <button
                     type="button"
-                    disabled={raisePhotoBusy}
-                    onClick={() => raisePhotoInputRef.current?.click()}
-                    className="w-full p-5 rounded-xl border-2 border-dashed border-[#2563EB]/60 hover:border-[#1D4ED8] bg-gradient-to-br from-[#EFF6FF] via-[#DBEAFE]/80 to-[#E0F2FE] hover:from-[#DBEAFE] hover:to-[#BAE6FD]/80 transition-all shadow-2xs flex flex-col items-center justify-center gap-2 text-center cursor-pointer disabled:opacity-60"
+                    onClick={() => setActiveTab('dashboard')}
+                    className="px-5 py-3 rounded-xl border-2 border-slate-200 bg-white text-sm font-semibold text-[#172554] hover:bg-slate-100 cursor-pointer"
                   >
-                    <span className="w-11 h-11 rounded-xl bg-[#2563EB] text-white shadow-sm flex items-center justify-center">
-                      {raisePhotoBusy ? (
-                        <RefreshCw className="w-5 h-5 animate-spin" />
-                      ) : (
-                        <ImageIcon className="w-5 h-5" />
-                      )}
-                    </span>
-                    <span className="text-sm font-bold text-[#1D4ED8]">
-                      {raisePhotoBusy ? 'Compressing photo...' : 'Upload Evidence Picture'}
-                    </span>
-                    <span className="text-[11px] text-[#1E40AF]/80">
-                      Auto-compressed for ₹0 free tier · Camera/GPS metadata stripped automatically · Avoid including your face or ID card
-                    </span>
+                    Cancel
                   </button>
-                )}
-
-                <div className="mt-2.5 p-3 rounded-xl bg-sky-50/70 border border-sky-200/70 flex items-start gap-2 text-xs text-slate-600">
-                  <Info className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" />
-                  <span>
-                    Evidence photos are visible to assigned staff so they can inspect the issue quickly. You can also upload, change, or remove the photo anytime from Track Complaint while the ticket is open.
-                  </span>
                 </div>
-              </div>
-
-              <div className="pt-2 flex items-center gap-3">
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-6 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-sm transition-all cursor-pointer disabled:opacity-60"
-                >
-                  {submitting ? 'Generating Ticket...' : 'Submit Complaint'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('dashboard')}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-[#F1F5F9] cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
         </div>
       )}

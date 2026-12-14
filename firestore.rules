@@ -8,7 +8,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // GLOBAL HARDENED PRIMITIVES
+    // GLOBAL HARDENED PRIMITIVES (Strict Singleton Privileged Role Enforcement)
     // =========================================================================
     function isSignedIn() {
       return request.auth != null;
@@ -46,31 +46,56 @@ service cloud.firestore {
       return email is string && email.size() >= 14 && email.size() <= 180 && email.matches('^[a-zA-Z0-9._%+\\-]+@sjcet\\.ac\\.in$');
     }
 
-    function isBootstrappedManagement() {
-      return isVerified() && request.auth.token.email == 'v490vaishu@gmail.com';
+    function isPrivilegedRoleId(roleId) {
+      return roleId in ['admin1', 'admin2', 'management'];
     }
 
-    function hasActiveRole(roleName) {
+    // Bootstrap Management applies ONLY before /roleSlots/management is initialized.
+    // Once /roleSlots/management exists, ONLY its single activeUid holds Management power.
+    function isBootstrappedManagement() {
+      return isVerified()
+        && request.auth.token.email == 'v490vaishu@gmail.com'
+        && !exists(/databases/$(database)/documents/roleSlots/management);
+    }
+
+    function hasActiveUserRole(roleName) {
       return isSignedIn()
         && exists(/databases/$(database)/documents/userRoles/$(request.auth.uid))
         && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.role == roleName
         && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.isActive == true;
     }
 
+    // Database-enforced singleton authority check:
+    // Guarantees ONLY ONE Firebase Auth UID can ever act as admin1, admin2, or management.
+    function isSingletonRoleHolder(roleName) {
+      return isVerified()
+        && isPrivilegedRoleId(roleName)
+        && exists(/databases/$(database)/documents/roleSlots/$(roleName))
+        && get(/databases/$(database)/documents/roleSlots/$(roleName)).data.activeUid == request.auth.uid
+        && hasActiveUserRole(roleName);
+    }
+
+    // Prevents a single UID from simultaneously holding two different privileged roles.
+    function uidHoldsNoOtherPrivilegedSlot(targetUid, currentRoleId) {
+      return (currentRoleId == 'admin1' || !exists(/databases/$(database)/documents/roleSlots/admin1) || get(/databases/$(database)/documents/roleSlots/admin1).data.activeUid != targetUid)
+        && (currentRoleId == 'admin2' || !exists(/databases/$(database)/documents/roleSlots/admin2) || get(/databases/$(database)/documents/roleSlots/admin2).data.activeUid != targetUid)
+        && (currentRoleId == 'management' || !exists(/databases/$(database)/documents/roleSlots/management) || get(/databases/$(database)/documents/roleSlots/management).data.activeUid != targetUid);
+    }
+
     function isManagement() {
-      return isBootstrappedManagement() || hasActiveRole('management');
+      return isBootstrappedManagement() || isSingletonRoleHolder('management');
     }
 
     function isAdmin1() {
-      return hasActiveRole('admin1');
+      return isSingletonRoleHolder('admin1');
     }
 
     function isAdmin2() {
-      return hasActiveRole('admin2');
+      return isSingletonRoleHolder('admin2');
     }
 
     function isStudent() {
-      return hasActiveRole('student');
+      return hasActiveUserRole('student');
     }
 
     function isStaff() {
@@ -80,6 +105,30 @@ service cloud.firestore {
     // =========================================================================
     // VALIDATION BLUEPRINTS (Synchronized verbatim with firebase-blueprint.json)
     // =========================================================================
+    function isValidRoleSlot(data) {
+      return data.keys().hasAll([
+          'role', 'activeUid', 'activeEmail', 'activeDisplayName',
+          'transferVersion', 'previousUid', 'previousEmail',
+          'lastTransferAuditId', 'assignedByUid', 'assignedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'role', 'activeUid', 'activeEmail', 'activeDisplayName',
+          'transferVersion', 'previousUid', 'previousEmail',
+          'lastTransferAuditId', 'assignedByUid', 'assignedAt', 'updatedAt'
+        ])
+        && isPrivilegedRoleId(data.role)
+        && isValidId(data.activeUid)
+        && data.activeEmail is string && data.activeEmail.size() >= 5 && data.activeEmail.size() <= 180
+        && data.activeDisplayName is string && data.activeDisplayName.size() >= 2 && data.activeDisplayName.size() <= 120
+        && data.transferVersion is int && data.transferVersion >= 1 && data.transferVersion <= 100000
+        && data.previousUid is string && data.previousUid.size() <= 128
+        && data.previousEmail is string && data.previousEmail.size() <= 180
+        && isValidId(data.lastTransferAuditId)
+        && isValidId(data.assignedByUid)
+        && data.assignedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidUserProfile(data) {
       return data.keys().hasAll([
           'uid', 'fullName', 'email', 'rollNumber', 'department',
@@ -355,6 +404,85 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // =========================================================================
+    // 0. ROLE SLOTS (Singleton Privileged Role Registry — Max 1 Per Role)
+    // =========================================================================
+    match /roleSlots/{roleId} {
+      // Never leak privileged account details to students or unauthorized accounts.
+      // Only the current slot holder (or Management) may read a populated slot.
+      allow get: if isVerified()
+        && isValidId(roleId)
+        && isPrivilegedRoleId(roleId)
+        && (
+          isManagement() ||
+          (resource != null && existing().activeUid == request.auth.uid) ||
+          (resource == null && hasActiveUserRole(roleId))
+        );
+
+      allow list: if isManagement();
+
+      // One-time initialization of an unassigned singleton slot:
+      // 1) Bootstrapped Management initializes /roleSlots/management once.
+      // 2) Management initializes empty /roleSlots/admin1 or /roleSlots/admin2 once.
+      // 3) Pre-existing verified legacy admin1/admin2 claims empty slot once on login.
+      allow create: if isVerified()
+        && isValidId(roleId)
+        && isPrivilegedRoleId(roleId)
+        && isValidRoleSlot(incoming())
+        && incoming().role == roleId
+        && incoming().transferVersion == 1
+        && incoming().previousUid == ''
+        && incoming().previousEmail == ''
+        && incoming().assignedByUid == request.auth.uid
+        && incoming().assignedAt == request.time
+        && incoming().updatedAt == request.time
+        && uidHoldsNoOtherPrivilegedSlot(incoming().activeUid, roleId)
+        && existsAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid))
+        && getAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid)).data.role == roleId
+        && getAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid)).data.isActive == true
+        && existsAfter(/databases/$(database)/documents/auditLogs/$(incoming().lastTransferAuditId))
+        && (
+          (roleId == 'management' && isBootstrappedManagement() && incoming().activeUid == request.auth.uid) ||
+          (roleId in ['admin1', 'admin2'] && isManagement()) ||
+          (roleId in ['admin1', 'admin2'] && incoming().activeUid == request.auth.uid && hasActiveUserRole(roleId))
+        );
+
+      // Atomic Credential-Verified Role Transfer:
+      // ONLY the currently active singleton holder can transfer THEIR OWN role to a new UID.
+      // Atomically enforces:
+      //   1. Previous holder's userRoles/{oldUid}.isActive becomes false
+      //   2. New holder's userRoles/{newUid} has role == roleId && isActive == true
+      //   3. New holder holds no other privileged slot
+      //   4. Immutable auditLogs/{lastTransferAuditId} is created in the same batch
+      allow update: if isVerified()
+        && isValidId(roleId)
+        && isPrivilegedRoleId(roleId)
+        && isValidRoleSlot(incoming())
+        && incoming().role == existing().role
+        && existing().activeUid == request.auth.uid
+        && hasActiveUserRole(roleId)
+        && incoming().activeUid != existing().activeUid
+        && incoming().previousUid == request.auth.uid
+        && incoming().previousEmail == existing().activeEmail
+        && incoming().transferVersion == existing().transferVersion + 1
+        && incoming().assignedByUid == request.auth.uid
+        && incoming().assignedAt == request.time
+        && incoming().updatedAt == request.time
+        && uidHoldsNoOtherPrivilegedSlot(incoming().activeUid, roleId)
+        && existsAfter(/databases/$(database)/documents/userRoles/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.isActive == false
+        && existsAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid))
+        && getAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid)).data.role == roleId
+        && getAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid)).data.isActive == true
+        && existsAfter(/databases/$(database)/documents/auditLogs/$(incoming().lastTransferAuditId))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'activeUid', 'activeEmail', 'activeDisplayName', 'transferVersion',
+          'previousUid', 'previousEmail', 'lastTransferAuditId',
+          'assignedByUid', 'assignedAt', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
 
     // =========================================================================
     // 1. USERS (Private Institutional Profiles — Admin 1 & Admin 2 BLOCKED)
@@ -370,6 +498,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
+          // Action 1: Student self-registration
           (isOwner(uid)
             && incoming().role == 'student'
             && incoming().email == request.auth.token.email
@@ -378,7 +507,20 @@ service cloud.firestore {
             && incoming().policyAcceptedAt == request.time
             && incoming().policyVersion is string
             && incoming().policyVersion.size() >= 1) ||
-          isManagement()
+          // Action 2: Management creating profile during bootstrap or initial empty slot setup
+          (isManagement()
+            && (
+              incoming().role == 'student' ||
+              (isPrivilegedRoleId(incoming().role)
+                && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
+                && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid)
+            )) ||
+          // Action 3: Current privileged role holder creating staff profile for verified transferee in atomic transfer
+          (isPrivilegedRoleId(incoming().role)
+            && isSingletonRoleHolder(incoming().role)
+            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.previousUid == request.auth.uid)
         );
 
       allow update: if isVerified()
@@ -389,6 +531,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
+          // Action 1: Profile owner updating personal academic fields (role immutable)
           (isOwner(uid)
             && incoming().role == existing().role
             && (
@@ -400,15 +543,30 @@ service cloud.firestore {
                 && incoming().policyVersion is string
                 && incoming().policyVersion.size() >= 1)
             )) ||
+          // Action 2: Management updating profile fields (cannot escalate to occupied privileged slot)
           (isManagement()
-            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'designation', 'role', 'updatedAt']))
+            && (
+              incoming().role == existing().role ||
+              incoming().role == 'student' ||
+              (isPrivilegedRoleId(incoming().role)
+                && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
+                && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid)
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'designation', 'role', 'updatedAt'])) ||
+          // Action 3: Atomic role transfer updating transferee's role & designation
+          (isPrivilegedRoleId(incoming().role)
+            && isSingletonRoleHolder(incoming().role)
+            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.previousUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'designation', 'role', 'updatedAt']))
         );
 
       allow delete: if false;
     }
 
     // =========================================================================
-    // 2. USER ROLES (Authoritative RBAC — Self-Escalation Mathematically Blocked)
+    // 2. USER ROLES (Authoritative RBAC — Singleton-Bound Privileged Roles)
     // =========================================================================
     match /userRoles/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isManagement());
@@ -421,23 +579,85 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
+          // Action 1: Student self-registration (role strictly 'student')
           (isOwner(uid)
             && incoming().role == 'student'
             && incoming().isActive == true
             && incoming().assignedBy == request.auth.uid
             && incoming().email == request.auth.token.email) ||
-          (isManagement() && incoming().assignedBy == request.auth.uid)
+          // Action 2: Bootstrapped Management creating own role atomically with /roleSlots/management
+          (isBootstrappedManagement()
+            && isOwner(uid)
+            && incoming().role == 'management'
+            && incoming().isActive == true
+            && incoming().assignedBy == request.auth.uid
+            && existsAfter(/databases/$(database)/documents/roleSlots/management)
+            && getAfter(/databases/$(database)/documents/roleSlots/management).data.activeUid == uid) ||
+          // Action 3: Management initializing empty admin1/admin2 slot atomically
+          (isManagement()
+            && incoming().assignedBy == request.auth.uid
+            && incoming().role in ['admin1', 'admin2']
+            && incoming().isActive == true
+            && !exists(/databases/$(database)/documents/roleSlots/$(incoming().role))
+            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid) ||
+          // Action 4: Current singleton holder granting role to verified transferee atomically
+          (isPrivilegedRoleId(incoming().role)
+            && incoming().isActive == true
+            && incoming().assignedBy == request.auth.uid
+            && isSingletonRoleHolder(incoming().role)
+            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.previousUid == request.auth.uid)
         );
 
       allow update: if isVerified()
         && isValidId(uid)
         && isValidUserRole(incoming())
-        && isManagement()
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().assignedBy == request.auth.uid
-        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'isActive', 'assignedBy', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'isActive', 'assignedBy', 'updatedAt'])
+        && (
+          // Action 1: Management toggling active status of a student account
+          (isManagement()
+            && existing().role == 'student'
+            && incoming().role == 'student') ||
+          // Action 2: Management binding an existing user to an unassigned admin1/admin2 slot atomically
+          (isManagement()
+            && incoming().role in ['admin1', 'admin2']
+            && incoming().isActive == true
+            && !exists(/databases/$(database)/documents/roleSlots/$(incoming().role))
+            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid) ||
+          // Action 3: Management deactivating a legacy/non-slot privileged role record (cannot activate duplicates)
+          (isManagement()
+            && isPrivilegedRoleId(existing().role)
+            && incoming().role == existing().role
+            && incoming().isActive == false
+            && (!exists(/databases/$(database)/documents/roleSlots/$(existing().role))
+              || get(/databases/$(database)/documents/roleSlots/$(existing().role)).data.activeUid != uid)) ||
+          // Action 4: Current singleton holder revoking own role atomically during transfer
+          (isOwner(uid)
+            && isPrivilegedRoleId(existing().role)
+            && existing().isActive == true
+            && incoming().role == existing().role
+            && incoming().isActive == false
+            && exists(/databases/$(database)/documents/roleSlots/$(existing().role))
+            && get(/databases/$(database)/documents/roleSlots/$(existing().role)).data.activeUid == request.auth.uid
+            && existsAfter(/databases/$(database)/documents/roleSlots/$(existing().role))
+            && getAfter(/databases/$(database)/documents/roleSlots/$(existing().role)).data.previousUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/roleSlots/$(existing().role)).data.activeUid != request.auth.uid) ||
+          // Action 5: Current singleton holder transferring role to an existing non-student userRoles/{newUid} atomically
+          (isPrivilegedRoleId(incoming().role)
+            && existing().role != 'student'
+            && incoming().isActive == true
+            && isSingletonRoleHolder(incoming().role)
+            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.previousUid == request.auth.uid)
+        );
 
       allow delete: if false;
     }
@@ -787,7 +1007,15 @@ service cloud.firestore {
           (isStudent() && incoming().actorRole == 'student' && incoming().targetType == 'complaint') ||
           (isAdmin1() && incoming().actorRole == 'admin1') ||
           (isAdmin2() && incoming().actorRole == 'admin2') ||
-          (isManagement() && incoming().actorRole == 'management')
+          (isManagement() && incoming().actorRole == 'management') ||
+          // Allows one-time legacy admin1/admin2 slot claim audit log inside the atomic init batch
+          (incoming().actorRole in ['admin1', 'admin2']
+            && incoming().targetType == 'role'
+            && hasActiveUserRole(incoming().actorRole)
+            && !exists(/databases/$(database)/documents/roleSlots/$(incoming().actorRole))
+            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().actorRole))
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().actorRole)).data.activeUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().actorRole)).data.lastTransferAuditId == logId)
         );
 
       allow update: if false;

@@ -1419,62 +1419,95 @@ export const ManagementDashboard: React.FC = () => {
           </div>
 
           {activeTab === 'dashboard' && (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-slate-500">Total</p>
-                  <span className="w-8 h-8 rounded-xl bg-[#172554]/10 text-[#172554] flex items-center justify-center">
-                    <FileStack className="w-4 h-4" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#172554] via-[#1E3A8A] to-[#1D4ED8] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-blue-400/30">
+                <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10" />
+                <div className="relative flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-blue-100">
+                    Total Complaints
+                  </p>
+                  <span className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                    <FileStack className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="text-2xl font-extrabold text-[#172554] mt-3 tabular-nums">{counts.total}</p>
+                <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                  {counts.total}
+                </p>
               </div>
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-emerald-700">Solved</p>
-                  <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                    <CheckCircle2 className="w-4 h-4" />
+
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#9D174D] via-[#DB2777] to-[#EC4899] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-pink-300/40">
+                <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15" />
+                <div className="relative flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-pink-50">
+                    Solved
+                  </p>
+                  <span className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="text-2xl font-extrabold text-emerald-600 mt-3 tabular-nums">{counts.solved}</p>
+                <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                  {counts.solved}
+                </p>
               </div>
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-amber-700">Pending</p>
-                  <span className="w-8 h-8 rounded-xl bg-[#FEF3C7] text-amber-700 flex items-center justify-center">
-                    <Clock className="w-4 h-4" />
+
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#C2410C] via-[#EA580C] to-[#F97316] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-orange-300/40">
+                <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15" />
+                <div className="relative flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-orange-50">
+                    Pending
+                  </p>
+                  <span className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                    <Clock className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="text-2xl font-extrabold text-amber-600 mt-3 tabular-nums">{counts.pending}</p>
+                <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                  {counts.pending}
+                </p>
               </div>
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[#2563EB]">In Process</p>
-                  <span className="w-8 h-8 rounded-xl bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center">
-                    <RefreshCw className="w-4 h-4" />
+
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#075985] via-[#0284C7] to-[#0EA5E9] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-sky-300/40">
+                <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15" />
+                <div className="relative flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-sky-50">
+                    In Process
+                  </p>
+                  <span className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                    <RefreshCw className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="text-2xl font-extrabold text-[#2563EB] mt-3 tabular-nums">{counts.inProcess}</p>
+                <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                  {counts.inProcess}
+                </p>
               </div>
-              <div className="bg-[#FEF3C7]/60 border border-amber-300/80 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-[#172554]">Approvals</p>
-                  <span className="w-8 h-8 rounded-xl bg-[#172554] text-[#FEF3C7] flex items-center justify-center">
-                    <FileSignature className="w-4 h-4" />
+
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#FEF08A] via-[#FACC15] to-[#F59E0B] p-5 sm:p-6 text-[#172554] shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-amber-400/70">
+                <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/30" />
+                <div className="relative flex items-center justify-between gap-2">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#172554]">
+                    Approvals
+                  </p>
+                  <span className="w-11 h-11 rounded-xl bg-[#172554]/15 text-[#172554] flex items-center justify-center shrink-0">
+                    <FileSignature className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="text-2xl font-extrabold text-[#172554] mt-3 tabular-nums">
+                <p className="relative text-4xl font-extrabold text-[#172554] mt-3 tabular-nums">
                   {counts.approvalRequests}
                 </p>
               </div>
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-slate-500">Removed</p>
-                  <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
-                    <Trash2 className="w-4 h-4" />
+
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#DC2626] to-[#EF4444] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-red-300/40">
+                <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15" />
+                <div className="relative flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-red-50">
+                    Removed
+                  </p>
+                  <span className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                    <Trash2 className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="text-2xl font-extrabold text-slate-600 mt-3 tabular-nums">{counts.removed}</p>
+                <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                  {counts.removed}
+                </p>
               </div>
             </div>
           )}

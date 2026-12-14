@@ -870,6 +870,80 @@
         }
       },
       "required": ["complaintId", "studentUid", "photoDataUrl", "fileName", "createdAt", "updatedAt"]
+    },
+    "RoleSlot": {
+      "title": "RoleSlot",
+      "description": "Database-enforced singleton authority record guaranteeing strictly ONE active Firebase Auth UID per privileged role (admin1, admin2, management).",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin1", "admin2", "management"]
+        },
+        "activeUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activeEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 180
+        },
+        "activeDisplayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "transferVersion": {
+          "type": "number"
+        },
+        "previousUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "previousEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180
+        },
+        "lastTransferAuditId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assignedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "assignedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "role",
+        "activeUid",
+        "activeEmail",
+        "activeDisplayName",
+        "transferVersion",
+        "previousUid",
+        "previousEmail",
+        "lastTransferAuditId",
+        "assignedByUid",
+        "assignedAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -883,7 +957,11 @@
     },
     "/userRoles/{uid}": {
       "schema": { "$ref": "#/entities/UserRole" },
-      "description": "Authoritative RBAC role assignments. Students can only self-register as 'student'; staff roles require Management."
+      "description": "Authoritative RBAC role assignments. Students can only self-register as 'student'; privileged roles must atomically match their singleton /roleSlots/{roleId} holder."
+    },
+    "/roleSlots/{roleId}": {
+      "schema": { "$ref": "#/entities/RoleSlot" },
+      "description": "Singleton privileged authority registry containing at most 3 documents (admin1, admin2, management). Enforces strictly ONE active account per privileged role and atomic credential-verified role transfers."
     },
     "/complaints/{complaintId}": {
       "schema": { "$ref": "#/entities/Complaint" },
