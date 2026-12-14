@@ -1,0 +1,1146 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  LayoutDashboard,
+  PlusCircle,
+  FileText,
+  Route,
+  Bell,
+  UserCircle,
+  HelpCircle,
+  CheckCircle2,
+  Clock,
+  RefreshCw,
+  FolderKanban,
+  Search,
+  AlertCircle,
+  Info,
+  ShieldCheck,
+  ArrowRight,
+  KeyRound,
+} from 'lucide-react';
+import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from '../../firebase/config';
+import { useAuth } from '../../context/AuthContext';
+import { useLegalNavigation } from '../../context/LegalContext';
+import {
+  ACADEMIC_YEARS,
+  BLUEPRINT_LIMITS,
+  COMPLAINT_CATEGORIES,
+  LEGAL_POLICY_VERSION,
+  ComplaintCategory,
+  ComplaintHistoryItem,
+  ComplaintRecord,
+  DEPARTMENTS,
+  NotificationRecord,
+  SECTIONS,
+  formatShortDate,
+  formatTimestamp,
+  isPendingStatus,
+  isValidCollegeEmail,
+  normalizeCollegeEmail,
+  tsToMillis,
+} from '../../types/sjnex';
+import {
+  markAllNotificationsRead,
+  submitComplaint,
+  toggleNotificationRead,
+  updateStudentProfile,
+} from '../../services/complaintService';
+import {
+  DashboardShell,
+  NotificationsView,
+  SidebarNavItem,
+  StatusBadge,
+  WorkflowTimeline,
+} from '../common/BrandAssets';
+import { ChangePasswordModal } from '../common/ChangePasswordModal';
+
+type StudentTab =
+  | 'dashboard'
+  | 'raise'
+  | 'my-complaints'
+  | 'track'
+  | 'notifications'
+  | 'profile'
+  | 'help';
+
+export const StudentDashboard: React.FC = () => {
+  const { user, profile, refreshProfile, hasPasswordProvider, logout } = useAuth();
+  const { openLegalPage } = useLegalNavigation();
+  const uid = user?.uid ?? '';
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+
+  const [activeTab, setActiveTab] = useState<StudentTab>('dashboard');
+  const [complaints, setComplaints] = useState<ComplaintRecord[]>([]);
+  const [historyItems, setHistoryItems] = useState<ComplaintHistoryItem[]>([]);
+  const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
+  const [loadingData, setLoadingData] = useState(true);
+
+  const [selectedComplaintId, setSelectedComplaintId] = useState<string>('');
+  const [trackSearch, setTrackSearch] = useState('');
+  const [listSearch, setListSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'in_process' | 'solved'>('all');
+
+  // Raise Complaint form state
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState<ComplaintCategory>('Classroom');
+  const [location, setLocation] = useState('');
+  const [description, setDescription] = useState('');
+  const [evidenceNotes, setEvidenceNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submittedTicket, setSubmittedTicket] = useState<{
+    complaintId: string;
+    ticketNumber: string;
+  } | null>(null);
+
+  // Profile edit state
+  const [editName, setEditName] = useState(profile?.fullName || '');
+  const [editCollegeEmail, setEditCollegeEmail] = useState(profile?.collegeEmail || '');
+  const [editRoll, setEditRoll] = useState(profile?.rollNumber || '');
+  const [editDept, setEditDept] = useState(profile?.department || DEPARTMENTS[0]);
+  const [editYear, setEditYear] = useState(profile?.academicYear || ACADEMIC_YEARS[0]);
+  const [editSec, setEditSec] = useState(profile?.section || SECTIONS[0]);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileMsg, setProfileMsg] = useState<string | null>(null);
+  const [profileErr, setProfileErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (profile) {
+      setEditName(profile.fullName || '');
+      setEditCollegeEmail(profile.collegeEmail || '');
+      setEditRoll(profile.rollNumber || '');
+      setEditDept(profile.department || DEPARTMENTS[0]);
+      setEditYear(profile.academicYear || ACADEMIC_YEARS[0]);
+      setEditSec(profile.section || SECTIONS[0]);
+    }
+  }, [profile]);
+
+  // Real-time Firestore subscriptions (strictly scoped to studentUid / targetUid)
+  useEffect(() => {
+    if (!uid) return;
+    setLoadingData(true);
+
+    const complaintsQ = query(
+      collection(db, 'complaints'),
+      where('studentUid', '==', uid),
+      limit(150)
+    );
+    const unsubComplaints = onSnapshot(
+      complaintsQ,
+      (snap) => {
+        const rows = snap.docs
+          .map((d) => d.data() as ComplaintRecord)
+          .filter((c) => !c.isRemoved)
+          .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
+        setComplaints(rows);
+        setLoadingData(false);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'complaints')
+    );
+
+    const historyQ = query(
+      collection(db, 'complaintHistory'),
+      where('studentUid', '==', uid),
+      limit(300)
+    );
+    const unsubHistory = onSnapshot(
+      historyQ,
+      (snap) => {
+        const rows = snap.docs
+          .map((d) => d.data() as ComplaintHistoryItem)
+          .filter((h) => h.stage !== 'Removed')
+          .sort((a, b) => tsToMillis(a.createdAt) - tsToMillis(b.createdAt));
+        setHistoryItems(rows);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'complaintHistory')
+    );
+
+    const notifQ = query(
+      collection(db, 'notifications'),
+      where('targetUid', '==', uid),
+      limit(100)
+    );
+    const unsubNotifs = onSnapshot(
+      notifQ,
+      (snap) => {
+        const rows = snap.docs
+          .map((d) => d.data() as NotificationRecord)
+          .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
+        setNotifications(rows);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
+    );
+
+    return () => {
+      unsubComplaints();
+      unsubHistory();
+      unsubNotifs();
+    };
+  }, [uid]);
+
+  const counts = useMemo(() => {
+    const total = complaints.length;
+    const solved = complaints.filter((c) => c.status === 'Solved').length;
+    const inProcess = complaints.filter((c) => c.status === 'In Process').length;
+    const pending = complaints.filter((c) => isPendingStatus(c.status)).length;
+    return { total, solved, inProcess, pending };
+  }, [complaints]);
+
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => !n.isRead).length,
+    [notifications]
+  );
+
+  const filteredComplaints = useMemo(() => {
+    return complaints.filter((c) => {
+      if (statusFilter === 'solved' && c.status !== 'Solved') return false;
+      if (statusFilter === 'in_process' && c.status !== 'In Process') return false;
+      if (statusFilter === 'pending' && !isPendingStatus(c.status)) return false;
+      if (listSearch.trim()) {
+        const q = listSearch.toLowerCase();
+        return (
+          c.ticketNumber.toLowerCase().includes(q) ||
+          c.title.toLowerCase().includes(q) ||
+          c.category.toLowerCase().includes(q) ||
+          c.location.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [complaints, statusFilter, listSearch]);
+
+  const activeTrackedComplaint = useMemo(() => {
+    if (trackSearch.trim()) {
+      const exact = complaints.find(
+        (c) => c.ticketNumber.toLowerCase() === trackSearch.trim().toLowerCase()
+      );
+      if (exact) return exact;
+    }
+    if (selectedComplaintId) {
+      const found = complaints.find((c) => c.complaintId === selectedComplaintId);
+      if (found) return found;
+    }
+    return complaints[0] ?? null;
+  }, [complaints, selectedComplaintId, trackSearch]);
+
+  const activeTimeline = useMemo(() => {
+    if (!activeTrackedComplaint) return [];
+    return historyItems.filter((h) => h.complaintId === activeTrackedComplaint.complaintId);
+  }, [historyItems, activeTrackedComplaint]);
+
+  const handleRaiseSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profile) return;
+    setSubmitError(null);
+    setSubmittedTicket(null);
+    setSubmitting(true);
+    try {
+      const result = await submitComplaint(profile, {
+        title,
+        category,
+        location,
+        description,
+        evidenceNotes,
+      });
+      setSubmittedTicket(result);
+      setSelectedComplaintId(result.complaintId);
+      setTitle('');
+      setLocation('');
+      setDescription('');
+      setEvidenceNotes('');
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Unable to submit complaint.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!uid) return;
+    setProfileMsg(null);
+    setProfileErr(null);
+    const cleanCollege = normalizeCollegeEmail(editCollegeEmail);
+    if (!isValidCollegeEmail(cleanCollege)) {
+      setProfileErr('College Email must be a valid @sjcet.ac.in address (e.g., 25g31a3105@sjcet.ac.in).');
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      await updateStudentProfile(uid, {
+        fullName: editName,
+        collegeEmail: cleanCollege,
+        rollNumber: editRoll,
+        department: editDept,
+        academicYear: editYear,
+        section: editSec,
+      });
+      await refreshProfile();
+      setProfileMsg('Profile updated successfully.');
+    } catch (err) {
+      setProfileErr(err instanceof Error ? err.message : 'Failed to save profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const navItems: SidebarNavItem[] = [
+    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'raise', label: 'Raise Complaint', icon: <PlusCircle className="w-4 h-4" /> },
+    { id: 'my-complaints', label: 'My Complaints', icon: <FileText className="w-4 h-4" /> },
+    { id: 'track', label: 'Track Complaint', icon: <Route className="w-4 h-4" /> },
+    {
+      id: 'notifications',
+      label: 'Notifications',
+      icon: <Bell className="w-4 h-4" />,
+      badgeCount: unreadCount,
+    },
+    { id: 'profile', label: 'My Profile', icon: <UserCircle className="w-4 h-4" /> },
+    { id: 'help', label: 'Help & Support', icon: <HelpCircle className="w-4 h-4" /> },
+  ];
+
+  const openTicketTracking = (complaintId: string) => {
+    setSelectedComplaintId(complaintId);
+    setTrackSearch('');
+    setActiveTab('track');
+  };
+
+  return (
+    <DashboardShell
+      role="student"
+      portalTitle="Student Portal"
+      welcomeSubtitle="Welcome, Student"
+      userName={profile?.fullName || user?.displayName || 'Student'}
+      navItems={navItems}
+      activeTab={activeTab}
+      onTabChange={(id) => setActiveTab(id as StudentTab)}
+      unreadNotifications={unreadCount}
+      onOpenNotifications={() => setActiveTab('notifications')}
+      onOpenProfile={() => setActiveTab('profile')}
+      onLogout={() => void logout()}
+    >
+      {/* 1. DASHBOARD OVERVIEW */}
+      {activeTab === 'dashboard' && (
+        <div className="space-y-6">
+          <div className="rounded-2xl bg-gradient-to-r from-[#172554] via-[#2563EB] to-[#0284C7] p-6 sm:p-7 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#BAE6FD]">
+                Student Grievance Portal
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+                Student Dashboard
+              </h2>
+              <p className="text-sm text-sky-100 mt-1">
+                {profile?.rollNumber ? `${profile.rollNumber} · ` : ''}
+                {profile?.department || 'SJCET Yemmiganur'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('raise')}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white text-[#172554] text-sm font-bold shadow-sm hover:bg-[#FEF3C7] hover:-translate-y-0.5 transition-all duration-150 cursor-pointer whitespace-nowrap self-start sm:self-auto"
+            >
+              <PlusCircle className="w-4 h-4 text-[#2563EB]" />
+              Raise New Complaint
+            </button>
+          </div>
+
+          {/* Four Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-slate-500">Total Complaints</p>
+                <span className="w-10 h-10 rounded-xl bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center">
+                  <FolderKanban className="w-5 h-5" />
+                </span>
+              </div>
+              <p className="text-3xl font-extrabold text-[#172554] mt-3 tabular-nums">{counts.total}</p>
+              <p className="text-xs text-slate-500 mt-1">Logged under your student account</p>
+            </div>
+
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-slate-500">Solved Complaints</p>
+                <span className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <CheckCircle2 className="w-5 h-5" />
+                </span>
+              </div>
+              <p className="text-3xl font-extrabold text-emerald-600 mt-3 tabular-nums">{counts.solved}</p>
+              <p className="text-xs text-slate-500 mt-1">Completed with recorded resolution</p>
+            </div>
+
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-slate-500">Pending Complaints</p>
+                <span className="w-10 h-10 rounded-xl bg-[#FEF3C7] text-amber-700 flex items-center justify-center">
+                  <Clock className="w-5 h-5" />
+                </span>
+              </div>
+              <p className="text-3xl font-extrabold text-amber-600 mt-3 tabular-nums">{counts.pending}</p>
+              <p className="text-xs text-slate-500 mt-1">Awaiting review or approval</p>
+            </div>
+
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-slate-500">In Process Complaints</p>
+                <span className="w-10 h-10 rounded-xl bg-sky-50 text-[#0284C7] flex items-center justify-center">
+                  <RefreshCw className="w-5 h-5" />
+                </span>
+              </div>
+              <p className="text-3xl font-extrabold text-[#0284C7] mt-3 tabular-nums">{counts.inProcess}</p>
+              <p className="text-xs text-slate-500 mt-1">Actively being resolved on campus</p>
+            </div>
+          </div>
+
+          {/* Recent Complaints */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200/80 flex items-center justify-between gap-4">
+              <div>
+                <h3 className="text-base font-bold text-[#172554]">Recent Complaints</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Click any ticket to inspect its live workflow timeline.
+                </p>
+              </div>
+              {complaints.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('my-complaints')}
+                  className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                >
+                  View All <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {loadingData ? (
+              <div className="p-6 space-y-3">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-12 bg-slate-100 rounded-xl animate-pulse" />
+                ))}
+              </div>
+            ) : complaints.length === 0 ? (
+              <div className="p-10 text-center">
+                <div className="w-12 h-12 rounded-2xl bg-sky-50 text-[#0284C7] flex items-center justify-center mx-auto mb-3">
+                  <FileText className="w-6 h-6" />
+                </div>
+                <p className="text-sm font-bold text-[#172554]">No complaints submitted yet</p>
+                <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                  When you raise a campus issue, SJNEX assigns a unique ticket number and protects your identity from Admin 1 and Admin 2 automatically.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('raise')}
+                  className="mt-4 px-5 py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] shadow-sm transition-all cursor-pointer"
+                >
+                  Raise Your First Complaint
+                </button>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/80 text-xs font-semibold text-slate-500">
+                      <th className="py-3.5 px-4">Ticket Number</th>
+                      <th className="py-3.5 px-4">Complaint Title</th>
+                      <th className="py-3.5 px-4">Category</th>
+                      <th className="py-3.5 px-4">Date</th>
+                      <th className="py-3.5 px-4">Status</th>
+                      <th className="py-3.5 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {complaints.slice(0, 6).map((c) => (
+                      <tr key={c.complaintId} className="hover:bg-sky-50/40 transition-colors">
+                        <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#2563EB] whitespace-nowrap">
+                          {c.ticketNumber}
+                        </td>
+                        <td className="py-3.5 px-4 font-semibold text-[#172554] max-w-xs truncate">
+                          {c.title}
+                        </td>
+                        <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">{c.category}</td>
+                        <td className="py-3.5 px-4 text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
+                          {formatShortDate(c.createdAt)}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <StatusBadge status={c.status} />
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openTicketTracking(c.complaintId)}
+                            className="px-3.5 py-1.5 rounded-lg border border-[#2563EB]/25 bg-[#2563EB]/5 text-xs font-semibold text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-all cursor-pointer whitespace-nowrap"
+                          >
+                            View Details
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 2. RAISE COMPLAINT */}
+      {activeTab === 'raise' && (
+        <div className="max-w-3xl space-y-6">
+          <div>
+            <h2 className="text-2xl font-extrabold text-[#172554]">Raise a Complaint</h2>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Your name, roll number, and email are stored separately and visible only to SJCET Management.
+            </p>
+          </div>
+
+          {submittedTicket && (
+            <div className="bg-white border border-emerald-200 rounded-2xl p-6 shadow-sm">
+              <div className="flex items-start gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-base font-bold text-[#172554]">Complaint Submitted Successfully</h3>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Your grievance has been assigned to Admin 1 with sequential ticket number:
+                  </p>
+                  <p className="mt-2.5 inline-block px-4 py-1.5 rounded-xl bg-[#172554] text-[#FEF3C7] font-mono text-base font-bold tracking-wide shadow-sm">
+                    {submittedTicket.ticketNumber}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => openTicketTracking(submittedTicket.complaintId)}
+                      className="px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] shadow-sm transition-colors cursor-pointer"
+                    >
+                      Track This Complaint
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSubmittedTicket(null)}
+                      className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-[#172554] hover:bg-[#F1F5F9] cursor-pointer"
+                    >
+                      Submit Another
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 shadow-sm">
+            {submitError && (
+              <div className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{submitError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleRaiseSubmit} className="space-y-5">
+              <div>
+                <label className="block text-xs font-semibold text-[#172554] mb-1.5">
+                  Complaint Title <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={BLUEPRINT_LIMITS.title.min}
+                  maxLength={BLUEPRINT_LIMITS.title.max}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g., Drinking water cooler not working on Block B 2nd Floor"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1.5">
+                    Complaint Category <span className="text-rose-600">*</span>
+                  </label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as ComplaintCategory)}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                  >
+                    {COMPLAINT_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1.5">
+                    Department or Location <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={BLUEPRINT_LIMITS.location.min}
+                    maxLength={BLUEPRINT_LIMITS.location.max}
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder="e.g., CAI Block, Room 204 / Boys Hostel Wing A"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#172554] mb-1.5">
+                  Detailed Description <span className="text-rose-600">*</span>
+                </label>
+                <textarea
+                  required
+                  rows={5}
+                  minLength={BLUEPRINT_LIMITS.description.min}
+                  maxLength={BLUEPRINT_LIMITS.description.max}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Describe the issue clearly, when it started, and how it affects students. Avoid writing your name or roll number here to preserve anonymity during Admin 1 & Admin 2 review."
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                />
+                <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                  {description.length} / {BLUEPRINT_LIMITS.description.max} characters (min {BLUEPRINT_LIMITS.description.min})
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#172554] mb-1.5">
+                  Optional Evidence Notes
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={BLUEPRINT_LIMITS.evidenceNotes.max}
+                  value={evidenceNotes}
+                  onChange={(e) => setEvidenceNotes(e.target.value)}
+                  placeholder="Optional: Equipment serial/asset tag, bus route number, lab workstation number, or exact time of observation."
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                />
+                <div className="mt-2.5 p-3.5 rounded-xl bg-sky-50/70 border border-sky-200/70 flex items-start gap-2.5 text-xs text-slate-600">
+                  <Info className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" />
+                  <span>
+                    Photo file uploads via Firebase Storage require a paid Blaze upgrade and remain disabled under SJNEX's strict ₹0 free-tier policy. Structured text evidence notes are stored securely in Firestore.
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-6 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-sm transition-all cursor-pointer disabled:opacity-60"
+                >
+                  {submitting ? 'Generating Ticket...' : 'Submit Complaint'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('dashboard')}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-[#F1F5F9] cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 3. MY COMPLAINTS */}
+      {activeTab === 'my-complaints' && (
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-extrabold text-[#172554]">My Complaints</h2>
+              <p className="text-sm text-slate-500 mt-0.5 tabular-nums">
+                {filteredComplaints.length} of {complaints.length} complaints shown
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('raise')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] shadow-sm transition-colors cursor-pointer self-start"
+            >
+              <PlusCircle className="w-4 h-4" />
+              Raise Complaint
+            </button>
+          </div>
+
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row gap-3 md:items-center justify-between">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={listSearch}
+                onChange={(e) => setListSearch(e.target.value)}
+                placeholder="Search by ticket number, title, category, or location..."
+                className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 bg-[#F1F5F9] p-1 rounded-xl">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'pending', label: 'Pending' },
+                  { id: 'in_process', label: 'In Process' },
+                  { id: 'solved', label: 'Solved' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                    statusFilter === tab.id
+                      ? 'bg-[#2563EB] text-white shadow-sm'
+                      : 'text-slate-600 hover:text-[#172554]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+            {filteredComplaints.length === 0 ? (
+              <div className="p-12 text-center">
+                <p className="text-sm font-bold text-[#172554]">No matching complaints found</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Try clearing your search filter or submit a new campus complaint.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/80 text-xs font-semibold text-slate-500">
+                      <th className="py-3.5 px-4">Ticket Number</th>
+                      <th className="py-3.5 px-4">Complaint Title</th>
+                      <th className="py-3.5 px-4">Category</th>
+                      <th className="py-3.5 px-4">Date</th>
+                      <th className="py-3.5 px-4">Status</th>
+                      <th className="py-3.5 px-4 text-right">View Details</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {filteredComplaints.map((c) => (
+                      <tr key={c.complaintId} className="hover:bg-sky-50/40 transition-colors">
+                        <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#2563EB] whitespace-nowrap">
+                          {c.ticketNumber}
+                        </td>
+                        <td className="py-3.5 px-4 font-semibold text-[#172554]">{c.title}</td>
+                        <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+                          {c.category}
+                        </td>
+                        <td className="py-3.5 px-4 text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
+                          {formatShortDate(c.createdAt)}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <StatusBadge status={c.status} />
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openTicketTracking(c.complaintId)}
+                            className="px-3.5 py-1.5 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Track Timeline
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 4. TRACK COMPLAINT */}
+      {activeTab === 'track' && (
+        <div className="space-y-6">
+          <div>
+            <h2 className="text-2xl font-extrabold text-[#172554]">Track Complaint</h2>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Live vertical workflow timeline displaying only actual recorded stages for your complaint.
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={trackSearch}
+                onChange={(e) => setTrackSearch(e.target.value)}
+                placeholder="Enter ticket number (e.g. SJNEX-2026-0001)"
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+              />
+            </div>
+            <select
+              value={activeTrackedComplaint?.complaintId ?? ''}
+              onChange={(e) => {
+                setSelectedComplaintId(e.target.value);
+                setTrackSearch('');
+              }}
+              className="px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white sm:w-72 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+            >
+              {complaints.length === 0 ? (
+                <option value="">No tickets available</option>
+              ) : (
+                complaints.map((c) => (
+                  <option key={c.complaintId} value={c.complaintId}>
+                    {c.ticketNumber} — {c.title.slice(0, 32)}
+                  </option>
+                ))
+              )}
+            </select>
+          </div>
+
+          {!activeTrackedComplaint ? (
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-12 text-center shadow-sm">
+              <div className="w-12 h-12 rounded-2xl bg-sky-50 text-[#0284C7] flex items-center justify-center mx-auto mb-3">
+                <Route className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-bold text-[#172554]">No complaint selected</p>
+              <p className="text-xs text-slate-500 mt-1">
+                Submit a complaint first to track its step-by-step resolution history here.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-mono text-sm font-bold text-[#2563EB]">
+                      {activeTrackedComplaint.ticketNumber}
+                    </p>
+                    <h3 className="text-lg font-bold text-[#172554] mt-1">
+                      {activeTrackedComplaint.title}
+                    </h3>
+                  </div>
+                  <StatusBadge status={activeTrackedComplaint.status} />
+                </div>
+
+                <div className="text-xs text-slate-500 flex flex-wrap gap-2">
+                  <span>{activeTrackedComplaint.category}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{activeTrackedComplaint.location}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono tabular-nums">
+                    {formatTimestamp(activeTrackedComplaint.createdAt)}
+                  </span>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100">
+                  <p className="text-xs font-semibold text-slate-500 mb-1">Complaint Description</p>
+                  <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                    {activeTrackedComplaint.description}
+                  </p>
+                </div>
+
+                {activeTrackedComplaint.evidenceNotes && (
+                  <div className="pt-3 border-t border-slate-100">
+                    <p className="text-xs font-semibold text-slate-500 mb-1">Evidence Notes</p>
+                    <p className="text-sm text-slate-700 leading-relaxed">
+                      {activeTrackedComplaint.evidenceNotes}
+                    </p>
+                  </div>
+                )}
+
+                {activeTrackedComplaint.resolutionDetails && (
+                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <p className="text-xs font-bold text-emerald-700 mb-1">Resolution Details</p>
+                    <p className="text-sm text-slate-700 leading-relaxed">
+                      {activeTrackedComplaint.resolutionDetails}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
+                <h3 className="text-base font-bold text-[#172554] mb-1">
+                  Actual Workflow Timeline
+                </h3>
+                <p className="text-xs text-slate-500 mb-5">
+                  Only stages actually executed on this ticket are displayed below.
+                </p>
+                <WorkflowTimeline events={activeTimeline} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 5. NOTIFICATIONS */}
+      {activeTab === 'notifications' && (
+        <NotificationsView
+          notifications={notifications}
+          onToggleRead={toggleNotificationRead}
+          onMarkAllRead={() =>
+            markAllNotificationsRead(
+              notifications.filter((n) => !n.isRead).map((n) => n.notificationId)
+            )
+          }
+          onSelectComplaintId={openTicketTracking}
+        />
+      )}
+
+      {/* 6. MY PROFILE */}
+      {activeTab === 'profile' && (
+        <div className="max-w-2xl space-y-6">
+          <div>
+            <h2 className="text-2xl font-extrabold text-[#172554]">My Student Profile</h2>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Stored privately in Firestore. Accessible only by you and SJCET Management.
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 shadow-sm">
+            <div className="mb-5 p-4 rounded-xl bg-gradient-to-r from-[#172554] to-[#2563EB] text-white flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-[#FEF3C7] shrink-0 mt-0.5" />
+              <div className="text-xs leading-relaxed">
+                <p className="font-bold text-[#FEF3C7]">Confidentiality Guarantee</p>
+                <p className="text-sky-100 mt-0.5">
+                  Admin 1 and Admin 2 cannot access this profile or link your name/roll number to your complaints. SJNEX never collects phone numbers.
+                </p>
+              </div>
+            </div>
+
+            {profileErr && (
+              <div className="mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                {profileErr}
+              </div>
+            )}
+            {profileMsg && (
+              <div className="mb-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">
+                {profileMsg}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveProfile} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">
+                    Login Email (Verified · Read-Only)
+                  </label>
+                  <input
+                    type="email"
+                    disabled
+                    value={profile?.email || user?.email || ''}
+                    className="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-200 bg-[#F1F5F9] text-slate-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">
+                    College Email (<span className="font-mono">@sjcet.ac.in</span>)
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={editCollegeEmail}
+                    onChange={(e) => setEditCollegeEmail(e.target.value)}
+                    placeholder="25g31a3105@sjcet.ac.in"
+                    className="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">Roll Number</label>
+                  <input
+                    type="text"
+                    required
+                    value={editRoll}
+                    onChange={(e) => setEditRoll(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#172554] mb-1">Department</label>
+                <select
+                  value={editDept}
+                  onChange={(e) => setEditDept(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                >
+                  {DEPARTMENTS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">Academic Year</label>
+                  <select
+                    value={editYear}
+                    onChange={(e) => setEditYear(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                  >
+                    {ACADEMIC_YEARS.map((y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">Section</label>
+                  <select
+                    value={editSec}
+                    onChange={(e) => setEditSec(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                  >
+                    {SECTIONS.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="px-5 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {savingProfile ? 'Saving Changes...' : 'Save Profile Changes'}
+              </button>
+            </form>
+          </div>
+
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#172554] text-[#FEF3C7] flex items-center justify-center shrink-0">
+                <KeyRound className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[#172554]">Password &amp; Account Security</h3>
+                <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                  {hasPasswordProvider
+                    ? 'Update your SJNEX login password anytime using your current password or a reset email.'
+                    : 'Signed in with Google. You can also set a direct SJNEX portal password anytime.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPasswordModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#2563EB] text-[#2563EB] text-xs font-semibold hover:bg-[#2563EB] hover:text-white transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              {hasPasswordProvider ? 'Change Password' : 'Set Portal Password'}
+            </button>
+          </div>
+
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[#172554]">
+                  Privacy Policy &amp; Terms Acceptance Record
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                  {profile?.privacyPolicyAccepted && profile?.termsAccepted ? (
+                    <>
+                      Accepted on{' '}
+                      <span className="font-mono text-[#172554]">
+                        {formatTimestamp(profile.policyAcceptedAt)}
+                      </span>{' '}
+                      · Version{' '}
+                      <span className="font-mono text-[#172554]">
+                        {profile.policyVersion || LEGAL_POLICY_VERSION}
+                      </span>
+                    </>
+                  ) : (
+                    'Policy acceptance status is verified during student registration.'
+                  )}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => openLegalPage('privacy', 'Back to Student Portal')}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-[#2563EB] hover:bg-sky-50 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Privacy Policy
+              </button>
+              <button
+                type="button"
+                onClick={() => openLegalPage('terms', 'Back to Student Portal')}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-[#172554] hover:bg-[#F1F5F9] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Terms &amp; Conditions
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 7. HELP & SUPPORT */}
+      {activeTab === 'help' && (
+        <div className="max-w-3xl space-y-6">
+          <div>
+            <h2 className="text-2xl font-extrabold text-[#172554]">Help & Support</h2>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Guidance for St. John's College of Engineering and Technology (SJCET) Students
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm divide-y divide-slate-100">
+            {[
+              {
+                q: 'Who can see my personal details when I file a complaint?',
+                a: 'Only SJCET Management can view your name, roll number, college email, department, academic year, and section. Admin 1 and Admin 2 are blocked at the Firestore Security Rules level from reading student identity records.',
+              },
+              {
+                q: 'How does the ticket number work?',
+                a: 'Every submitted complaint generates a unique sequential identifier (for example SJNEX-2026-0001) using a Firestore transaction counter so no two complaints share a ticket number.',
+              },
+              {
+                q: 'Why do some complaints go to Management while others are solved quickly?',
+                a: 'Routine maintenance issues are resolved directly by Admin 1 or Admin 2. Only complaints requiring executive sign-off, budget authorization, or institutional policy decisions are escalated to Management for formal approval.',
+              },
+              {
+                q: 'Why are image file uploads currently disabled?',
+                a: 'SJNEX runs strictly on Firebase Spark (₹0 budget). Firebase Storage requires a Blaze billing upgrade, so structured Evidence Notes are provided in the free tier.',
+              },
+            ].map((faq) => (
+              <div key={faq.q} className="p-6">
+                <h3 className="text-sm font-bold text-[#172554]">{faq.q}</h3>
+                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">{faq.a}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <ChangePasswordModal open={passwordModalOpen} onClose={() => setPasswordModalOpen(false)} />
+    </DashboardShell>
+  );
+};

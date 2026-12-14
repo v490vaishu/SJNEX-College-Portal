@@ -1,0 +1,784 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HARDENED PRIMITIVES
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTicket(ticket) {
+      return ticket is string && ticket.size() >= 15 && ticket.size() <= 20 && ticket.matches('^SJNEX-[0-9]{4}-[0-9]{4}$');
+    }
+
+    function isValidApprovalCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 32 && code.matches('^APR-[0-9]{4}-[A-Z0-9]+$');
+    }
+
+    function isValidCollegeEmail(email) {
+      return email is string && email.size() >= 14 && email.size() <= 180 && email.matches('^[a-zA-Z0-9._%+\\-]+@sjcet\\.ac\\.in$');
+    }
+
+    function isBootstrappedManagement() {
+      return isVerified() && request.auth.token.email == 'v490vaishu@gmail.com';
+    }
+
+    function hasActiveRole(roleName) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/userRoles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.role == roleName
+        && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.isActive == true;
+    }
+
+    function isManagement() {
+      return isBootstrappedManagement() || hasActiveRole('management');
+    }
+
+    function isAdmin1() {
+      return hasActiveRole('admin1');
+    }
+
+    function isAdmin2() {
+      return hasActiveRole('admin2');
+    }
+
+    function isStudent() {
+      return hasActiveRole('student');
+    }
+
+    function isStaff() {
+      return isManagement() || isAdmin1() || isAdmin2();
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS (Synchronized verbatim with firebase-blueprint.json)
+    // =========================================================================
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'email', 'rollNumber', 'department',
+          'academicYear', 'section', 'designation', 'role', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'collegeEmail', 'rollNumber', 'department',
+          'academicYear', 'section', 'designation', 'role',
+          'privacyPolicyAccepted', 'termsAccepted', 'policyAcceptedAt', 'policyVersion',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 180
+        && (
+          (data.role == 'student' && ('collegeEmail' in data) && isValidCollegeEmail(data.collegeEmail)) ||
+          (data.role != 'student' && (!('collegeEmail' in data) || data.collegeEmail == '' || isValidCollegeEmail(data.collegeEmail)))
+        )
+        && data.rollNumber is string && data.rollNumber.size() <= 40
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.academicYear is string && data.academicYear.size() <= 30
+        && data.section is string && data.section.size() <= 20
+        && data.designation is string && data.designation.size() <= 80
+        && data.role in ['student', 'admin1', 'admin2', 'management']
+        && (!('privacyPolicyAccepted' in data) || data.privacyPolicyAccepted is bool)
+        && (!('termsAccepted' in data) || data.termsAccepted is bool)
+        && (!('policyAcceptedAt' in data) || data.policyAcceptedAt == null || data.policyAcceptedAt is timestamp)
+        && (!('policyVersion' in data) || (data.policyVersion is string && data.policyVersion.size() <= 20))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserRole(data) {
+      return data.keys().hasAll([
+          'uid', 'role', 'email', 'displayName', 'isActive', 'assignedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'role', 'email', 'displayName', 'isActive', 'assignedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.role in ['student', 'admin1', 'admin2', 'management']
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 180
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 120
+        && data.isActive is bool
+        && isValidId(data.assignedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComplaint(data) {
+      return data.keys().hasAll([
+          'complaintId', 'ticketNumber', 'studentUid', 'title', 'category', 'location',
+          'description', 'evidenceNotes', 'status', 'currentHandlerRole',
+          'forwardedToAdmin2', 'forwardingNote', 'approvalRequestId', 'approvalStatus',
+          'approvalForwardedToAdmin1', 'managementDecisionNotes', 'resolutionDetails',
+          'resolvedByRole', 'isRemoved', 'removalReason', 'removedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'complaintId', 'ticketNumber', 'studentUid', 'title', 'category', 'location',
+          'description', 'evidenceNotes', 'status', 'currentHandlerRole',
+          'forwardedToAdmin2', 'forwardingNote', 'approvalRequestId', 'approvalStatus',
+          'approvalForwardedToAdmin1', 'managementDecisionNotes', 'resolutionDetails',
+          'resolvedByRole', 'isRemoved', 'removalReason', 'removedByUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.complaintId)
+        && isValidTicket(data.ticketNumber)
+        && isValidId(data.studentUid)
+        && data.title is string && data.title.size() >= 5 && data.title.size() <= 150
+        && data.category in [
+          'Classroom', 'Laboratory', 'Library', 'Hostel', 'Electrical',
+          'Drinking Water', 'Sanitation', 'Infrastructure', 'Transportation', 'Other'
+        ]
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 120
+        && data.description is string && data.description.size() >= 15 && data.description.size() <= 3000
+        && data.evidenceNotes is string && data.evidenceNotes.size() <= 1500
+        && data.status in [
+          'Submitted', 'Assigned to Admin 1', 'Forwarded to Admin 2',
+          'Pending Management Approval', 'Approved', 'Rejected', 'In Process', 'Solved', 'Removed'
+        ]
+        && data.currentHandlerRole in ['admin1', 'admin2', 'management', 'resolved', 'removed']
+        && data.forwardedToAdmin2 is bool
+        && data.forwardingNote is string && data.forwardingNote.size() <= 1000
+        && data.approvalRequestId is string && data.approvalRequestId.size() <= 128
+        && data.approvalStatus in ['None', 'Pending', 'Approved', 'Rejected']
+        && data.approvalForwardedToAdmin1 is bool
+        && data.managementDecisionNotes is string && data.managementDecisionNotes.size() <= 1000
+        && data.resolutionDetails is string && data.resolutionDetails.size() <= 2000
+        && data.resolvedByRole in ['', 'admin1', 'admin2', 'management']
+        && data.isRemoved is bool
+        && data.removalReason is string && data.removalReason.size() <= 1000
+        && data.removedByUid is string && data.removedByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateLink(data) {
+      return data.keys().hasAll([
+          'complaintId', 'ticketNumber', 'studentUid', 'studentName', 'rollNumber',
+          'loginEmail', 'collegeEmail', 'department', 'academicYear', 'section', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'complaintId', 'ticketNumber', 'studentUid', 'studentName', 'rollNumber',
+          'loginEmail', 'collegeEmail', 'department', 'academicYear', 'section', 'createdAt'
+        ])
+        && isValidId(data.complaintId)
+        && isValidTicket(data.ticketNumber)
+        && isValidId(data.studentUid)
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+        && data.rollNumber is string && data.rollNumber.size() >= 2 && data.rollNumber.size() <= 40
+        && data.loginEmail is string && data.loginEmail.size() >= 5 && data.loginEmail.size() <= 180
+        && isValidCollegeEmail(data.collegeEmail)
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 30
+        && data.section is string && data.section.size() >= 1 && data.section.size() <= 20
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHistory(data) {
+      return data.keys().hasAll([
+          'historyId', 'complaintId', 'ticketNumber', 'studentUid',
+          'stage', 'actorRole', 'actorUid', 'note', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'historyId', 'complaintId', 'ticketNumber', 'studentUid',
+          'stage', 'actorRole', 'actorUid', 'note', 'createdAt'
+        ])
+        && isValidId(data.historyId)
+        && isValidId(data.complaintId)
+        && isValidTicket(data.ticketNumber)
+        && isValidId(data.studentUid)
+        && data.stage in [
+          'Complaint Submitted', 'Admin 1 Review', 'Forwarded to Admin 2', 'Admin 2 Review',
+          'Management Approval Requested', 'Management Approved', 'Management Rejected',
+          'Approval Forwarded to Admin 1', 'In Process', 'Solved', 'Removed'
+        ]
+        && data.actorRole in ['student', 'admin1', 'admin2', 'management']
+        && isValidId(data.actorUid)
+        && data.note is string && data.note.size() <= 1500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCounter(data) {
+      return data.keys().hasAll(['year', 'lastNumber', 'updatedAt'])
+        && data.keys().hasOnly(['year', 'lastNumber', 'updatedAt'])
+        && data.year is int && data.year >= 2024 && data.year <= 2100
+        && data.lastNumber is int && data.lastNumber >= 1 && data.lastNumber <= 99999
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApprovalRequest(data) {
+      return data.keys().hasAll([
+          'requestId', 'approvalCode', 'complaintId', 'ticketNumber', 'complaintTitle',
+          'category', 'requestedByUid', 'reason', 'status', 'managementDecisionNotes',
+          'decidedByUid', 'forwardedToAdmin1', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'requestId', 'approvalCode', 'complaintId', 'ticketNumber', 'complaintTitle',
+          'category', 'requestedByUid', 'reason', 'status', 'managementDecisionNotes',
+          'decidedByUid', 'forwardedToAdmin1', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.requestId)
+        && isValidApprovalCode(data.approvalCode)
+        && isValidId(data.complaintId)
+        && isValidTicket(data.ticketNumber)
+        && data.complaintTitle is string && data.complaintTitle.size() >= 3 && data.complaintTitle.size() <= 150
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+        && isValidId(data.requestedByUid)
+        && data.reason is string && data.reason.size() >= 10 && data.reason.size() <= 1500
+        && data.status in ['Pending', 'Approved', 'Rejected']
+        && data.managementDecisionNotes is string && data.managementDecisionNotes.size() <= 1500
+        && data.decidedByUid is string && data.decidedByUid.size() <= 128
+        && data.forwardedToAdmin1 is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'notificationId', 'targetRole', 'targetUid', 'complaintId', 'ticketNumber',
+          'eventType', 'title', 'message', 'isRead', 'createdByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'notificationId', 'targetRole', 'targetUid', 'complaintId', 'ticketNumber',
+          'eventType', 'title', 'message', 'isRead', 'createdByUid', 'createdAt'
+        ])
+        && isValidId(data.notificationId)
+        && data.targetRole in ['student', 'admin1', 'admin2', 'management']
+        && data.targetUid is string && data.targetUid.size() >= 1 && data.targetUid.size() <= 128
+        && data.complaintId is string && data.complaintId.size() <= 128
+        && data.ticketNumber is string && data.ticketNumber.size() <= 30
+        && data.eventType is string && data.eventType.size() >= 2 && data.eventType.size() <= 60
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+        && data.message is string && data.message.size() >= 3 && data.message.size() <= 1000
+        && data.isRead is bool
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'logId', 'actorUid', 'actorRole', 'action', 'targetType',
+          'targetId', 'ticketNumber', 'details', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'logId', 'actorUid', 'actorRole', 'action', 'targetType',
+          'targetId', 'ticketNumber', 'details', 'createdAt'
+        ])
+        && isValidId(data.logId)
+        && isValidId(data.actorUid)
+        && data.actorRole in ['student', 'admin1', 'admin2', 'management']
+        && data.action is string && data.action.size() >= 3 && data.action.size() <= 120
+        && data.targetType in ['complaint', 'approval', 'role', 'system']
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && data.ticketNumber is string && data.ticketNumber.size() <= 30
+        && data.details is string && data.details.size() >= 3 && data.details.size() <= 1500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEmailLog(data) {
+      return data.keys().hasAll([
+          'emailLogId', 'complaintId', 'ticketNumber', 'recipientRole', 'recipientLabel',
+          'subject', 'templateName', 'bodyPreview', 'deliveryStatus', 'reason',
+          'createdByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'emailLogId', 'complaintId', 'ticketNumber', 'recipientRole', 'recipientLabel',
+          'subject', 'templateName', 'bodyPreview', 'deliveryStatus', 'reason',
+          'createdByUid', 'createdAt'
+        ])
+        && isValidId(data.emailLogId)
+        && data.complaintId is string && data.complaintId.size() <= 128
+        && data.ticketNumber is string && data.ticketNumber.size() <= 30
+        && data.recipientRole in ['student', 'admin1', 'admin2', 'management']
+        && data.recipientLabel is string && data.recipientLabel.size() >= 2 && data.recipientLabel.size() <= 120
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 200
+        && data.templateName is string && data.templateName.size() >= 2 && data.templateName.size() <= 80
+        && data.bodyPreview is string && data.bodyPreview.size() >= 5 && data.bodyPreview.size() <= 2000
+        && data.deliveryStatus == 'pending_free_tier'
+        && data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 300
+        && isValidId(data.createdByUid)
+        && data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // 1. USERS (Private Institutional Profiles — Admin 1 & Admin 2 BLOCKED)
+    // =========================================================================
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isManagement());
+      allow list: if isManagement();
+
+      allow create: if isVerified()
+        && isValidId(uid)
+        && isValidUserProfile(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(uid)
+            && incoming().role == 'student'
+            && incoming().email == request.auth.token.email
+            && incoming().privacyPolicyAccepted == true
+            && incoming().termsAccepted == true
+            && incoming().policyAcceptedAt == request.time
+            && incoming().policyVersion is string
+            && incoming().policyVersion.size() >= 1) ||
+          isManagement()
+        );
+
+      allow update: if isVerified()
+        && isValidId(uid)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(uid)
+            && incoming().role == existing().role
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'updatedAt']) ||
+              (incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'privacyPolicyAccepted', 'termsAccepted', 'policyAcceptedAt', 'policyVersion', 'updatedAt'])
+                && incoming().privacyPolicyAccepted == true
+                && incoming().termsAccepted == true
+                && incoming().policyAcceptedAt == request.time
+                && incoming().policyVersion is string
+                && incoming().policyVersion.size() >= 1)
+            )) ||
+          (isManagement()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'designation', 'role', 'updatedAt']))
+        );
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 2. USER ROLES (Authoritative RBAC — Self-Escalation Mathematically Blocked)
+    // =========================================================================
+    match /userRoles/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isManagement());
+      allow list: if isManagement();
+
+      allow create: if isVerified()
+        && isValidId(uid)
+        && isValidUserRole(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(uid)
+            && incoming().role == 'student'
+            && incoming().isActive == true
+            && incoming().assignedBy == request.auth.uid
+            && incoming().email == request.auth.token.email) ||
+          (isManagement() && incoming().assignedBy == request.auth.uid)
+        );
+
+      allow update: if isVerified()
+        && isValidId(uid)
+        && isValidUserRole(incoming())
+        && isManagement()
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().assignedBy == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'isActive', 'assignedBy', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 3. COMPLAINTS (Zero PII Workflow Collection)
+    // =========================================================================
+    function complaintCoreImmutable() {
+      return incoming().complaintId == existing().complaintId
+        && incoming().ticketNumber == existing().ticketNumber
+        && incoming().studentUid == existing().studentUid
+        && incoming().title == existing().title
+        && incoming().category == existing().category
+        && incoming().location == existing().location
+        && incoming().description == existing().description
+        && incoming().evidenceNotes == existing().evidenceNotes
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+    }
+
+    match /complaints/{complaintId} {
+      allow get: if isSignedIn()
+        && isValidId(complaintId)
+        && (
+          isManagement() ||
+          (isStudent() && existing().studentUid == request.auth.uid) ||
+          (isAdmin1() && existing().isRemoved == false) ||
+          (isAdmin2() && existing().isRemoved == false)
+        );
+
+      allow list: if isSignedIn()
+        && (
+          isManagement() ||
+          (isStudent() && existing().studentUid == request.auth.uid) ||
+          (isAdmin1() && existing().isRemoved == false) ||
+          (isAdmin2() && existing().isRemoved == false)
+        );
+
+      allow create: if isVerified()
+        && isValidId(complaintId)
+        && isValidComplaint(incoming())
+        && isStudent()
+        && incoming().complaintId == complaintId
+        && incoming().studentUid == request.auth.uid
+        && incoming().status == 'Assigned to Admin 1'
+        && incoming().currentHandlerRole == 'admin1'
+        && incoming().forwardedToAdmin2 == false
+        && incoming().forwardingNote == ''
+        && incoming().approvalRequestId == ''
+        && incoming().approvalStatus == 'None'
+        && incoming().approvalForwardedToAdmin1 == false
+        && incoming().managementDecisionNotes == ''
+        && incoming().resolutionDetails == ''
+        && incoming().resolvedByRole == ''
+        && incoming().isRemoved == false
+        && incoming().removalReason == ''
+        && incoming().removedByUid == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/complaintPrivateLinks/$(complaintId));
+
+      allow update: if isVerified()
+        && isValidId(complaintId)
+        && isValidComplaint(incoming())
+        && complaintCoreImmutable()
+        && (
+          // Action 1: Admin 1 direct processing or resolution (blocked on terminal states)
+          (isAdmin1()
+            && existing().status != 'Solved'
+            && existing().status != 'Removed'
+            && existing().isRemoved == false
+            && incoming().status in ['In Process', 'Solved']
+            && incoming().currentHandlerRole in ['admin1', 'resolved']
+            && incoming().resolvedByRole in ['', 'admin1']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentHandlerRole', 'resolutionDetails', 'resolvedByRole', 'updatedAt'])) ||
+
+          // Action 2: Admin 1 forwards complaint to Admin 2
+          (isAdmin1()
+            && existing().status != 'Solved'
+            && existing().status != 'Removed'
+            && existing().isRemoved == false
+            && incoming().status == 'Forwarded to Admin 2'
+            && incoming().currentHandlerRole == 'admin2'
+            && incoming().forwardedToAdmin2 == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentHandlerRole', 'forwardedToAdmin2', 'forwardingNote', 'updatedAt'])) ||
+
+          // Action 3: Admin 2 direct processing or resolution
+          (isAdmin2()
+            && existing().status != 'Solved'
+            && existing().status != 'Removed'
+            && existing().isRemoved == false
+            && existing().forwardedToAdmin2 == true
+            && incoming().status in ['In Process', 'Solved']
+            && incoming().currentHandlerRole in ['admin2', 'resolved']
+            && incoming().resolvedByRole in ['', 'admin2']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentHandlerRole', 'resolutionDetails', 'resolvedByRole', 'updatedAt'])) ||
+
+          // Action 4: Admin 2 escalates complaint to Management for approval
+          (isAdmin2()
+            && existing().status != 'Solved'
+            && existing().status != 'Removed'
+            && existing().isRemoved == false
+            && existing().forwardedToAdmin2 == true
+            && incoming().status == 'Pending Management Approval'
+            && incoming().currentHandlerRole == 'management'
+            && incoming().approvalStatus == 'Pending'
+            && incoming().approvalRequestId.size() >= 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentHandlerRole', 'approvalRequestId', 'approvalStatus', 'updatedAt'])) ||
+
+          // Action 5: Admin 2 forwards Management decision back to Admin 1
+          (isAdmin2()
+            && existing().status in ['Approved', 'Rejected']
+            && existing().isRemoved == false
+            && incoming().approvalForwardedToAdmin1 == true
+            && incoming().currentHandlerRole == 'admin1'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['approvalForwardedToAdmin1', 'currentHandlerRole', 'updatedAt'])) ||
+
+          // Action 6: Management approves or rejects escalated complaint
+          (isManagement()
+            && existing().status == 'Pending Management Approval'
+            && existing().isRemoved == false
+            && incoming().status in ['Approved', 'Rejected']
+            && incoming().approvalStatus in ['Approved', 'Rejected']
+            && incoming().currentHandlerRole == 'admin2'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentHandlerRole', 'approvalStatus', 'managementDecisionNotes', 'updatedAt'])) ||
+
+          // Action 7: Management soft-removes complaint with mandatory reason
+          (isManagement()
+            && existing().isRemoved == false
+            && incoming().status == 'Removed'
+            && incoming().currentHandlerRole == 'removed'
+            && incoming().isRemoved == true
+            && incoming().removalReason.size() >= 5
+            && incoming().removedByUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentHandlerRole', 'isRemoved', 'removalReason', 'removedByUid', 'updatedAt'])) ||
+
+          // Action 8: Management executive governance override
+          (isManagement()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentHandlerRole', 'resolutionDetails', 'resolvedByRole', 'managementDecisionNotes', 'updatedAt']))
+        );
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 4. COMPLAINT PRIVATE LINKS (Management-Only Student Identity Mapping)
+    // =========================================================================
+    match /complaintPrivateLinks/{complaintId} {
+      allow get: if isManagement() && isValidId(complaintId);
+      allow list: if isManagement();
+
+      allow create: if isVerified()
+        && isValidId(complaintId)
+        && isValidPrivateLink(incoming())
+        && isStudent()
+        && incoming().complaintId == complaintId
+        && incoming().studentUid == request.auth.uid
+        && incoming().loginEmail == request.auth.token.email
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/complaints/$(complaintId));
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 5. COMPLAINT HISTORY (Append-Only Zero-PII Workflow Timeline)
+    // =========================================================================
+    match /complaintHistory/{historyId} {
+      allow get: if isSignedIn()
+        && isValidId(historyId)
+        && (
+          isManagement() ||
+          (isStudent() && existing().studentUid == request.auth.uid) ||
+          isAdmin1() ||
+          isAdmin2()
+        );
+
+      allow list: if isSignedIn()
+        && (
+          isManagement() ||
+          (isStudent() && existing().studentUid == request.auth.uid) ||
+          isAdmin1() ||
+          isAdmin2()
+        );
+
+      allow create: if isVerified()
+        && isValidId(historyId)
+        && isValidHistory(incoming())
+        && incoming().historyId == historyId
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/complaints/$(incoming().complaintId))
+        && (
+          (isStudent() && incoming().actorRole == 'student' && incoming().studentUid == request.auth.uid && incoming().stage == 'Complaint Submitted') ||
+          (isAdmin1() && incoming().actorRole == 'admin1' && incoming().stage != 'Removed') ||
+          (isAdmin2() && incoming().actorRole == 'admin2' && incoming().stage != 'Removed') ||
+          (isManagement() && incoming().actorRole == 'management')
+        );
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 6. COUNTERS (Transactional Ticket Number Counter)
+    // =========================================================================
+    match /counters/{counterId} {
+      allow get: if isVerified() && isValidId(counterId) && (isStudent() || isStaff());
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(counterId)
+        && isValidCounter(incoming())
+        && (isStudent() || isManagement())
+        && incoming().lastNumber == 1
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(counterId)
+        && isValidCounter(incoming())
+        && (isStudent() || isManagement())
+        && incoming().year == existing().year
+        && incoming().lastNumber == existing().lastNumber + 1
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastNumber', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 7. APPROVAL REQUESTS (Admin 2 <-> Management Escalations)
+    // =========================================================================
+    match /approvalRequests/{requestId} {
+      allow get: if isSignedIn()
+        && isValidId(requestId)
+        && (
+          isManagement() ||
+          isAdmin2() ||
+          (isAdmin1() && existing().forwardedToAdmin1 == true)
+        );
+
+      allow list: if isSignedIn()
+        && (
+          isManagement() ||
+          isAdmin2() ||
+          (isAdmin1() && existing().forwardedToAdmin1 == true)
+        );
+
+      allow create: if isVerified()
+        && isValidId(requestId)
+        && isValidApprovalRequest(incoming())
+        && isAdmin2()
+        && incoming().requestId == requestId
+        && incoming().requestedByUid == request.auth.uid
+        && incoming().status == 'Pending'
+        && incoming().managementDecisionNotes == ''
+        && incoming().decidedByUid == ''
+        && incoming().forwardedToAdmin1 == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/complaints/$(incoming().complaintId));
+
+      allow update: if isVerified()
+        && isValidId(requestId)
+        && isValidApprovalRequest(incoming())
+        && incoming().requestId == existing().requestId
+        && incoming().approvalCode == existing().approvalCode
+        && incoming().complaintId == existing().complaintId
+        && incoming().ticketNumber == existing().ticketNumber
+        && incoming().complaintTitle == existing().complaintTitle
+        && incoming().category == existing().category
+        && incoming().requestedByUid == existing().requestedByUid
+        && incoming().reason == existing().reason
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isManagement()
+            && existing().status == 'Pending'
+            && incoming().status in ['Approved', 'Rejected']
+            && incoming().decidedByUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'managementDecisionNotes', 'decidedByUid', 'updatedAt'])) ||
+          (isAdmin2()
+            && existing().status in ['Approved', 'Rejected']
+            && existing().forwardedToAdmin1 == false
+            && incoming().forwardedToAdmin1 == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['forwardedToAdmin1', 'updatedAt']))
+        );
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 8. NOTIFICATIONS (Role-Scoped Real-Time Alerts)
+    // =========================================================================
+    function isNotificationRecipient() {
+      return (isStudent() && existing().targetUid == request.auth.uid)
+        || (isAdmin1() && existing().targetRole == 'admin1')
+        || (isAdmin2() && existing().targetRole == 'admin2')
+        || (isManagement() && existing().targetRole == 'management');
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && isNotificationRecipient();
+      allow list: if isSignedIn() && isNotificationRecipient();
+
+      allow create: if isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().notificationId == notificationId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().isRead == false
+        && incoming().createdAt == request.time
+        && (
+          isStaff() ||
+          (isStudent() && incoming().targetRole == 'admin1' && incoming().targetUid == 'role:admin1')
+        );
+
+      allow update: if isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && isNotificationRecipient()
+        && incoming().notificationId == existing().notificationId
+        && incoming().targetRole == existing().targetRole
+        && incoming().targetUid == existing().targetUid
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 9. AUDIT LOGS (Immutable Governance Trail — Management Read-Only)
+    // =========================================================================
+    match /auditLogs/{logId} {
+      allow get: if isManagement() && isValidId(logId);
+      allow list: if isManagement();
+
+      allow create: if isVerified()
+        && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().logId == logId
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          (isStudent() && incoming().actorRole == 'student' && incoming().targetType == 'complaint') ||
+          (isAdmin1() && incoming().actorRole == 'admin1') ||
+          (isAdmin2() && incoming().actorRole == 'admin2') ||
+          (isManagement() && incoming().actorRole == 'management')
+        );
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // 10. EMAIL LOGS (Honest ₹0 Free-Tier Email Event Ledger)
+    // =========================================================================
+    match /emailLogs/{emailLogId} {
+      allow get: if isManagement() && isValidId(emailLogId);
+      allow list: if isManagement();
+
+      allow create: if isVerified()
+        && isValidId(emailLogId)
+        && isValidEmailLog(incoming())
+        && incoming().emailLogId == emailLogId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().deliveryStatus == 'pending_free_tier'
+        && incoming().createdAt == request.time
+        && (isStudent() || isStaff());
+
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

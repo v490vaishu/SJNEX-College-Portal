@@ -1,0 +1,1460 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  LayoutDashboard,
+  FileStack,
+  FileSignature,
+  Users,
+  CheckCircle2,
+  Clock,
+  RefreshCw,
+  BarChart3,
+  Bell,
+  ScrollText,
+  Trash2,
+  UserCog,
+  Search,
+  ShieldCheck,
+  AlertCircle,
+  ArrowLeft,
+  UserPlus,
+  AlertTriangle,
+} from 'lucide-react';
+import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
+import {
+  db,
+  FIREBASE_PROJECT_ID,
+  FIRESTORE_DATABASE_ID,
+  handleFirestoreError,
+  OperationType,
+} from '../../firebase/config';
+import { useAuth } from '../../context/AuthContext';
+import {
+  ApprovalRequestRecord,
+  AuditLogRecord,
+  BLUEPRINT_LIMITS,
+  ComplaintHistoryItem,
+  ComplaintPrivateLink,
+  ComplaintRecord,
+  DEPARTMENTS,
+  EmailLogRecord,
+  NotificationRecord,
+  UserProfile,
+  UserRoleRecord,
+  UserRoleType,
+  formatShortDate,
+  formatTimestamp,
+  isPendingStatus,
+  roleLabel,
+  tsToMillis,
+} from '../../types/sjnex';
+import {
+  decideApprovalRequest,
+  markAllNotificationsRead,
+  provisionStaffMemberByManagement,
+  removeComplaintByManagement,
+  toggleNotificationRead,
+  updateUserRoleByManagement,
+} from '../../services/complaintService';
+import {
+  DashboardShell,
+  NotificationsView,
+  SidebarNavItem,
+  StatusBadge,
+  WorkflowTimeline,
+} from '../common/BrandAssets';
+import { ManagementAnalytics } from './ManagementAnalytics';
+
+type ManagementTab =
+  | 'dashboard'
+  | 'all-complaints'
+  | 'approvals'
+  | 'students'
+  | 'solved'
+  | 'pending'
+  | 'in-process'
+  | 'analytics'
+  | 'notifications'
+  | 'audit-logs'
+  | 'remove'
+  | 'staff-roles';
+
+export const ManagementDashboard: React.FC = () => {
+  const { profile, logout } = useAuth();
+
+  const [activeTab, setActiveTab] = useState<ManagementTab>('dashboard');
+  const [complaints, setComplaints] = useState<ComplaintRecord[]>([]);
+  const [privateLinks, setPrivateLinks] = useState<Map<string, ComplaintPrivateLink>>(new Map());
+  const [approvals, setApprovals] = useState<ApprovalRequestRecord[]>([]);
+  const [usersList, setUsersList] = useState<UserProfile[]>([]);
+  const [rolesList, setRolesList] = useState<UserRoleRecord[]>([]);
+  const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [emailLogs, setEmailLogs] = useState<EmailLogRecord[]>([]);
+
+  const [selectedComplaintId, setSelectedComplaintId] = useState<string | null>(null);
+  const [selectedTimeline, setSelectedTimeline] = useState<ComplaintHistoryItem[]>([]);
+  const [loadingTimeline, setLoadingTimeline] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [decisionNotesMap, setDecisionNotesMap] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Soft-remove workflow state
+  const [removeTargetId, setRemoveTargetId] = useState<string>('');
+  const [removalReason, setRemovalReason] = useState('');
+  const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
+
+  // Staff provisioning form state
+  const [staffName, setStaffName] = useState('');
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffPassword, setStaffPassword] = useState('');
+  const [staffRole, setStaffRole] = useState<'admin1' | 'admin2' | 'management'>('admin1');
+  const [staffDepartment, setStaffDepartment] = useState('Administration & Campus Operations');
+  const [staffDesignation, setStaffDesignation] = useState('Campus Operations Officer');
+
+  // Management-authorized real-time Firestore listeners (includes isolated PII collections)
+  useEffect(() => {
+    const unsubs = [
+      onSnapshot(
+        query(collection(db, 'complaints'), limit(300)),
+        (snap) => {
+          setComplaints(
+            snap.docs
+              .map((d) => d.data() as ComplaintRecord)
+              .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt))
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'complaints')
+      ),
+      onSnapshot(
+        query(collection(db, 'complaintPrivateLinks'), limit(300)),
+        (snap) => {
+          const map = new Map<string, ComplaintPrivateLink>();
+          snap.docs.forEach((d) => {
+            const link = d.data() as ComplaintPrivateLink;
+            map.set(link.complaintId, link);
+          });
+          setPrivateLinks(map);
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'complaintPrivateLinks')
+      ),
+      onSnapshot(
+        query(collection(db, 'approvalRequests'), limit(200)),
+        (snap) => {
+          setApprovals(
+            snap.docs
+              .map((d) => d.data() as ApprovalRequestRecord)
+              .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt))
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'approvalRequests')
+      ),
+      onSnapshot(
+        query(collection(db, 'users'), limit(300)),
+        (snap) => {
+          setUsersList(
+            snap.docs
+              .map((d) => d.data() as UserProfile)
+              .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt))
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'users')
+      ),
+      onSnapshot(
+        query(collection(db, 'userRoles'), limit(300)),
+        (snap) => {
+          setRolesList(
+            snap.docs
+              .map((d) => d.data() as UserRoleRecord)
+              .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt))
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'userRoles')
+      ),
+      onSnapshot(
+        query(
+          collection(db, 'notifications'),
+          where('targetRole', '==', 'management'),
+          limit(100)
+        ),
+        (snap) => {
+          setNotifications(
+            snap.docs
+              .map((d) => d.data() as NotificationRecord)
+              .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt))
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'notifications')
+      ),
+      onSnapshot(
+        query(collection(db, 'auditLogs'), limit(250)),
+        (snap) => {
+          setAuditLogs(
+            snap.docs
+              .map((d) => d.data() as AuditLogRecord)
+              .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt))
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'auditLogs')
+      ),
+      onSnapshot(
+        query(collection(db, 'emailLogs'), limit(150)),
+        (snap) => {
+          setEmailLogs(
+            snap.docs
+              .map((d) => d.data() as EmailLogRecord)
+              .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt))
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'emailLogs')
+      ),
+    ];
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedComplaintId) {
+      setSelectedTimeline([]);
+      return;
+    }
+    setLoadingTimeline(true);
+    const histQ = query(
+      collection(db, 'complaintHistory'),
+      where('complaintId', '==', selectedComplaintId),
+      limit(60)
+    );
+    const unsub = onSnapshot(
+      histQ,
+      (snap) => {
+        setSelectedTimeline(
+          snap.docs
+            .map((d) => d.data() as ComplaintHistoryItem)
+            .sort((a, b) => tsToMillis(a.createdAt) - tsToMillis(b.createdAt))
+        );
+        setLoadingTimeline(false);
+      },
+      (err) => {
+        setLoadingTimeline(false);
+        handleFirestoreError(err, OperationType.LIST, 'complaintHistory');
+      }
+    );
+    return unsub;
+  }, [selectedComplaintId]);
+
+  const activeComplaints = useMemo(
+    () => complaints.filter((c) => !c.isRemoved),
+    [complaints]
+  );
+  const removedComplaints = useMemo(
+    () => complaints.filter((c) => c.isRemoved),
+    [complaints]
+  );
+  const pendingApprovals = useMemo(
+    () => approvals.filter((a) => a.status === 'Pending'),
+    [approvals]
+  );
+
+  const counts = useMemo(() => {
+    const total = activeComplaints.length;
+    const solved = activeComplaints.filter((c) => c.status === 'Solved').length;
+    const pending = activeComplaints.filter((c) => isPendingStatus(c.status)).length;
+    const inProcess = activeComplaints.filter((c) => c.status === 'In Process').length;
+    const approvalRequests = pendingApprovals.length;
+    const removed = removedComplaints.length;
+    return { total, solved, pending, inProcess, approvalRequests, removed };
+  }, [activeComplaints, removedComplaints, pendingApprovals]);
+
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => !n.isRead).length,
+    [notifications]
+  );
+
+  const studentDirectory = useMemo(
+    () => usersList.filter((u) => u.role === 'student'),
+    [usersList]
+  );
+
+  const selectedComplaint = useMemo(
+    () => complaints.find((c) => c.complaintId === selectedComplaintId) ?? null,
+    [complaints, selectedComplaintId]
+  );
+
+  const removeTarget = useMemo(
+    () => activeComplaints.find((c) => c.complaintId === removeTargetId) ?? null,
+    [activeComplaints, removeTargetId]
+  );
+
+  const handleApprovalDecision = async (
+    req: ApprovalRequestRecord,
+    decision: 'Approved' | 'Rejected'
+  ) => {
+    const complaint = complaints.find((c) => c.complaintId === req.complaintId);
+    if (!complaint) return;
+    const notes = decisionNotesMap[req.requestId] || '';
+    if (notes.trim().length < BLUEPRINT_LIMITS.decisionNotes.min) {
+      setErrorMsg(`Please enter decision notes (minimum ${BLUEPRINT_LIMITS.decisionNotes.min} characters) before deciding.`);
+      return;
+    }
+    setBusy(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await decideApprovalRequest(req.requestId, complaint, decision, notes);
+      setSuccessMsg(
+        `Request ${req.approvalCode} marked ${decision}. Admin 2 has been notified to relay the directive to Admin 1 (ticket remains open until resolved).`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to record approval decision.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmRemoval = async () => {
+    if (!removeTarget) return;
+    setBusy(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await removeComplaintByManagement(removeTarget, removalReason);
+      setSuccessMsg(
+        `Ticket ${removeTarget.ticketNumber} was soft-removed from active lists. Original audit history preserved and staff notified.`
+      );
+      setRemoveTargetId('');
+      setRemovalReason('');
+      setConfirmRemoveOpen(false);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to remove complaint.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleProvisionStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    if (staffPassword.length < 6) {
+      setErrorMsg('Initial staff password must be at least 6 characters.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await provisionStaffMemberByManagement({
+        fullName: staffName,
+        email: staffEmail,
+        password: staffPassword,
+        role: staffRole,
+        department: staffDepartment,
+        designation: staffDesignation,
+      });
+      setSuccessMsg(
+        `Provisioned ${roleLabel(staffRole)} account for ${staffEmail} (UID: ${result.uid.slice(0, 8)}…). ${
+          result.verificationSent
+            ? 'Verification email dispatched so they can sign in immediately after verifying.'
+            : 'Ask them to verify their email on first sign-in.'
+        }`
+      );
+      setStaffName('');
+      setStaffEmail('');
+      setStaffPassword('');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to provision staff account.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRoleUpdate = async (
+    roleDoc: UserRoleRecord,
+    newRole: UserRoleType,
+    isActive: boolean
+  ) => {
+    setBusy(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await updateUserRoleByManagement(
+        roleDoc.uid,
+        roleDoc.email,
+        roleDoc.displayName,
+        newRole,
+        isActive,
+        true
+      );
+      setSuccessMsg(`Updated ${roleDoc.email} to ${roleLabel(newRole)} (${isActive ? 'Active' : 'Disabled'}).`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to update user role.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const navItems: SidebarNavItem[] = [
+    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'all-complaints', label: 'All Complaints', icon: <FileStack className="w-4 h-4" /> },
+    {
+      id: 'approvals',
+      label: 'Approval Requests',
+      icon: <FileSignature className="w-4 h-4" />,
+      badgeCount: counts.approvalRequests,
+    },
+    { id: 'students', label: 'Student Details', icon: <Users className="w-4 h-4" /> },
+    { id: 'solved', label: 'Solved Complaints', icon: <CheckCircle2 className="w-4 h-4" /> },
+    { id: 'pending', label: 'Pending Complaints', icon: <Clock className="w-4 h-4" /> },
+    { id: 'in-process', label: 'In Process Complaints', icon: <RefreshCw className="w-4 h-4" /> },
+    { id: 'analytics', label: 'Analytics & Reports', icon: <BarChart3 className="w-4 h-4" /> },
+    {
+      id: 'notifications',
+      label: 'Notifications',
+      icon: <Bell className="w-4 h-4" />,
+      badgeCount: unreadCount,
+    },
+    { id: 'audit-logs', label: 'Audit Logs', icon: <ScrollText className="w-4 h-4" /> },
+    { id: 'remove', label: 'Remove Complaint', icon: <Trash2 className="w-4 h-4" /> },
+    { id: 'staff-roles', label: 'Staff & Roles', icon: <UserCog className="w-4 h-4" /> },
+  ];
+
+  const getFilteredComplaints = (mode: 'all' | 'solved' | 'pending' | 'in-process') => {
+    let base = activeComplaints;
+    if (mode === 'solved') base = activeComplaints.filter((c) => c.status === 'Solved');
+    if (mode === 'pending') base = activeComplaints.filter((c) => isPendingStatus(c.status));
+    if (mode === 'in-process') base = activeComplaints.filter((c) => c.status === 'In Process');
+
+    if (!searchQuery.trim()) return base;
+    const q = searchQuery.toLowerCase();
+    return base.filter((c) => {
+      const link = privateLinks.get(c.complaintId);
+      return (
+        c.ticketNumber.toLowerCase().includes(q) ||
+        c.title.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q) ||
+        (link?.studentName.toLowerCase().includes(q) ?? false) ||
+        (link?.rollNumber.toLowerCase().includes(q) ?? false) ||
+        (link?.collegeEmail.toLowerCase().includes(q) ?? false) ||
+        (link?.department.toLowerCase().includes(q) ?? false)
+      );
+    });
+  };
+
+  const renderComplaintsTable = (rows: ComplaintRecord[]) => (
+    <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+      {rows.length === 0 ? (
+        <div className="p-12 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-[#FEF3C7] text-[#172554] flex items-center justify-center mx-auto mb-3">
+            <FileStack className="w-6 h-6" />
+          </div>
+          <p className="text-sm font-bold text-[#172554]">No complaints found</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Live Cloud Firestore complaints and Management-only identity links appear here automatically.
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/80 text-xs font-semibold text-slate-500">
+                <th className="py-3.5 px-4">Ticket Number</th>
+                <th className="py-3.5 px-4">Student Name</th>
+                <th className="py-3.5 px-4">Roll Number</th>
+                <th className="py-3.5 px-4">Department</th>
+                <th className="py-3.5 px-4">Complaint Title</th>
+                <th className="py-3.5 px-4">Category</th>
+                <th className="py-3.5 px-4">Submitted Date</th>
+                <th className="py-3.5 px-4">Current Status</th>
+                <th className="py-3.5 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-sm">
+              {rows.map((c) => {
+                const identity = privateLinks.get(c.complaintId);
+                return (
+                  <tr key={c.complaintId} className="hover:bg-[#FEF3C7]/25 transition-colors">
+                    <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#2563EB] whitespace-nowrap">
+                      {c.ticketNumber}
+                    </td>
+                    <td className="py-3.5 px-4 font-semibold text-[#172554] whitespace-nowrap">
+                      {identity?.studentName || '—'}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">
+                      {identity?.rollNumber || '—'}
+                    </td>
+                    <td className="py-3.5 px-4 text-xs text-slate-500 max-w-[140px] truncate">
+                      {identity?.department || '—'}
+                    </td>
+                    <td className="py-3.5 px-4 font-medium text-slate-800 max-w-[200px] truncate">
+                      {c.title}
+                    </td>
+                    <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">{c.category}</td>
+                    <td className="py-3.5 px-4 text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
+                      {formatShortDate(c.createdAt)}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <StatusBadge status={c.status} />
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedComplaintId(c.complaintId)}
+                        className="px-3.5 py-1.5 rounded-lg bg-[#172554] text-[#FEF3C7] text-xs font-semibold hover:bg-[#2563EB] hover:text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        Inspect
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderDetailView = (c: ComplaintRecord) => {
+    const identity = privateLinks.get(c.complaintId);
+    const pendingReq = approvals.find(
+      (a) => a.complaintId === c.complaintId && a.status === 'Pending'
+    );
+
+    return (
+      <div className="space-y-6">
+        <button
+          type="button"
+          onClick={() => setSelectedComplaintId(null)}
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#172554] hover:text-[#2563EB] hover:underline cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Management Console
+        </button>
+
+        {errorMsg && (
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+            {errorMsg}
+          </div>
+        )}
+        {successMsg && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">
+            {successMsg}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="font-mono text-sm font-bold text-[#2563EB]">{c.ticketNumber}</p>
+                  <h2 className="text-xl font-extrabold text-[#172554] mt-1">{c.title}</h2>
+                </div>
+                <StatusBadge status={c.status} />
+              </div>
+
+              <div className="flex flex-wrap gap-3 text-xs text-slate-500">
+                <span>Category: <strong className="text-[#172554]">{c.category}</strong></span>
+                <span aria-hidden="true">·</span>
+                <span>Location: <strong className="text-[#172554]">{c.location}</strong></span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums">{formatTimestamp(c.createdAt)}</span>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100">
+                <p className="text-xs font-semibold text-slate-500 mb-1">Description</p>
+                <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">{c.description}</p>
+              </div>
+
+              {c.evidenceNotes && (
+                <div className="pt-3 border-t border-slate-100">
+                  <p className="text-xs font-semibold text-slate-500 mb-1">Evidence Notes</p>
+                  <p className="text-sm text-slate-700">{c.evidenceNotes}</p>
+                </div>
+              )}
+
+              {c.resolutionDetails && (
+                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <p className="text-xs font-bold text-emerald-700">Resolution Summary</p>
+                  <p className="text-sm text-slate-700 mt-1">{c.resolutionDetails}</p>
+                </div>
+              )}
+
+              {c.isRemoved && (
+                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200">
+                  <p className="text-xs font-bold text-rose-700">Soft-Removed by Management</p>
+                  <p className="text-sm text-slate-700 mt-1">{c.removalReason}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
+              <h3 className="text-base font-bold text-[#172554] mb-4">Complete Audit Timeline</h3>
+              <WorkflowTimeline events={selectedTimeline} loading={loadingTimeline} />
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 space-y-5">
+            {/* Management-Only Student Identity Card */}
+            <div className="bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#1E3A8A] text-white rounded-2xl p-6 shadow-md border border-[#FEF3C7]/25 space-y-3">
+              <div className="flex items-center gap-2.5 text-[#FEF3C7]">
+                <div className="w-8 h-8 rounded-lg bg-[#FEF3C7]/15 flex items-center justify-center">
+                  <ShieldCheck className="w-4 h-4 text-[#FEF3C7]" />
+                </div>
+                <h3 className="text-sm font-bold">Management-Only Student Identity</h3>
+              </div>
+              <p className="text-[11px] text-slate-300">
+                Retrieved via protected `complaintPrivateLinks` collection. Strictly inaccessible to Admin 1 &amp; Admin 2.
+              </p>
+              {identity ? (
+                <dl className="grid grid-cols-2 gap-3 pt-2 text-xs">
+                  <div>
+                    <dt className="text-slate-400">Student Name</dt>
+                    <dd className="font-semibold text-white mt-0.5">{identity.studentName}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Roll Number</dt>
+                    <dd className="font-mono font-semibold text-[#FEF3C7] mt-0.5">{identity.rollNumber}</dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-slate-400">College Email (@sjcet.ac.in)</dt>
+                    <dd className="font-mono text-[#FEF3C7] mt-0.5 break-all">{identity.collegeEmail}</dd>
+                  </div>
+                  {identity.loginEmail && identity.loginEmail !== identity.collegeEmail && (
+                    <div className="col-span-2">
+                      <dt className="text-slate-400">Login Email (Personal Gmail)</dt>
+                      <dd className="font-mono text-white mt-0.5 break-all">{identity.loginEmail}</dd>
+                    </div>
+                  )}
+                  <div className="col-span-2">
+                    <dt className="text-slate-400">Department</dt>
+                    <dd className="text-white mt-0.5">{identity.department}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Academic Year</dt>
+                    <dd className="text-white mt-0.5">{identity.academicYear}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Section</dt>
+                    <dd className="text-white mt-0.5">{identity.section}</dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="text-xs text-slate-300">No linked student identity record found.</p>
+              )}
+            </div>
+
+            {/* Pending Approval Action */}
+            {pendingReq && (
+              <div className="bg-white border-2 border-amber-300 rounded-2xl p-6 shadow-sm space-y-3">
+                <h3 className="text-base font-bold text-[#172554]">
+                  Pending Approval: {pendingReq.approvalCode}
+                </h3>
+                <p className="text-xs text-slate-600">
+                  <strong>Admin 2 Reason:</strong> {pendingReq.reason}
+                </p>
+                <textarea
+                  rows={3}
+                  value={decisionNotesMap[pendingReq.requestId] || ''}
+                  onChange={(e) =>
+                    setDecisionNotesMap((prev) => ({
+                      ...prev,
+                      [pendingReq.requestId]: e.target.value,
+                    }))
+                  }
+                  placeholder="Enter mandatory Management decision notes..."
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleApprovalDecision(pendingReq, 'Approved')}
+                    className="py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-xs cursor-pointer disabled:opacity-60"
+                  >
+                    Approve Request
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleApprovalDecision(pendingReq, 'Rejected')}
+                    className="py-2.5 px-4 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shadow-xs cursor-pointer disabled:opacity-60"
+                  >
+                    Reject Request
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Quick link to Remove Complaint */}
+            {!c.isRemoved && (
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-[#172554]">Exclusive Governance Removal</p>
+                  <p className="text-[11px] text-slate-500">Soft-delete with mandatory reason &amp; audit trail</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRemoveTargetId(c.complaintId);
+                    setSelectedComplaintId(null);
+                    setActiveTab('remove');
+                  }}
+                  className="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 text-xs font-semibold hover:bg-rose-50 cursor-pointer whitespace-nowrap"
+                >
+                  Remove Ticket
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <DashboardShell
+      role="management"
+      portalTitle="Management Executive"
+      welcomeSubtitle="SJCET Management Governance"
+      userName={profile?.fullName || 'Management Administrator'}
+      navItems={navItems}
+      activeTab={activeTab}
+      onTabChange={(id) => {
+        setSelectedComplaintId(null);
+        setErrorMsg(null);
+        setSuccessMsg(null);
+        setActiveTab(id as ManagementTab);
+      }}
+      unreadNotifications={unreadCount}
+      onOpenNotifications={() => {
+        setSelectedComplaintId(null);
+        setActiveTab('notifications');
+      }}
+      onLogout={() => void logout()}
+    >
+      {selectedComplaint ? (
+        renderDetailView(selectedComplaint)
+      ) : activeTab === 'notifications' ? (
+        <NotificationsView
+          notifications={notifications}
+          onToggleRead={toggleNotificationRead}
+          onMarkAllRead={() =>
+            markAllNotificationsRead(
+              notifications.filter((n) => !n.isRead).map((n) => n.notificationId)
+            )
+          }
+          onSelectComplaintId={(id) => setSelectedComplaintId(id)}
+        />
+      ) : activeTab === 'analytics' ? (
+        <ManagementAnalytics complaints={complaints} emailLogs={emailLogs} />
+      ) : activeTab === 'approvals' ? (
+        <div className="space-y-6">
+          <div className="rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E3A8A] p-6 text-white shadow-md border border-[#FEF3C7]/20">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#FEF3C7]">
+              Executive Authorization Desk
+            </p>
+            <h2 className="text-2xl font-extrabold tracking-tight mt-1">
+              Management Approval Requests
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 mt-1">
+              Review Admin 2 escalations. Approving authorizes resolution and notifies Admin 2 — it never prematurely marks a complaint as Solved.
+            </p>
+          </div>
+
+          {errorMsg && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+              {errorMsg}
+            </div>
+          )}
+          {successMsg && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">
+              {successMsg}
+            </div>
+          )}
+
+          {approvals.length === 0 ? (
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-12 text-center shadow-sm">
+              <div className="w-12 h-12 rounded-2xl bg-[#FEF3C7] text-[#172554] flex items-center justify-center mx-auto mb-3">
+                <FileSignature className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-bold text-[#172554]">No approval requests submitted yet</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {approvals.map((req) => (
+                <div
+                  key={req.requestId}
+                  className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow space-y-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-mono font-bold text-[#172554]">{req.approvalCode}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono font-semibold text-[#2563EB]">{req.ticketNumber}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-slate-500">{req.category}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums text-slate-500">
+                          {formatTimestamp(req.createdAt)}
+                        </span>
+                      </div>
+                      <h3 className="text-base font-bold text-[#172554] mt-1">{req.complaintTitle}</h3>
+                    </div>
+                    <StatusBadge status={req.status} />
+                  </div>
+
+                  <div className="bg-[#F1F5F9]/80 border border-slate-200/80 rounded-xl p-4">
+                    <p className="text-xs font-semibold text-slate-500">Admin 2 Justification</p>
+                    <p className="text-sm text-slate-700 mt-1">{req.reason}</p>
+                  </div>
+
+                  {req.status === 'Pending' ? (
+                    <div className="space-y-3 pt-1">
+                      <textarea
+                        rows={2}
+                        value={decisionNotesMap[req.requestId] || ''}
+                        onChange={(e) =>
+                          setDecisionNotesMap((prev) => ({
+                            ...prev,
+                            [req.requestId]: e.target.value,
+                          }))
+                        }
+                        placeholder="Enter mandatory executive decision notes (budget sanctioned, conditions, or rejection reason)..."
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                      />
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleApprovalDecision(req, 'Approved')}
+                          className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-xs cursor-pointer disabled:opacity-60"
+                        >
+                          Approve &amp; Notify Admin 2
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleApprovalDecision(req, 'Rejected')}
+                          className="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shadow-xs cursor-pointer disabled:opacity-60"
+                        >
+                          Reject &amp; Notify Admin 2
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedComplaintId(req.complaintId)}
+                          className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-[#172554] hover:bg-[#F1F5F9] cursor-pointer"
+                        >
+                          View Complaint &amp; Student Details
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-xs">
+                      <p className="text-slate-700">
+                        <strong>Decision Notes:</strong> {req.managementDecisionNotes}
+                      </p>
+                      <span className="font-semibold text-[#2563EB]">
+                        {req.forwardedToAdmin1 ? 'Relayed to Admin 1' : 'Pending Admin 2 relay to Admin 1'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : activeTab === 'students' ? (
+        <div className="space-y-6">
+          <div className="rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E3A8A] p-6 text-white shadow-md border border-[#FEF3C7]/20">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#FEF3C7]">
+              Protected Student Identity Vault
+            </p>
+            <h2 className="text-2xl font-extrabold tracking-tight mt-1">
+              Management-Only Student Directory
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 mt-1">
+              Protected student records (Name, Roll Number, College Email, Department, Academic Year, Section). Phone numbers are never collected.
+            </p>
+          </div>
+          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+            {studentDirectory.length === 0 ? (
+              <div className="p-12 text-center text-sm text-slate-500">
+                No registered student profiles found yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/80 text-xs font-semibold text-slate-500">
+                      <th className="py-3.5 px-4">Student Name</th>
+                      <th className="py-3.5 px-4">Roll Number</th>
+                      <th className="py-3.5 px-4">College Email (@sjcet.ac.in)</th>
+                      <th className="py-3.5 px-4">Login Email</th>
+                      <th className="py-3.5 px-4">Department</th>
+                      <th className="py-3.5 px-4">Academic Year</th>
+                      <th className="py-3.5 px-4">Section</th>
+                      <th className="py-3.5 px-4">Policy Consent</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {studentDirectory.map((stu) => (
+                      <tr key={stu.uid} className="hover:bg-[#FEF3C7]/25 transition-colors">
+                        <td className="py-3.5 px-4 font-semibold text-[#172554]">{stu.fullName}</td>
+                        <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#2563EB]">
+                          {stu.rollNumber || '—'}
+                        </td>
+                        <td className="py-3.5 px-4 font-mono text-xs font-semibold text-[#172554]">
+                          {stu.collegeEmail || '—'}
+                        </td>
+                        <td className="py-3.5 px-4 font-mono text-xs text-slate-500">{stu.email}</td>
+                        <td className="py-3.5 px-4 text-xs text-slate-600">{stu.department}</td>
+                        <td className="py-3.5 px-4 text-xs text-slate-700">{stu.academicYear || '—'}</td>
+                        <td className="py-3.5 px-4 text-xs font-semibold text-[#172554]">{stu.section || '—'}</td>
+                        <td className="py-3.5 px-4 text-xs whitespace-nowrap">
+                          {stu.privacyPolicyAccepted && stu.termsAccepted ? (
+                            <span className="inline-flex flex-col">
+                              <span className="font-semibold text-emerald-700">Accepted</span>
+                              <span className="text-[11px] font-mono text-slate-500">
+                                {formatShortDate(stu.policyAcceptedAt)}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="text-amber-700 font-medium">Pending Re-Confirm</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : activeTab === 'audit-logs' ? (
+        <div className="space-y-6">
+          <div className="rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E3A8A] p-6 text-white shadow-md border border-[#FEF3C7]/20">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#FEF3C7]">
+              Institutional Compliance Trail
+            </p>
+            <h2 className="text-2xl font-extrabold tracking-tight mt-1">
+              Immutable Governance Audit Logs
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 mt-1">
+              Append-only administrative activity log protected against modification or deletion by Firestore Security Rules.
+            </p>
+          </div>
+          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+            {auditLogs.length === 0 ? (
+              <div className="p-12 text-center text-sm text-slate-500">
+                No audit log events recorded yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/80 text-xs font-semibold text-slate-500">
+                      <th className="py-3.5 px-4">Timestamp</th>
+                      <th className="py-3.5 px-4">Actor Role</th>
+                      <th className="py-3.5 px-4">Action</th>
+                      <th className="py-3.5 px-4">Ticket</th>
+                      <th className="py-3.5 px-4">Details</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-xs">
+                    {auditLogs.map((log) => (
+                      <tr key={log.logId} className="hover:bg-[#F1F5F9]/50 transition-colors">
+                        <td className="py-3 px-4 font-mono tabular-nums text-slate-500 whitespace-nowrap">
+                          {formatTimestamp(log.createdAt)}
+                        </td>
+                        <td className="py-3 px-4 font-semibold text-[#172554] whitespace-nowrap">
+                          {roleLabel(log.actorRole)}
+                        </td>
+                        <td className="py-3 px-4 font-mono font-bold text-[#2563EB] whitespace-nowrap">
+                          {log.action}
+                        </td>
+                        <td className="py-3 px-4 font-mono text-slate-700 whitespace-nowrap">
+                          {log.ticketNumber || '—'}
+                        </td>
+                        <td className="py-3 px-4 text-slate-700 max-w-md">{log.details}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : activeTab === 'remove' ? (
+        <div className="space-y-6">
+          <div className="rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E3A8A] p-6 text-white shadow-md border border-[#FEF3C7]/20">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#FEF3C7]">
+              Exclusive Governance Control
+            </p>
+            <h2 className="text-2xl font-extrabold tracking-tight mt-1">
+              Remove Complaint (Exclusive Management Feature)
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 mt-1">
+              Soft-deletes a complaint from active student and admin queues while permanently preserving the original audit record.
+            </p>
+          </div>
+
+          {errorMsg && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+              {errorMsg}
+            </div>
+          )}
+          {successMsg && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">
+              {successMsg}
+            </div>
+          )}
+
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-5 max-w-3xl">
+            <div>
+              <label className="block text-xs font-semibold text-[#172554] mb-1.5">
+                1. Select Active Complaint
+              </label>
+              <select
+                value={removeTargetId}
+                onChange={(e) => setRemoveTargetId(e.target.value)}
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500"
+              >
+                <option value="">— Choose a complaint to review —</option>
+                {activeComplaints.map((c) => (
+                  <option key={c.complaintId} value={c.complaintId}>
+                    {c.ticketNumber} — {c.title} ({c.status})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {removeTarget && (
+              <div className="p-4 rounded-xl bg-[#F1F5F9] border border-slate-200 space-y-2 text-xs">
+                <p className="font-bold text-[#172554]">
+                  2. Review Selected Complaint: {removeTarget.ticketNumber}
+                </p>
+                <p className="text-sm font-semibold text-slate-800">{removeTarget.title}</p>
+                <p className="text-slate-600">{removeTarget.description}</p>
+                <p className="text-[#2563EB] font-semibold">
+                  Student: {privateLinks.get(removeTarget.complaintId)?.studentName || 'Unknown'} (
+                  {privateLinks.get(removeTarget.complaintId)?.rollNumber || 'N/A'})
+                </p>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-[#172554] mb-1.5">
+                3. Mandatory Removal Reason <span className="text-rose-600">*</span>
+              </label>
+              <textarea
+                rows={3}
+                value={removalReason}
+                onChange={(e) => setRemovalReason(e.target.value)}
+                placeholder="State the institutional reason for soft-removing this ticket (e.g., Duplicate submission of SJNEX-2026-0004, invalid test ticket)..."
+                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500"
+              />
+            </div>
+
+            <button
+              type="button"
+              disabled={!removeTarget || removalReason.trim().length < BLUEPRINT_LIMITS.removalReason.min}
+              onClick={() => setConfirmRemoveOpen(true)}
+              className="px-5 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+            >
+              Proceed to Confirmation
+            </button>
+          </div>
+
+          {/* Removed Complaints Archive */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200/80">
+              <h3 className="text-base font-bold text-[#172554]">
+                Soft-Removed Complaints Archive ({removedComplaints.length})
+              </h3>
+            </div>
+            {removedComplaints.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">
+                No complaints have been removed.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/80 text-xs font-semibold text-slate-500">
+                      <th className="py-3.5 px-4">Ticket</th>
+                      <th className="py-3.5 px-4">Title</th>
+                      <th className="py-3.5 px-4">Removal Reason</th>
+                      <th className="py-3.5 px-4">Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-xs">
+                    {removedComplaints.map((c) => (
+                      <tr key={c.complaintId} className="hover:bg-[#F1F5F9]/40">
+                        <td className="py-3 px-4 font-mono font-bold text-[#2563EB]">{c.ticketNumber}</td>
+                        <td className="py-3 px-4 font-semibold text-[#172554]">{c.title}</td>
+                        <td className="py-3 px-4 text-rose-700">{c.removalReason}</td>
+                        <td className="py-3 px-4 font-mono tabular-nums text-slate-500">
+                          {formatTimestamp(c.updatedAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Confirmation Modal */}
+          {confirmRemoveOpen && removeTarget && (
+            <div className="fixed inset-0 z-50 bg-[#172554]/65 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+                <div className="flex items-center gap-3 text-rose-600">
+                  <div className="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center shrink-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-bold text-[#172554]">Confirm Soft-Removal</h3>
+                </div>
+                <p className="text-sm text-slate-600">
+                  You are about to remove <strong className="font-mono text-[#172554]">{removeTarget.ticketNumber}</strong> from active queues. Its audit trail will remain intact, and Admin 1 &amp; Admin 2 will be notified.
+                </p>
+                <div className="p-3.5 rounded-xl bg-[#F1F5F9] border border-slate-200 text-xs text-slate-700">
+                  <strong>Recorded Reason:</strong> {removalReason}
+                </div>
+                <div className="flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRemoveOpen(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-[#F1F5F9] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleConfirmRemoval()}
+                    className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shadow-xs cursor-pointer disabled:opacity-60"
+                  >
+                    {busy ? 'Removing...' : 'Confirm Soft-Remove'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : activeTab === 'staff-roles' ? (
+        <div className="space-y-6">
+          <div className="rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E3A8A] p-6 text-white shadow-md border border-[#FEF3C7]/20">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#FEF3C7]">
+              Institutional Access Administration
+            </p>
+            <h2 className="text-2xl font-extrabold tracking-tight mt-1">
+              Staff Provisioning &amp; Role Control
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 mt-1">
+              Securely create Admin 1, Admin 2, and Management accounts or manage existing institutional role assignments.
+            </p>
+          </div>
+
+          {errorMsg && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+          {successMsg && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{successMsg}</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Provision New Staff Account */}
+            <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#172554] text-[#FEF3C7] flex items-center justify-center shrink-0">
+                  <UserPlus className="w-4 h-4" />
+                </div>
+                <h3 className="text-base font-bold text-[#172554]">Provision Staff Account</h3>
+              </div>
+              <p className="text-xs text-slate-500">
+                Creates a Firebase Auth account without signing you out, assigns the selected role in `userRoles`, and logs an immutable audit entry.
+              </p>
+
+              <form onSubmit={handleProvisionStaff} className="space-y-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={staffName}
+                    onChange={(e) => setStaffName(e.target.value)}
+                    placeholder="e.g., Dr. K. Ramesh"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">Institutional Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={staffEmail}
+                    onChange={(e) => setStaffEmail(e.target.value)}
+                    placeholder="admin1@sjcet.edu.in"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">Temporary Password</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={staffPassword}
+                    onChange={(e) => setStaffPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#172554] mb-1">Role</label>
+                    <select
+                      value={staffRole}
+                      onChange={(e) =>
+                        setStaffRole(e.target.value as 'admin1' | 'admin2' | 'management')
+                      }
+                      className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                    >
+                      <option value="admin1">Admin 1</option>
+                      <option value="admin2">Admin 2</option>
+                      <option value="management">Management</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#172554] mb-1">Department</label>
+                    <select
+                      value={staffDepartment}
+                      onChange={(e) => setStaffDepartment(e.target.value)}
+                      className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                    >
+                      <option value="Administration & Campus Operations">Administration</option>
+                      {DEPARTMENTS.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">Designation</label>
+                  <input
+                    type="text"
+                    value={staffDesignation}
+                    onChange={(e) => setStaffDesignation(e.target.value)}
+                    placeholder="e.g., Facilities Coordinator"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#172554] text-[#FEF3C7] text-sm font-bold hover:bg-[#2563EB] hover:text-white shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {busy ? 'Provisioning Account...' : 'Create Authorized Staff Account'}
+                </button>
+              </form>
+            </div>
+
+            {/* Existing Roles & Firebase Status */}
+            <div className="lg:col-span-7 space-y-5">
+              <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-200/80">
+                  <h3 className="text-base font-bold text-[#172554]">
+                    Registered Accounts &amp; Role Assignments ({rolesList.length})
+                  </h3>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/80 text-xs font-semibold text-slate-500">
+                        <th className="py-3.5 px-4">User</th>
+                        <th className="py-3.5 px-4">Role</th>
+                        <th className="py-3.5 px-4">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs">
+                      {rolesList.map((r) => (
+                        <tr key={r.uid} className="hover:bg-[#F1F5F9]/40">
+                          <td className="py-3 px-4">
+                            <p className="font-semibold text-[#172554]">{r.displayName}</p>
+                            <p className="font-mono text-slate-500">{r.email}</p>
+                          </td>
+                          <td className="py-3 px-4">
+                            <select
+                              disabled={busy}
+                              value={r.role}
+                              onChange={(e) =>
+                                void handleRoleUpdate(r, e.target.value as UserRoleType, r.isActive)
+                              }
+                              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-[#172554]"
+                            >
+                              <option value="student">Student</option>
+                              <option value="admin1">Admin 1</option>
+                              <option value="admin2">Admin 2</option>
+                              <option value="management">Management</option>
+                            </select>
+                          </td>
+                          <td className="py-3 px-4">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleRoleUpdate(r, r.role, !r.isActive)}
+                              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                                r.isActive
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-rose-50 text-rose-700 border border-rose-200'
+                              }`}
+                            >
+                              {r.isActive ? 'Active' : 'Disabled'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E3A8A] text-white rounded-2xl p-5 shadow-md border border-[#FEF3C7]/20 text-xs space-y-2">
+                <p className="font-bold text-[#FEF3C7]">Verified Firebase Infrastructure (₹0 Spark Tier)</p>
+                <p className="text-slate-300">
+                  Project ID: <span className="font-mono text-white">{FIREBASE_PROJECT_ID}</span>
+                </p>
+                <p className="text-slate-300">
+                  Firestore DB: <span className="font-mono text-white break-all">{FIRESTORE_DATABASE_ID}</span>
+                </p>
+                <p className="text-slate-300">
+                  Paid Services Disabled: Firebase Storage uploads &amp; paid Cloud Functions remain off.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Dashboard Overview & Status-Filtered Complaint Views */
+        <div className="space-y-6">
+          <div className="rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E3A8A] p-6 text-white shadow-md border border-[#FEF3C7]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#FEF3C7]">
+                SJCET Management Governance
+              </p>
+              <h2 className="text-2xl font-extrabold tracking-tight mt-1">
+                {activeTab === 'dashboard'
+                  ? 'Management Executive Dashboard'
+                  : activeTab === 'all-complaints'
+                    ? 'All Active Complaints'
+                    : activeTab === 'solved'
+                      ? 'Solved Complaints'
+                      : activeTab === 'pending'
+                        ? 'Pending Complaints'
+                        : 'In Process Complaints'}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1">
+                St. John&apos;s College of Engineering and Technology · Full Governance Oversight
+              </p>
+            </div>
+            <div className="relative w-full sm:w-80 shrink-0">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search ticket, student name, roll no..."
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white text-[#172554] placeholder:text-slate-400 rounded-xl border border-white/20 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#FEF3C7]"
+              />
+            </div>
+          </div>
+
+          {activeTab === 'dashboard' && (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-slate-500">Total</p>
+                  <span className="w-8 h-8 rounded-xl bg-[#172554]/10 text-[#172554] flex items-center justify-center">
+                    <FileStack className="w-4 h-4" />
+                  </span>
+                </div>
+                <p className="text-2xl font-extrabold text-[#172554] mt-3 tabular-nums">{counts.total}</p>
+              </div>
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-emerald-700">Solved</p>
+                  <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <CheckCircle2 className="w-4 h-4" />
+                  </span>
+                </div>
+                <p className="text-2xl font-extrabold text-emerald-600 mt-3 tabular-nums">{counts.solved}</p>
+              </div>
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-amber-700">Pending</p>
+                  <span className="w-8 h-8 rounded-xl bg-[#FEF3C7] text-amber-700 flex items-center justify-center">
+                    <Clock className="w-4 h-4" />
+                  </span>
+                </div>
+                <p className="text-2xl font-extrabold text-amber-600 mt-3 tabular-nums">{counts.pending}</p>
+              </div>
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-[#2563EB]">In Process</p>
+                  <span className="w-8 h-8 rounded-xl bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center">
+                    <RefreshCw className="w-4 h-4" />
+                  </span>
+                </div>
+                <p className="text-2xl font-extrabold text-[#2563EB] mt-3 tabular-nums">{counts.inProcess}</p>
+              </div>
+              <div className="bg-[#FEF3C7]/60 border border-amber-300/80 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-[#172554]">Approvals</p>
+                  <span className="w-8 h-8 rounded-xl bg-[#172554] text-[#FEF3C7] flex items-center justify-center">
+                    <FileSignature className="w-4 h-4" />
+                  </span>
+                </div>
+                <p className="text-2xl font-extrabold text-[#172554] mt-3 tabular-nums">
+                  {counts.approvalRequests}
+                </p>
+              </div>
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-slate-500">Removed</p>
+                  <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <Trash2 className="w-4 h-4" />
+                  </span>
+                </div>
+                <p className="text-2xl font-extrabold text-slate-600 mt-3 tabular-nums">{counts.removed}</p>
+              </div>
+            </div>
+          )}
+
+          {renderComplaintsTable(
+            getFilteredComplaints(
+              activeTab === 'solved'
+                ? 'solved'
+                : activeTab === 'pending'
+                  ? 'pending'
+                  : activeTab === 'in-process'
+                    ? 'in-process'
+                    : 'all'
+            )
+          )}
+        </div>
+      )}
+    </DashboardShell>
+  );
+};

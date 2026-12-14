@@ -1,0 +1,845 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student or staff institutional profile stored separately from complaint workflow records. Phone numbers are never collected.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 180,
+          "description": "Verified authentication login email (e.g., personal Gmail or institutional login)."
+        },
+        "collegeEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 0,
+          "maxLength": 180,
+          "pattern": "^[a-zA-Z0-9._%+\\-]+@sjcet\\.ac\\.in$",
+          "description": "Institutional student college email ending in @sjcet.ac.in (required for students)."
+        },
+        "rollNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "section": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "designation": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "admin1", "admin2", "management"]
+        },
+        "privacyPolicyAccepted": {
+          "type": "boolean",
+          "description": "Confirms the user has read and accepted the SJNEX Privacy Policy."
+        },
+        "termsAccepted": {
+          "type": "boolean",
+          "description": "Confirms the user has read and agreed to the SJNEX Terms & Conditions and Misuse Policy."
+        },
+        "policyAcceptedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recording when the student accepted Privacy Policy and Terms & Conditions."
+        },
+        "policyVersion": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "description": "Version identifier of the accepted Privacy Policy and Terms & Conditions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "collegeEmail",
+        "rollNumber",
+        "department",
+        "academicYear",
+        "section",
+        "designation",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserRole": {
+      "title": "UserRole",
+      "description": "Authoritative RBAC role assignment document verified by Firestore Security Rules.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "admin1", "admin2", "management"]
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 180
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "assignedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "role",
+        "email",
+        "displayName",
+        "isActive",
+        "assignedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Privacy-safe complaint workflow record containing zero student PII (no name, roll number, email, or phone).",
+      "type": "object",
+      "properties": {
+        "complaintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 20,
+          "pattern": "^SJNEX-[0-9]{4}-[0-9]{4}$"
+        },
+        "studentUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Classroom",
+            "Laboratory",
+            "Library",
+            "Hostel",
+            "Electrical",
+            "Drinking Water",
+            "Sanitation",
+            "Infrastructure",
+            "Transportation",
+            "Other"
+          ]
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 3000
+        },
+        "evidenceNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Submitted",
+            "Assigned to Admin 1",
+            "Forwarded to Admin 2",
+            "Pending Management Approval",
+            "Approved",
+            "Rejected",
+            "In Process",
+            "Solved",
+            "Removed"
+          ]
+        },
+        "currentHandlerRole": {
+          "type": "string",
+          "enum": ["admin1", "admin2", "management", "resolved", "removed"]
+        },
+        "forwardedToAdmin2": {
+          "type": "boolean"
+        },
+        "forwardingNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "approvalRequestId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["None", "Pending", "Approved", "Rejected"]
+        },
+        "approvalForwardedToAdmin1": {
+          "type": "boolean"
+        },
+        "managementDecisionNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "resolutionDetails": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "resolvedByRole": {
+          "type": "string",
+          "enum": ["", "admin1", "admin2", "management"]
+        },
+        "isRemoved": {
+          "type": "boolean"
+        },
+        "removalReason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "removedByUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "complaintId",
+        "ticketNumber",
+        "studentUid",
+        "title",
+        "category",
+        "location",
+        "description",
+        "evidenceNotes",
+        "status",
+        "currentHandlerRole",
+        "forwardedToAdmin2",
+        "forwardingNote",
+        "approvalRequestId",
+        "approvalStatus",
+        "approvalForwardedToAdmin1",
+        "managementDecisionNotes",
+        "resolutionDetails",
+        "resolvedByRole",
+        "isRemoved",
+        "removalReason",
+        "removedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ComplaintPrivateLink": {
+      "title": "ComplaintPrivateLink",
+      "description": "Management-only mapping linking a complaint to student identity details. Inaccessible to Admin 1 and Admin 2.",
+      "type": "object",
+      "properties": {
+        "complaintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 20,
+          "pattern": "^SJNEX-[0-9]{4}-[0-9]{4}$"
+        },
+        "studentUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "rollNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "loginEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 180
+        },
+        "collegeEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 14,
+          "maxLength": 180,
+          "pattern": "^[a-zA-Z0-9._%+\\-]+@sjcet\\.ac\\.in$"
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "section": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "complaintId",
+        "ticketNumber",
+        "studentUid",
+        "studentName",
+        "rollNumber",
+        "loginEmail",
+        "collegeEmail",
+        "department",
+        "academicYear",
+        "section",
+        "createdAt"
+      ]
+    },
+    "ComplaintHistory": {
+      "title": "ComplaintHistory",
+      "description": "Append-only chronological workflow events for a complaint containing zero student PII.",
+      "type": "object",
+      "properties": {
+        "historyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "complaintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 20,
+          "pattern": "^SJNEX-[0-9]{4}-[0-9]{4}$"
+        },
+        "studentUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "Complaint Submitted",
+            "Admin 1 Review",
+            "Forwarded to Admin 2",
+            "Admin 2 Review",
+            "Management Approval Requested",
+            "Management Approved",
+            "Management Rejected",
+            "Approval Forwarded to Admin 1",
+            "In Process",
+            "Solved",
+            "Removed"
+          ]
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["student", "admin1", "admin2", "management"]
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "historyId",
+        "complaintId",
+        "ticketNumber",
+        "studentUid",
+        "stage",
+        "actorRole",
+        "actorUid",
+        "note",
+        "createdAt"
+      ]
+    },
+    "TicketCounter": {
+      "title": "TicketCounter",
+      "description": "Transactional yearly sequential ticket counter.",
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "number"
+        },
+        "lastNumber": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["year", "lastNumber", "updatedAt"]
+    },
+    "ApprovalRequest": {
+      "title": "ApprovalRequest",
+      "description": "Formal escalation record submitted by Admin 2 to Management for executive approval.",
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "approvalCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^APR-[0-9]{4}-[A-Z0-9]+$"
+        },
+        "complaintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 20,
+          "pattern": "^SJNEX-[0-9]{4}-[0-9]{4}$"
+        },
+        "complaintTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "requestedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Approved", "Rejected"]
+        },
+        "managementDecisionNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "decidedByUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "forwardedToAdmin1": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "requestId",
+        "approvalCode",
+        "complaintId",
+        "ticketNumber",
+        "complaintTitle",
+        "category",
+        "requestedByUid",
+        "reason",
+        "status",
+        "managementDecisionNotes",
+        "decidedByUid",
+        "forwardedToAdmin1",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Role-scoped real-time workflow notifications.",
+      "type": "object",
+      "properties": {
+        "notificationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetRole": {
+          "type": "string",
+          "enum": ["student", "admin1", "admin2", "management"]
+        },
+        "targetUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "complaintId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "eventType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1000
+        },
+        "isRead": {
+          "type": "boolean"
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "notificationId",
+        "targetRole",
+        "targetUid",
+        "complaintId",
+        "ticketNumber",
+        "eventType",
+        "title",
+        "message",
+        "isRead",
+        "createdByUid",
+        "createdAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative and governance activity logs readable only by Management.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["student", "admin1", "admin2", "management"]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "targetType": {
+          "type": "string",
+          "enum": ["complaint", "approval", "role", "system"]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "details": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "logId",
+        "actorUid",
+        "actorRole",
+        "action",
+        "targetType",
+        "targetId",
+        "ticketNumber",
+        "details",
+        "createdAt"
+      ]
+    },
+    "EmailLog": {
+      "title": "EmailLog",
+      "description": "Email template event records tracking free-tier pending delivery state without exposing SMTP credentials.",
+      "type": "object",
+      "properties": {
+        "emailLogId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "complaintId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "recipientRole": {
+          "type": "string",
+          "enum": ["student", "admin1", "admin2", "management"]
+        },
+        "recipientLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "templateName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "bodyPreview": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "deliveryStatus": {
+          "type": "string",
+          "enum": ["pending_free_tier"]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 300
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "emailLogId",
+        "complaintId",
+        "ticketNumber",
+        "recipientRole",
+        "recipientLabel",
+        "subject",
+        "templateName",
+        "bodyPreview",
+        "deliveryStatus",
+        "reason",
+        "createdByUid",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student and staff institutional profiles. Strictly readable by owner or Management only."
+    },
+    "/userRoles/{uid}": {
+      "schema": { "$ref": "#/entities/UserRole" },
+      "description": "Authoritative RBAC role assignments. Students can only self-register as 'student'; staff roles require Management."
+    },
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/Complaint" },
+      "description": "Privacy-safe complaint records and workflow states. Zero student PII."
+    },
+    "/complaintPrivateLinks/{complaintId}": {
+      "schema": { "$ref": "#/entities/ComplaintPrivateLink" },
+      "description": "Management-only mapping between complaint and student identity details."
+    },
+    "/complaintHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/ComplaintHistory" },
+      "description": "Append-only chronological workflow events per complaint."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/TicketCounter" },
+      "description": "Sequential ticket number generator counter per year."
+    },
+    "/approvalRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ApprovalRequest" },
+      "description": "Escalation requests from Admin 2 to Management."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Role-scoped real-time notifications."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable administrative audit logs accessible only to Management."
+    },
+    "/emailLogs/{emailLogId}": {
+      "schema": { "$ref": "#/entities/EmailLog" },
+      "description": "Email template event records documenting pending free-tier delivery."
+    }
+  }
+}

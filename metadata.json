@@ -1,0 +1,6 @@
+{
+  "name": "SJNEX – Smart College Complaint Management System",
+  "description": "Smart College Complaint Management & Resolution System for St. John's College of Engineering and Technology (SJCET), Yemmiganur, Andhra Pradesh, India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
