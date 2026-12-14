@@ -778,19 +778,19 @@ export const StudentDashboard: React.FC = () => {
                     type="button"
                     disabled={raisePhotoBusy}
                     onClick={() => raisePhotoInputRef.current?.click()}
-                    className="w-full p-5 rounded-xl border-2 border-dashed border-slate-200 hover:border-[#2563EB] bg-[#F1F5F9]/60 hover:bg-sky-50/50 transition-colors flex flex-col items-center justify-center gap-2 text-center cursor-pointer disabled:opacity-60"
+                    className="w-full p-5 rounded-xl border-2 border-dashed border-[#2563EB]/60 hover:border-[#1D4ED8] bg-gradient-to-br from-[#EFF6FF] via-[#DBEAFE]/80 to-[#E0F2FE] hover:from-[#DBEAFE] hover:to-[#BAE6FD]/80 transition-all shadow-2xs flex flex-col items-center justify-center gap-2 text-center cursor-pointer disabled:opacity-60"
                   >
-                    <span className="w-10 h-10 rounded-xl bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center">
+                    <span className="w-11 h-11 rounded-xl bg-[#2563EB] text-white shadow-sm flex items-center justify-center">
                       {raisePhotoBusy ? (
                         <RefreshCw className="w-5 h-5 animate-spin" />
                       ) : (
                         <ImageIcon className="w-5 h-5" />
                       )}
                     </span>
-                    <span className="text-xs font-bold text-[#172554]">
+                    <span className="text-sm font-bold text-[#1D4ED8]">
                       {raisePhotoBusy ? 'Compressing photo...' : 'Upload Evidence Picture'}
                     </span>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-[#1E40AF]/80">
                       Auto-compressed for ₹0 free tier · Camera/GPS metadata stripped automatically · Avoid including your face or ID card
                     </span>
                   </button>

@@ -9,10 +9,11 @@ import {
   AlertCircle,
   CheckCircle2,
 } from 'lucide-react';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../../firebase/config';
 import { ComplaintPhotoRecord } from '../../types/sjnex';
 import {
   compressComplaintPhoto,
-  fetchComplaintPhoto,
   removeComplaintPhoto,
   saveComplaintPhoto,
 } from '../../services/photoService';
@@ -35,19 +36,29 @@ export const ComplaintPhotoCard: React.FC<ComplaintPhotoCardProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    let active = true;
+    if (!complaintId) {
+      setPhoto(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     setNotice(null);
-    void fetchComplaintPhoto(complaintId).then((res) => {
-      if (active) {
-        setPhoto(res);
+
+    const unsubscribe = onSnapshot(
+      doc(db, 'complaintPhotos', complaintId),
+      (snap) => {
+        setPhoto(snap.exists() ? (snap.data() as ComplaintPhotoRecord) : null);
+        setLoading(false);
+      },
+      (err) => {
+        console.warn('Could not listen to complaint photo:', err);
+        setPhoto(null);
         setLoading(false);
       }
-    });
-    return () => {
-      active = false;
-    };
+    );
+
+    return () => unsubscribe();
   }, [complaintId]);
 
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -175,11 +186,16 @@ export const ComplaintPhotoCard: React.FC<ComplaintPhotoCardProps> = ({
           </button>
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-slate-200 bg-[#F1F5F9]/60 px-4 py-4 text-center">
-          <p className="text-xs text-slate-500">
-            No evidence photo attached yet. You can upload a photo while this complaint is open.
+        <button
+          type="button"
+          disabled={!canManage || busy}
+          onClick={() => canManage && fileInputRef.current?.click()}
+          className="w-full rounded-xl border-2 border-dashed border-[#2563EB]/55 bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE]/80 hover:from-[#DBEAFE] hover:to-[#BAE6FD]/70 px-4 py-4 text-center transition-all cursor-pointer disabled:cursor-default disabled:opacity-75"
+        >
+          <p className="text-xs font-semibold text-[#1D4ED8]">
+            No evidence photo attached yet. Click here to upload a photo while this complaint is open.
           </p>
-        </div>
+        </button>
       )}
 
       {lightboxOpen && photo && (
