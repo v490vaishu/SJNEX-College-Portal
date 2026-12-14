@@ -17,6 +17,9 @@ import {
   ShieldCheck,
   ArrowRight,
   KeyRound,
+  Camera,
+  Image as ImageIcon,
+  Trash2,
 } from 'lucide-react';
 import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../../firebase/config';
@@ -47,6 +50,14 @@ import {
   updateStudentProfile,
 } from '../../services/complaintService';
 import {
+  PreparedPhoto,
+  compressComplaintPhoto,
+  compressProfilePhoto,
+  fetchUserPhoto,
+  removeUserPhoto,
+  saveUserPhoto,
+} from '../../services/photoService';
+import {
   DashboardShell,
   NotificationsView,
   SidebarNavItem,
@@ -54,6 +65,7 @@ import {
   WorkflowTimeline,
 } from '../common/BrandAssets';
 import { ChangePasswordModal } from '../common/ChangePasswordModal';
+import { ComplaintPhotoCard } from '../common/ComplaintPhotoCard';
 
 type StudentTab =
   | 'dashboard'
@@ -87,6 +99,9 @@ export const StudentDashboard: React.FC = () => {
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
   const [evidenceNotes, setEvidenceNotes] = useState('');
+  const [raisePhoto, setRaisePhoto] = useState<PreparedPhoto | null>(null);
+  const [raisePhotoBusy, setRaisePhotoBusy] = useState(false);
+  const [raisePhotoErr, setRaisePhotoErr] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedTicket, setSubmittedTicket] = useState<{
@@ -94,7 +109,7 @@ export const StudentDashboard: React.FC = () => {
     ticketNumber: string;
   } | null>(null);
 
-  // Profile edit state
+  // Profile edit & profile photo state
   const [editName, setEditName] = useState(profile?.fullName || '');
   const [editCollegeEmail, setEditCollegeEmail] = useState(profile?.collegeEmail || '');
   const [editRoll, setEditRoll] = useState(profile?.rollNumber || '');
@@ -104,6 +119,13 @@ export const StudentDashboard: React.FC = () => {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
   const [profileErr, setProfileErr] = useState<string | null>(null);
+
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoMsg, setPhotoMsg] = useState<string | null>(null);
+  const [photoErr, setPhotoErr] = useState<string | null>(null);
+  const profilePhotoInputRef = React.useRef<HTMLInputElement | null>(null);
+  const raisePhotoInputRef = React.useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (profile) {
@@ -115,6 +137,22 @@ export const StudentDashboard: React.FC = () => {
       setEditSec(profile.section || SECTIONS[0]);
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (!uid) {
+      setProfilePhotoUrl(null);
+      return;
+    }
+    let active = true;
+    void fetchUserPhoto(uid).then((rec) => {
+      if (active) {
+        setProfilePhotoUrl(rec?.photoDataUrl ?? null);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [uid]);
 
   // Real-time Firestore subscriptions (strictly scoped to studentUid / targetUid)
   useEffect(() => {
@@ -229,6 +267,57 @@ export const StudentDashboard: React.FC = () => {
     return historyItems.filter((h) => h.complaintId === activeTrackedComplaint.complaintId);
   }, [historyItems, activeTrackedComplaint]);
 
+  const handleRaisePhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setRaisePhotoErr(null);
+    setRaisePhotoBusy(true);
+    try {
+      const prepared = await compressComplaintPhoto(file);
+      setRaisePhoto(prepared);
+    } catch (err) {
+      setRaisePhotoErr(err instanceof Error ? err.message : 'Unable to process image.');
+    } finally {
+      setRaisePhotoBusy(false);
+    }
+  };
+
+  const handleProfilePhotoPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !uid) return;
+    setPhotoErr(null);
+    setPhotoMsg(null);
+    setPhotoBusy(true);
+    try {
+      const prepared = await compressProfilePhoto(file);
+      const saved = await saveUserPhoto(uid, prepared);
+      setProfilePhotoUrl(saved.photoDataUrl);
+      setPhotoMsg(profilePhotoUrl ? 'Profile picture changed successfully.' : 'Profile picture uploaded successfully.');
+    } catch (err) {
+      setPhotoErr(err instanceof Error ? err.message : 'Unable to upload profile picture.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const handleRemoveProfilePhoto = async () => {
+    if (!uid) return;
+    setPhotoErr(null);
+    setPhotoMsg(null);
+    setPhotoBusy(true);
+    try {
+      await removeUserPhoto(uid);
+      setProfilePhotoUrl(null);
+      setPhotoMsg('Profile picture removed.');
+    } catch (err) {
+      setPhotoErr(err instanceof Error ? err.message : 'Unable to remove profile picture.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
   const handleRaiseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile) return;
@@ -242,6 +331,7 @@ export const StudentDashboard: React.FC = () => {
         location,
         description,
         evidenceNotes,
+        evidencePhoto: raisePhoto,
       });
       setSubmittedTicket(result);
       setSelectedComplaintId(result.complaintId);
@@ -249,6 +339,8 @@ export const StudentDashboard: React.FC = () => {
       setLocation('');
       setDescription('');
       setEvidenceNotes('');
+      setRaisePhoto(null);
+      setRaisePhotoErr(null);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Unable to submit complaint.');
     } finally {
@@ -312,6 +404,7 @@ export const StudentDashboard: React.FC = () => {
       portalTitle="Student Portal"
       welcomeSubtitle="Welcome, Student"
       userName={profile?.fullName || user?.displayName || 'Student'}
+      userAvatarUrl={profilePhotoUrl}
       navItems={navItems}
       activeTab={activeTab}
       onTabChange={(id) => setActiveTab(id as StudentTab)}
@@ -620,10 +713,93 @@ export const StudentDashboard: React.FC = () => {
                   placeholder="Optional: Equipment serial/asset tag, bus route number, lab workstation number, or exact time of observation."
                   className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
                 />
-                <div className="mt-2.5 p-3.5 rounded-xl bg-sky-50/70 border border-sky-200/70 flex items-start gap-2.5 text-xs text-slate-600">
+              </div>
+
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#172554]">
+                    Optional Evidence Picture (JPG / PNG / WebP)
+                  </label>
+                  <input
+                    ref={raisePhotoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleRaisePhotoPick}
+                    className="hidden"
+                  />
+                  {raisePhoto && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={raisePhotoBusy}
+                        onClick={() => raisePhotoInputRef.current?.click()}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#2563EB]/30 bg-[#2563EB]/5 text-xs font-semibold text-[#2563EB] hover:bg-[#2563EB] hover:text-white transition-colors cursor-pointer"
+                      >
+                        <Camera className="w-3.5 h-3.5" />
+                        Change Picture
+                      </button>
+                      <button
+                        type="button"
+                        disabled={raisePhotoBusy}
+                        onClick={() => {
+                          setRaisePhoto(null);
+                          setRaisePhotoErr(null);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {raisePhotoErr && (
+                  <div className="mb-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{raisePhotoErr}</span>
+                  </div>
+                )}
+
+                {raisePhoto ? (
+                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+                    <img
+                      src={raisePhoto.photoDataUrl}
+                      alt="Selected complaint evidence preview"
+                      className="w-full max-h-64 object-cover"
+                    />
+                    <div className="px-3.5 py-2 bg-white border-t border-slate-200/80 flex items-center justify-between gap-2 text-xs text-slate-600">
+                      <span className="truncate font-medium">{raisePhoto.fileName}</span>
+                      <span className="text-emerald-700 font-semibold shrink-0">Ready to attach</span>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={raisePhotoBusy}
+                    onClick={() => raisePhotoInputRef.current?.click()}
+                    className="w-full p-5 rounded-xl border-2 border-dashed border-slate-200 hover:border-[#2563EB] bg-[#F1F5F9]/60 hover:bg-sky-50/50 transition-colors flex flex-col items-center justify-center gap-2 text-center cursor-pointer disabled:opacity-60"
+                  >
+                    <span className="w-10 h-10 rounded-xl bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center">
+                      {raisePhotoBusy ? (
+                        <RefreshCw className="w-5 h-5 animate-spin" />
+                      ) : (
+                        <ImageIcon className="w-5 h-5" />
+                      )}
+                    </span>
+                    <span className="text-xs font-bold text-[#172554]">
+                      {raisePhotoBusy ? 'Compressing photo...' : 'Upload Evidence Picture'}
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      Auto-compressed for ₹0 free tier · Camera/GPS metadata stripped automatically · Avoid including your face or ID card
+                    </span>
+                  </button>
+                )}
+
+                <div className="mt-2.5 p-3 rounded-xl bg-sky-50/70 border border-sky-200/70 flex items-start gap-2 text-xs text-slate-600">
                   <Info className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" />
                   <span>
-                    Photo file uploads via Firebase Storage require a paid Blaze upgrade and remain disabled under SJNEX's strict ₹0 free-tier policy. Structured text evidence notes are stored securely in Firestore.
+                    Evidence photos are visible to assigned staff so they can inspect the issue quickly. You can also upload, change, or remove the photo anytime from Track Complaint while the ticket is open.
                   </span>
                 </div>
               </div>
@@ -854,6 +1030,14 @@ export const StudentDashboard: React.FC = () => {
                   </div>
                 )}
 
+                <ComplaintPhotoCard
+                  complaintId={activeTrackedComplaint.complaintId}
+                  canManage={
+                    activeTrackedComplaint.status !== 'Solved' &&
+                    activeTrackedComplaint.status !== 'Removed'
+                  }
+                />
+
                 {activeTrackedComplaint.resolutionDetails && (
                   <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
                     <p className="text-xs font-bold text-emerald-700 mb-1">Resolution Details</p>
@@ -908,8 +1092,81 @@ export const StudentDashboard: React.FC = () => {
               <div className="text-xs leading-relaxed">
                 <p className="font-bold text-[#FEF3C7]">Confidentiality Guarantee</p>
                 <p className="text-sky-100 mt-0.5">
-                  Admin 1 and Admin 2 cannot access this profile or link your name/roll number to your complaints. SJNEX never collects phone numbers.
+                  Admin 1 and Admin 2 cannot access this profile, your profile picture, or link your name/roll number to your complaints. SJNEX never collects phone numbers.
                 </p>
+              </div>
+            </div>
+
+            {/* Student Profile Picture (Upload / Change / Remove) */}
+            <div className="mb-6 pb-6 border-b border-slate-100">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="relative shrink-0">
+                  {profilePhotoUrl ? (
+                    <img
+                      src={profilePhotoUrl}
+                      alt={profile?.fullName || 'Student profile picture'}
+                      className="w-20 h-20 rounded-2xl object-cover border-2 border-[#2563EB]/30 shadow-sm"
+                    />
+                  ) : (
+                    <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#0284C7] text-white flex items-center justify-center shadow-sm">
+                      <UserCircle className="w-10 h-10" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-sm font-bold text-[#172554]">Student Profile Picture</h3>
+                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    Visible only to you and SJCET Management. Upload, change, or remove your photo anytime (₹0 Spark tier).
+                  </p>
+
+                  <input
+                    ref={profilePhotoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleProfilePhotoPick}
+                    className="hidden"
+                  />
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={photoBusy}
+                      onClick={() => profilePhotoInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      {photoBusy ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Camera className="w-3.5 h-3.5" />
+                      )}
+                      {profilePhotoUrl ? 'Change Picture' : 'Upload Picture'}
+                    </button>
+
+                    {profilePhotoUrl && (
+                      <button
+                        type="button"
+                        disabled={photoBusy}
+                        onClick={() => void handleRemoveProfilePhoto()}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-600 hover:text-white transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Remove Picture
+                      </button>
+                    )}
+                  </div>
+
+                  {photoErr && (
+                    <div className="mt-2.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                      {photoErr}
+                    </div>
+                  )}
+                  {photoMsg && (
+                    <div className="mt-2.5 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">
+                      {photoMsg}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -1127,8 +1384,8 @@ export const StudentDashboard: React.FC = () => {
                 a: 'Routine maintenance issues are resolved directly by Admin 1 or Admin 2. Only complaints requiring executive sign-off, budget authorization, or institutional policy decisions are escalated to Management for formal approval.',
               },
               {
-                q: 'Why are image file uploads currently disabled?',
-                a: 'SJNEX runs strictly on Firebase Spark (₹0 budget). Firebase Storage requires a Blaze billing upgrade, so structured Evidence Notes are provided in the free tier.',
+                q: 'Can students upload, change, and remove pictures?',
+                a: 'Yes! Students can upload, change, or remove their Profile Picture anytime in My Profile (strictly visible only to you and SJCET Management), and can also upload, change, or remove an Evidence Picture on open complaints. Photos are automatically compressed on your device to keep SJNEX 100% free on the ₹0 Firebase Spark tier.',
               },
             ].map((faq) => (
               <div key={faq.q} className="p-6">

@@ -356,6 +356,7 @@ interface DashboardShellProps {
   portalTitle: string;
   welcomeSubtitle: string;
   userName: string;
+  userAvatarUrl?: string | null;
   navItems: SidebarNavItem[];
   activeTab: string;
   onTabChange: (tabId: string) => void;
@@ -439,6 +440,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   portalTitle,
   welcomeSubtitle,
   userName,
+  userAvatarUrl,
   navItems,
   activeTab,
   onTabChange,
@@ -632,9 +634,17 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               onClick={onOpenProfile ?? onOpenNotifications}
               className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl border border-slate-200 bg-[#F1F5F9]/70 hover:bg-[#F1F5F9] transition-colors cursor-pointer"
             >
-              <span className={`w-7 h-7 rounded-lg flex items-center justify-center shadow-xs ${theme.avatarBox}`}>
-                <UserIcon className="w-3.5 h-3.5" />
-              </span>
+              {userAvatarUrl ? (
+                <img
+                  src={userAvatarUrl}
+                  alt={userName}
+                  className="w-7 h-7 rounded-lg object-cover ring-1 ring-slate-200 shadow-xs shrink-0"
+                />
+              ) : (
+                <span className={`w-7 h-7 rounded-lg flex items-center justify-center shadow-xs ${theme.avatarBox}`}>
+                  <UserIcon className="w-3.5 h-3.5" />
+                </span>
+              )}
               <span className="hidden sm:block text-left">
                 <span className="block text-xs font-bold text-[#172554] leading-none max-w-[140px] truncate">
                   {userName}

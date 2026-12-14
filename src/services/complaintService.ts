@@ -108,6 +108,10 @@ export interface SubmitComplaintInput {
   location: string;
   description: string;
   evidenceNotes: string;
+  evidencePhoto?: {
+    photoDataUrl: string;
+    fileName: string;
+  } | null;
 }
 
 export async function submitComplaint(
@@ -152,6 +156,7 @@ export async function submitComplaint(
   const counterRef = doc(db, 'counters', counterId);
   const complaintRef = doc(db, 'complaints', complaintId);
   const privateLinkRef = doc(db, 'complaintPrivateLinks', complaintId);
+  const complaintPhotoRef = doc(db, 'complaintPhotos', complaintId);
   const historyRef = doc(db, 'complaintHistory', historyId);
   const notifRef = doc(db, 'notifications', notifId);
   const auditRef = doc(db, 'auditLogs', auditId);
@@ -202,6 +207,18 @@ export async function submitComplaint(
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+
+      // 1b. Optional compressed evidence photo in split collection
+      if (input.evidencePhoto?.photoDataUrl) {
+        tx.set(complaintPhotoRef, {
+          complaintId,
+          studentUid: uid,
+          photoDataUrl: input.evidencePhoto.photoDataUrl,
+          fileName: clampText(input.evidencePhoto.fileName || 'evidence.jpg', 120),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
 
       // 2. Management-only student identity link (atomically guaranteed by rules)
       tx.set(privateLinkRef, {

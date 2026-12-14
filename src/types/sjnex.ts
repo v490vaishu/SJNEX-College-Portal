@@ -103,6 +103,29 @@ export function isValidCollegeEmail(value: string): boolean {
 export const LEGAL_POLICY_VERSION = '1.0 (2025-2026)';
 export type LegalPageType = 'privacy' | 'terms';
 
+export const PHOTO_LIMITS = {
+  profileMaxChars: 120000,
+  complaintMaxChars: 260000,
+  fileNameMax: 120,
+} as const;
+
+export interface UserPhotoRecord {
+  uid: string;
+  photoDataUrl: string;
+  fileName: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
+export interface ComplaintPhotoRecord {
+  complaintId: string;
+  studentUid: string;
+  photoDataUrl: string;
+  fileName: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
 export interface UserProfile {
   uid: string;
   fullName: string;

@@ -323,6 +323,39 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidPhotoDataUrl(val, maxLen) {
+      return val is string
+        && val.size() >= 30
+        && val.size() <= maxLen
+        && (
+          val[0:23] == 'data:image/jpeg;base64,' ||
+          val[0:23] == 'data:image/webp;base64,' ||
+          val[0:22] == 'data:image/png;base64,'
+        );
+    }
+
+    function isValidUserPhoto(data) {
+      return data.keys().hasAll(['uid', 'photoDataUrl', 'fileName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'photoDataUrl', 'fileName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidPhotoDataUrl(data.photoDataUrl, 120000)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComplaintPhoto(data) {
+      return data.keys().hasAll(['complaintId', 'studentUid', 'photoDataUrl', 'fileName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['complaintId', 'studentUid', 'photoDataUrl', 'fileName', 'createdAt', 'updatedAt'])
+        && isValidId(data.complaintId)
+        && isValidId(data.studentUid)
+        && isValidPhotoDataUrl(data.photoDataUrl, 260000)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+
     // =========================================================================
     // 1. USERS (Private Institutional Profiles — Admin 1 & Admin 2 BLOCKED)
     // =========================================================================
@@ -779,6 +812,93 @@ service cloud.firestore {
 
       allow update: if false;
       allow delete: if false;
+    }
+
+    // =========================================================================
+    // 11. USER PHOTOS (Private Student Profile Pictures — Admin 1 & 2 BLOCKED)
+    // =========================================================================
+    match /userPhotos/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isManagement());
+      allow list: if isManagement();
+
+      allow create: if isVerified()
+        && isValidId(uid)
+        && isValidUserPhoto(incoming())
+        && isOwner(uid)
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(uid)
+        && isValidUserPhoto(incoming())
+        && isOwner(uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['photoDataUrl', 'fileName', 'updatedAt']);
+
+      allow delete: if isVerified() && isValidId(uid) && isOwner(uid);
+    }
+
+    // =========================================================================
+    // 12. COMPLAINT PHOTOS (Optional Evidence Photos — Student Upload/Change/Remove)
+    // =========================================================================
+    match /complaintPhotos/{complaintId} {
+      allow get: if isSignedIn()
+        && isValidId(complaintId)
+        && (
+          isManagement() ||
+          (isStudent()
+            && (
+              (resource != null && existing().studentUid == request.auth.uid) ||
+              (resource == null
+                && exists(/databases/$(database)/documents/complaints/$(complaintId))
+                && get(/databases/$(database)/documents/complaints/$(complaintId)).data.studentUid == request.auth.uid)
+            )) ||
+          ((isAdmin1() || isAdmin2())
+            && exists(/databases/$(database)/documents/complaints/$(complaintId))
+            && get(/databases/$(database)/documents/complaints/$(complaintId)).data.isRemoved == false)
+        );
+
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(complaintId)
+        && isValidComplaintPhoto(incoming())
+        && isStudent()
+        && incoming().complaintId == complaintId
+        && incoming().studentUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/complaints/$(complaintId))
+        && getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data.studentUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Solved'
+        && getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Removed';
+
+      allow update: if isVerified()
+        && isValidId(complaintId)
+        && isValidComplaintPhoto(incoming())
+        && isStudent()
+        && existing().studentUid == request.auth.uid
+        && incoming().complaintId == existing().complaintId
+        && incoming().studentUid == existing().studentUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/complaints/$(complaintId))
+        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.studentUid == request.auth.uid
+        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Solved'
+        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Removed'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['photoDataUrl', 'fileName', 'updatedAt']);
+
+      allow delete: if isVerified()
+        && isValidId(complaintId)
+        && isStudent()
+        && existing().studentUid == request.auth.uid
+        && exists(/databases/$(database)/documents/complaints/$(complaintId))
+        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.studentUid == request.auth.uid
+        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Solved'
+        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Removed';
     }
   }
 }

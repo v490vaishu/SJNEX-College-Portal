@@ -798,12 +798,88 @@
         "createdByUid",
         "createdAt"
       ]
+    },
+    "UserPhoto": {
+      "title": "UserPhoto",
+      "description": "Compressed student profile picture stored separately from user metadata for zero-bloat reads and ₹0 Spark free-tier compatibility. Strictly inaccessible to Admin 1 and Admin 2.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "minLength": 30,
+          "maxLength": 120000,
+          "description": "Compressed square avatar image encoded as data:image/jpeg|webp|png;base64."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "photoDataUrl", "fileName", "createdAt", "updatedAt"]
+    },
+    "ComplaintPhoto": {
+      "title": "ComplaintPhoto",
+      "description": "Compressed optional complaint evidence photo stored separately from complaint list documents. Students can upload, change, or remove photos on open complaints.",
+      "type": "object",
+      "properties": {
+        "complaintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "minLength": 30,
+          "maxLength": 260000,
+          "description": "Compressed evidence photo encoded as data:image/jpeg|webp|png;base64."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["complaintId", "studentUid", "photoDataUrl", "fileName", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
     "/users/{uid}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Private student and staff institutional profiles. Strictly readable by owner or Management only."
+    },
+    "/userPhotos/{uid}": {
+      "schema": { "$ref": "#/entities/UserPhoto" },
+      "description": "Private student profile pictures. Strictly readable by owner or Management only; Admin 1 and Admin 2 blocked."
     },
     "/userRoles/{uid}": {
       "schema": { "$ref": "#/entities/UserRole" },
@@ -812,6 +888,10 @@
     "/complaints/{complaintId}": {
       "schema": { "$ref": "#/entities/Complaint" },
       "description": "Privacy-safe complaint records and workflow states. Zero student PII."
+    },
+    "/complaintPhotos/{complaintId}": {
+      "schema": { "$ref": "#/entities/ComplaintPhoto" },
+      "description": "Optional compressed evidence photos linked to complaints. Upload, change, and remove allowed for owning student while complaint is open."
     },
     "/complaintPrivateLinks/{complaintId}": {
       "schema": { "$ref": "#/entities/ComplaintPrivateLink" },

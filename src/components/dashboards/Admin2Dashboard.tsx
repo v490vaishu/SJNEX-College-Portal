@@ -44,6 +44,7 @@ import {
   StatusBadge,
   WorkflowTimeline,
 } from '../common/BrandAssets';
+import { ComplaintPhotoCard } from '../common/ComplaintPhotoCard';
 
 type Admin2Tab =
   | 'dashboard'
@@ -447,6 +448,8 @@ export const Admin2Dashboard: React.FC = () => {
                   <p className="text-sm text-slate-700">{c.evidenceNotes}</p>
                 </div>
               )}
+
+              <ComplaintPhotoCard complaintId={c.complaintId} />
 
               {c.forwardingNote && (
                 <div className="p-4 rounded-xl bg-violet-50/70 border border-violet-200/70">

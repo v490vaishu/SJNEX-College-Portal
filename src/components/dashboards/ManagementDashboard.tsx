@@ -62,7 +62,34 @@ import {
   StatusBadge,
   WorkflowTimeline,
 } from '../common/BrandAssets';
+import { ComplaintPhotoCard } from '../common/ComplaintPhotoCard';
+import { fetchUserPhoto } from '../../services/photoService';
 import { ManagementAnalytics } from './ManagementAnalytics';
+
+const ManagementStudentAvatar: React.FC<{ studentUid: string; studentName: string }> = ({
+  studentUid,
+  studentName,
+}) => {
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    void fetchUserPhoto(studentUid).then((res) => {
+      if (active) setPhotoUrl(res?.photoDataUrl ?? null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [studentUid]);
+
+  if (!photoUrl) return null;
+  return (
+    <img
+      src={photoUrl}
+      alt={studentName}
+      className="w-12 h-12 rounded-xl object-cover border-2 border-[#FEF3C7]/60 shadow-sm shrink-0"
+    />
+  );
+};
 
 type ManagementTab =
   | 'dashboard'
@@ -575,6 +602,8 @@ export const ManagementDashboard: React.FC = () => {
                 </div>
               )}
 
+              <ComplaintPhotoCard complaintId={c.complaintId} />
+
               {c.resolutionDetails && (
                 <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
                   <p className="text-xs font-bold text-emerald-700">Resolution Summary</p>
@@ -599,11 +628,19 @@ export const ManagementDashboard: React.FC = () => {
           <div className="lg:col-span-5 space-y-5">
             {/* Management-Only Student Identity Card */}
             <div className="bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#1E3A8A] text-white rounded-2xl p-6 shadow-md border border-[#FEF3C7]/25 space-y-3">
-              <div className="flex items-center gap-2.5 text-[#FEF3C7]">
-                <div className="w-8 h-8 rounded-lg bg-[#FEF3C7]/15 flex items-center justify-center">
-                  <ShieldCheck className="w-4 h-4 text-[#FEF3C7]" />
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 text-[#FEF3C7]">
+                  <div className="w-8 h-8 rounded-lg bg-[#FEF3C7]/15 flex items-center justify-center">
+                    <ShieldCheck className="w-4 h-4 text-[#FEF3C7]" />
+                  </div>
+                  <h3 className="text-sm font-bold">Management-Only Student Identity</h3>
                 </div>
-                <h3 className="text-sm font-bold">Management-Only Student Identity</h3>
+                {identity && (
+                  <ManagementStudentAvatar
+                    studentUid={identity.studentUid}
+                    studentName={identity.studentName}
+                  />
+                )}
               </div>
               <p className="text-[11px] text-slate-300">
                 Retrieved via protected `complaintPrivateLinks` collection. Strictly inaccessible to Admin 1 &amp; Admin 2.
