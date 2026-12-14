@@ -94,6 +94,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [roleRecord, setRoleRecord] = useState<UserRoleRecord | null>(null);
   const [needsProfileCompletion, setNeedsProfileCompletion] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [providerVersion, setProviderVersion] = useState(0);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
@@ -361,7 +362,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       code === 'auth/user-not-found' ||
       code === 'auth/invalid-login-credentials'
     ) {
-      return 'Invalid email or password. If you previously signed in with Google, please click "Sign In with Google" below.';
+      return 'Invalid email or password. If you previously signed in with Google, your account does not have a portal password yet — click "Sign In with Google" below, then tap the Key (Set Password) button in the top bar to enable Email & Password login.';
     }
     if (code === 'auth/email-already-in-use') {
       return 'An account with this email already exists. Please switch to Sign In or use Forgot Password.';
@@ -573,21 +574,40 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
       if (code === 'auth/requires-recent-login') {
-        await reauthenticateWithPopup(currentUser, googleProvider);
-        await linkWithCredential(currentUser, emailCred);
+        try {
+          await reauthenticateWithPopup(currentUser, googleProvider);
+          await linkWithCredential(currentUser, emailCred);
+        } catch (reauthErr: unknown) {
+          const reauthCode = (reauthErr as { code?: string })?.code || '';
+          if (reauthCode === 'auth/popup-blocked') {
+            throw new Error('Google verification popup was blocked. Please allow popups and try again.');
+          }
+          if (reauthCode === 'auth/popup-closed-by-user') {
+            throw new Error('Google verification window was closed before completing. Please try again.');
+          }
+          throw new Error(
+            reauthErr instanceof Error ? reauthErr.message : 'Could not verify your Google account to set password.'
+          );
+        }
       } else if (code === 'auth/provider-already-linked') {
-        throw new Error('A password is already linked to this account. Please refresh and use Change Password.');
+        await currentUser.reload();
+        setProviderVersion((v) => v + 1);
+        throw new Error('A password is already linked to this account. You can now use Change Password.');
       } else if (code === 'auth/weak-password') {
         throw new Error('Password is too weak. Please use at least 6 characters.');
       } else if (code === 'auth/operation-not-allowed') {
-        throw new Error('Email/Password sign-in is not enabled in Firebase Authentication settings.');
+        throw new Error(
+          'Email/Password sign-in is disabled in Firebase Console. Please enable Authentication → Sign-in method → Email/Password in Firebase project sjnex-1a8b9.'
+        );
       } else {
         throw new Error(err instanceof Error ? err.message : 'Unable to set portal password.');
       }
     }
 
     await currentUser.reload();
-    setUser(auth.currentUser ? ({ ...auth.currentUser } as User) : null);
+    await currentUser.getIdToken(true);
+    setUser(auth.currentUser);
+    setProviderVersion((v) => v + 1);
   }, []);
 
   const logout = useCallback(async () => {
@@ -597,10 +617,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const needsEmailVerification = Boolean(user && !user.emailVerified);
   const role: UserRoleType | null = roleRecord?.role ?? null;
-  const hasPasswordProvider = Boolean(
-    auth.currentUser?.providerData.some((p) => p.providerId === 'password') ??
-      user?.providerData.some((p) => p.providerId === 'password')
-  );
+  // Depend on providerVersion so linking a password immediately updates UI without corrupting the Firebase User instance
+  const hasPasswordProvider =
+    providerVersion >= 0 &&
+    Boolean(
+      auth.currentUser?.providerData.some((p) => p.providerId === 'password') ??
+        user?.providerData.some((p) => p.providerId === 'password')
+    );
 
   return (
     <AuthContext.Provider

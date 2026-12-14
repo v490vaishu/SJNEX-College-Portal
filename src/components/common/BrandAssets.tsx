@@ -20,6 +20,7 @@ import {
   Scale,
 } from 'lucide-react';
 import { ChangePasswordModal } from './ChangePasswordModal';
+import { useAuth } from '../../context/AuthContext';
 import { useLegalNavigation } from '../../context/LegalContext';
 import {
   ComplaintHistoryItem,
@@ -450,6 +451,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   onLogout,
   children,
 }) => {
+  const { hasPasswordProvider } = useAuth();
   const { openLegalPage } = useLegalNavigation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
@@ -608,11 +610,16 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             <button
               type="button"
               onClick={() => setPasswordModalOpen(true)}
-              className="p-2.5 rounded-xl border border-slate-200 bg-white text-[#172554] hover:bg-[#F1F5F9] hover:border-slate-300 transition-colors cursor-pointer"
-              aria-label="Change Password"
-              title="Change Password"
+              className={`inline-flex items-center gap-1.5 rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${
+                hasPasswordProvider
+                  ? 'p-2.5 border-slate-200 bg-white text-[#172554] hover:bg-[#F1F5F9] hover:border-slate-300'
+                  : 'px-3 py-2 border-[#2563EB]/35 bg-blue-50 text-[#1D4ED8] hover:bg-[#2563EB] hover:text-white text-xs font-bold'
+              }`}
+              aria-label={hasPasswordProvider ? 'Change Password' : 'Set Portal Password'}
+              title={hasPasswordProvider ? 'Change Password' : 'Set Email & Password Login'}
             >
-              <KeyRound className="w-4 h-4" />
+              <KeyRound className="w-4 h-4 shrink-0" />
+              {!hasPasswordProvider && <span>Set Password</span>}
             </button>
 
             <button
