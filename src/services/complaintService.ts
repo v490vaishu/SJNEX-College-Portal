@@ -5,8 +5,6 @@ import {
   serverTimestamp,
   writeBatch,
   updateDoc,
-  Transaction,
-  WriteBatch,
 } from 'firebase/firestore';
 import {
   auth,
@@ -26,22 +24,6 @@ import {
   isValidCollegeEmail,
   normalizeCollegeEmail,
 } from '../types/sjnex';
-import {
-  EmailTemplatePayload,
-  assertPrivacySafeAdminEmail,
-  buildAdmin1ForwardConfirmationEmail,
-  buildAdmin1NewComplaintEmail,
-  buildAdmin2ManualForwardEmail,
-  buildAdminManagementForwardNoticeEmail,
-  buildManagementForwardEmail,
-  buildStudentAcknowledgementEmail,
-  buildStudentAdmin2ForwardEmail,
-  buildStudentInProcessEmail,
-  buildStudentManagementForwardEmail,
-  buildStudentPendingEmail,
-  buildStudentRegistrationEmail,
-  buildUniversalResolutionEmails,
-} from './emailTemplates';
 
 function makeSafeId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 10);
@@ -59,9 +41,6 @@ function clampText(value: string, max: number): string {
 const SESSION_EXPIRED_MESSAGE =
   'Your login session expired or was signed out in another tab. Please sign in again to continue.';
 
-const QUEUED_EMAIL_REASON =
-  'Email notification pending backend configuration (Firebase Spark Free Plan — not sent). In-app notifications and complaint updates are live.';
-
 async function requireAuthenticatedUser() {
   await auth.authStateReady();
   const currentUser = auth.currentUser;
@@ -69,84 +48,6 @@ async function requireAuthenticatedUser() {
     throw new Error(SESSION_EXPIRED_MESSAGE);
   }
   return currentUser;
-}
-
-/**
- * Records an honest pending email audit entry in `emailLogs/{jobId}` (Spark Free Plan — not sent).
- *
- * Security & Privacy:
- * - Zero raw recipient email addresses are written from the client SDK.
- * - Hard runtime PII barrier runs before logging any Admin 1 or Admin 2 email template.
- */
-function enqueueEmailInWriter(
-  writer: WriteBatch | Transaction,
-  params: {
-    eventId: string;
-    eventType: string;
-    complaintId: string;
-    ticketNumber: string;
-    createdByUid: string;
-    template: EmailTemplatePayload;
-  }
-): string {
-  const { eventId, complaintId, ticketNumber, createdByUid, template } = params;
-  assertPrivacySafeAdminEmail(template.recipientRole, template.subject, template.bodyText);
-
-  const jobId = makeDeterministicId(`${eventId}_${template.recipientRole}`);
-  const cleanSubject = clampText(template.subject, 200);
-  const cleanPreview = clampText(template.bodyText, 2000);
-
-  const logDoc = {
-    emailLogId: jobId,
-    eventId: makeDeterministicId(eventId),
-    complaintId,
-    ticketNumber,
-    recipientRole: template.recipientRole,
-    recipientLabel: clampText(template.recipientLabel, 120),
-    subject: cleanSubject,
-    templateName: clampText(template.templateName, 80),
-    bodyPreview: cleanPreview,
-    deliveryStatus: 'Queued',
-    reason: QUEUED_EMAIL_REASON,
-    retryCount: 0,
-    providerMessageId: '',
-    createdByUid,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-
-  const logRef = doc(db, 'emailLogs', jobId);
-
-  if (writer instanceof WriteBatch) {
-    writer.set(logRef, logDoc);
-  } else {
-    writer.set(logRef, logDoc);
-  }
-
-  return jobId;
-}
-
-async function logEmailRecordsBestEffort(
-  items: Array<{
-    eventId: string;
-    eventType: string;
-    complaintId: string;
-    ticketNumber: string;
-    createdByUid: string;
-    template: EmailTemplatePayload;
-  }>
-): Promise<void> {
-  if (items.length === 0) return;
-  try {
-    const emailBatch = writeBatch(db);
-    for (const item of items) {
-      enqueueEmailInWriter(emailBatch, item);
-    }
-    await emailBatch.commit();
-  } catch {
-    // Email notifications are pending backend configuration on Firebase Spark Free Plan;
-    // never block or fail core complaint status updates.
-  }
 }
 
 export interface SubmitComplaintInput {
@@ -357,34 +258,6 @@ export async function submitComplaint(
         createdAt: serverTimestamp(),
       });
 
-      // 6. Queue Student Email 1 + Admin 1 New Complaint Email (privacy-enforced)
-      enqueueEmailInWriter(tx, {
-        eventId,
-        eventType: 'COMPLAINT_REGISTERED',
-        complaintId,
-        ticketNumber: formattedTicket,
-        createdByUid: uid,
-        template: buildStudentRegistrationEmail({
-          ticketId: formattedTicket,
-          subject: title,
-        }),
-      });
-
-      enqueueEmailInWriter(tx, {
-        eventId,
-        eventType: 'COMPLAINT_REGISTERED',
-        complaintId,
-        ticketNumber: formattedTicket,
-        createdByUid: uid,
-        template: buildAdmin1NewComplaintEmail({
-          ticketId: formattedTicket,
-          subject: title,
-          category: input.category,
-          location,
-          description,
-        }),
-      });
-
       return formattedTicket;
     });
 
@@ -585,19 +458,6 @@ export async function acknowledgeComplaintByAdmin1(
       `complaintHistory+notifications+auditLogs/${complaint.complaintId}`
     );
   }
-
-  await logEmailRecordsBestEffort([
-    {
-      eventId,
-      eventType: 'ADMIN1_ACKNOWLEDGED',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: buildStudentAcknowledgementEmail({
-        ticketId: complaint.ticketNumber,
-      }),
-    },
-  ]);
 }
 
 /**
@@ -828,22 +688,6 @@ export async function updateComplaintStatus(
       `complaintHistory+notifications+auditLogs/${complaint.complaintId}`
     );
   }
-
-  const emailTemplate =
-    newStatus === 'In Process'
-      ? buildStudentInProcessEmail({ ticketId: complaint.ticketNumber, remarks: cleanRemarks })
-      : buildStudentPendingEmail({ ticketId: complaint.ticketNumber, remarks: cleanRemarks });
-
-  await logEmailRecordsBestEffort([
-    {
-      eventId,
-      eventType: newStatus === 'In Process' ? 'STATUS_IN_PROCESS' : 'STATUS_PENDING',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: emailTemplate,
-    },
-  ]);
 }
 
 export async function markComplaintInProcess(
@@ -1027,24 +871,6 @@ export async function resolveComplaintDirectly(
       `complaintHistory+notifications+auditLogs/${complaint.complaintId}`
     );
   }
-
-  const [studentEmail, admin1Email, admin2Email] = buildUniversalResolutionEmails({
-    ticketId: complaint.ticketNumber,
-    subject: complaint.title,
-    resolverRoleLabel,
-    remarks: cleanResolution,
-  });
-
-  await logEmailRecordsBestEffort(
-    [studentEmail, admin1Email, admin2Email].map((tpl) => ({
-      eventId: resolutionEventId,
-      eventType: 'COMPLAINT_RESOLVED',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: tpl,
-    }))
-  );
 }
 
 /**
@@ -1178,47 +1004,6 @@ export async function forwardComplaintToAdmin2(
       `complaintHistory+notifications+auditLogs/${complaint.complaintId}`
     );
   }
-
-  await logEmailRecordsBestEffort([
-    {
-      eventId,
-      eventType: 'MANUAL_FORWARD_TO_ADMIN2',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: buildAdmin2ManualForwardEmail({
-        ticketId: complaint.ticketNumber,
-        subject: complaint.title,
-        complaintUpdate: cleanReason,
-        status: preservedStatus,
-        remarks: cleanRemarks,
-      }),
-    },
-    {
-      eventId,
-      eventType: 'MANUAL_FORWARD_TO_ADMIN2',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: buildStudentAdmin2ForwardEmail({
-        ticketId: complaint.ticketNumber,
-        reason: cleanReason,
-      }),
-    },
-    {
-      eventId,
-      eventType: 'MANUAL_FORWARD_TO_ADMIN2',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: buildAdmin1ForwardConfirmationEmail({
-        ticketId: complaint.ticketNumber,
-        subject: complaint.title,
-        status: preservedStatus,
-        remarks: cleanRemarks,
-      }),
-    },
-  ]);
 }
 
 /**
@@ -1395,61 +1180,6 @@ export async function forwardComplaintToManagement(
     );
   }
 
-  await logEmailRecordsBestEffort([
-    {
-      eventId,
-      eventType: 'FORWARDED_TO_MANAGEMENT',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: buildManagementForwardEmail({
-        ticketId: complaint.ticketNumber,
-        subject: complaint.title,
-        description: complaint.description,
-        status: preservedStatus,
-        remarks: cleanRemarks,
-      }),
-    },
-    {
-      eventId,
-      eventType: 'FORWARDED_TO_MANAGEMENT',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: buildStudentManagementForwardEmail({
-        ticketId: complaint.ticketNumber,
-      }),
-    },
-    {
-      eventId,
-      eventType: 'FORWARDED_TO_MANAGEMENT',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: buildAdminManagementForwardNoticeEmail({
-        recipientRole: 'admin1',
-        ticketId: complaint.ticketNumber,
-        subject: complaint.title,
-        status: preservedStatus,
-        remarks: cleanRemarks,
-      }),
-    },
-    {
-      eventId,
-      eventType: 'FORWARDED_TO_MANAGEMENT',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: buildAdminManagementForwardNoticeEmail({
-        recipientRole: 'admin2',
-        ticketId: complaint.ticketNumber,
-        subject: complaint.title,
-        status: preservedStatus,
-        remarks: cleanRemarks,
-      }),
-    },
-  ]);
-
   return approvalCode;
 }
 
@@ -1562,36 +1292,6 @@ export async function decideApprovalRequest(
       `complaintHistory+notifications+auditLogs/${complaint.complaintId}`
     );
   }
-
-  await logEmailRecordsBestEffort([
-    {
-      eventId,
-      eventType: `MANAGEMENT_${decision.toUpperCase()}`,
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: {
-        templateName: 'ADMIN2_MANAGEMENT_DECISION',
-        recipientRole: 'admin2',
-        recipientLabel: 'Registered Admin 2',
-        subject: `SJNEX – Management ${decision} Decision (${complaint.ticketNumber})`,
-        bodyText: `Dear Admin 2,
-
-Management has recorded a ${decision} decision for the forwarded ticket.
-
-Ticket ID: ${complaint.ticketNumber}
-
-Complaint Subject: ${complaint.title}
-
-Management Decision: ${decision}
-
-Decision Remarks: ${cleanNotes}
-
-Regards,
-SJNEX Administration System.`,
-      },
-    },
-  ]);
 }
 
 export async function forwardDecisionToAdmin1(
@@ -1688,34 +1388,6 @@ export async function forwardDecisionToAdmin1(
       `complaintHistory+notifications+auditLogs/${complaint.complaintId}`
     );
   }
-
-  await logEmailRecordsBestEffort([
-    {
-      eventId,
-      eventType: 'APPROVAL_FORWARDED_ADMIN1',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: {
-        templateName: 'ADMIN1_MANAGEMENT_DECISION_FORWARDED',
-        recipientRole: 'admin1',
-        recipientLabel: 'Registered Admin 1',
-        subject: `SJNEX – Management Decision Forwarded (${complaint.ticketNumber})`,
-        bodyText: `Dear Admin 1,
-
-Admin 2 has forwarded Management's decision to you for execution.
-
-Ticket ID: ${complaint.ticketNumber}
-
-Complaint Subject: ${complaint.title}
-
-Notes: ${cleanNote}
-
-Regards,
-SJNEX Administration System.`,
-      },
-    },
-  ]);
 }
 
 export async function removeComplaintByManagement(
@@ -1823,34 +1495,6 @@ export async function removeComplaintByManagement(
       `complaintHistory+notifications+auditLogs/${complaint.complaintId}`
     );
   }
-
-  await logEmailRecordsBestEffort([
-    {
-      eventId,
-      eventType: 'COMPLAINT_REMOVED',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      createdByUid: uid,
-      template: {
-        templateName: 'ADMIN1_COMPLAINT_REMOVED',
-        recipientRole: 'admin1',
-        recipientLabel: 'Registered Admin 1',
-        subject: `SJNEX – Governance Removal Recorded (${complaint.ticketNumber})`,
-        bodyText: `Dear Admin 1,
-
-Management removed the following ticket from active queues.
-
-Ticket ID: ${complaint.ticketNumber}
-
-Complaint Subject: ${complaint.title}
-
-Recorded Reason: ${cleanReason}
-
-Regards,
-SJNEX Administration System.`,
-      },
-    },
-  ]);
 }
 
 export async function toggleNotificationRead(notificationId: string, isRead: boolean): Promise<void> {

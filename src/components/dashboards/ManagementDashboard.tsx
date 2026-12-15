@@ -36,7 +36,6 @@ import {
   ComplaintPrivateLink,
   ComplaintRecord,
   DEPARTMENTS,
-  EmailLogRecord,
   NotificationRecord,
   PrivilegedRoleType,
   RoleSlotRecord,
@@ -123,7 +122,6 @@ export const ManagementDashboard: React.FC = () => {
   const [roleSlots, setRoleSlots] = useState<Partial<Record<PrivilegedRoleType, RoleSlotRecord>>>({});
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
-  const [emailLogs, setEmailLogs] = useState<EmailLogRecord[]>([]);
 
   const [selectedComplaintId, setSelectedComplaintId] = useState<string | null>(null);
   const [selectedTimeline, setSelectedTimeline] = useState<ComplaintHistoryItem[]>([]);
@@ -250,17 +248,6 @@ export const ManagementDashboard: React.FC = () => {
         },
         (err) => handleFirestoreError(err, OperationType.LIST, 'auditLogs')
       ),
-      onSnapshot(
-        query(collection(db, 'emailLogs'), limit(150)),
-        (snap) => {
-          setEmailLogs(
-            snap.docs
-              .map((d) => d.data() as EmailLogRecord)
-              .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt))
-          );
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'emailLogs')
-      ),
     ];
 
     return () => {
@@ -375,7 +362,7 @@ export const ManagementDashboard: React.FC = () => {
       await updateComplaintStatus(complaint, 'management', mgmtStatusChoice, mgmtStatusRemarks);
       setMgmtStatusRemarks('');
       setSuccessMsg(
-        `Status updated to ${mgmtStatusChoice}. In-app notification sent to Student (email notification pending backend configuration).`
+        `Status updated to ${mgmtStatusChoice}. In-app notification sent to Student.`
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to update complaint status.');
@@ -393,7 +380,7 @@ export const ManagementDashboard: React.FC = () => {
       await resolveComplaintDirectly(complaint, 'management', mgmtResolutionText);
       setMgmtResolutionText('');
       setSuccessMsg(
-        'Complaint marked as Resolved by Management. In-app notifications sent to Student, Admin 1, and Admin 2 (email notifications pending backend configuration).'
+        'Complaint marked as Resolved by Management. In-app notifications sent to Student, Admin 1, and Admin 2.'
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to resolve complaint.');
@@ -785,7 +772,7 @@ export const ManagementDashboard: React.FC = () => {
               </div>
             )}
 
-            {/* Management Executive Status Update & Direct Resolution (Universal 3-Party Emails) */}
+            {/* Management Executive Status Update & Direct Resolution */}
             {!isTerminalStatus(c.status) && (
               <>
                 <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
@@ -794,7 +781,7 @@ export const ManagementDashboard: React.FC = () => {
                       Update Status &amp; Remarks
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Set ticket to Pending or In Process with remarks and email the student automatically.
+                      Set ticket to Pending or In Process with remarks and notify the student in-app.
                     </p>
                   </div>
                   <form
@@ -843,7 +830,7 @@ export const ManagementDashboard: React.FC = () => {
                       Direct Executive Resolution
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Mark as Resolved and send in-app notifications to Student, Admin 1, and Admin 2 (email notifications pending backend configuration).
+                      Mark as Resolved and send in-app notifications to Student, Admin 1, and Admin 2.
                     </p>
                   </div>
                   <form
@@ -865,7 +852,7 @@ export const ManagementDashboard: React.FC = () => {
                       disabled={busy}
                       className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm cursor-pointer disabled:opacity-60"
                     >
-                      {busy ? 'Resolving...' : 'Mark as Resolved & Notify All 3 Parties'}
+                      {busy ? 'Resolving...' : 'Mark as Resolved & Notify All'}
                     </button>
                   </form>
                 </div>
@@ -933,7 +920,7 @@ export const ManagementDashboard: React.FC = () => {
           onSelectComplaintId={(id) => setSelectedComplaintId(id)}
         />
       ) : activeTab === 'analytics' ? (
-        <ManagementAnalytics complaints={complaints} emailLogs={emailLogs} />
+        <ManagementAnalytics complaints={complaints} />
       ) : activeTab === 'approvals' ? (
         <div className="space-y-6">
           <div className="rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E3A8A] p-6 text-white shadow-md border border-[#FEF3C7]/20">

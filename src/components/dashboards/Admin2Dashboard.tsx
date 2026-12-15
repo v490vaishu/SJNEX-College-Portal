@@ -247,7 +247,7 @@ export const Admin2Dashboard: React.FC = () => {
       await updateComplaintStatus(selectedComplaint, 'admin2', statusChoice, statusRemarks);
       setStatusRemarks('');
       setSuccessMsg(
-        `Complaint status updated to ${statusChoice}. In-app notification sent to Student (email notification pending backend configuration).`
+        `Complaint status updated to ${statusChoice}. In-app notification sent to Student.`
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to update status.');
@@ -266,7 +266,7 @@ export const Admin2Dashboard: React.FC = () => {
       await resolveComplaintDirectly(selectedComplaint, 'admin2', resolutionText);
       setResolutionText('');
       setSuccessMsg(
-        'Complaint marked as Resolved. In-app notifications sent to Student, Admin 1, and Management (email notifications pending backend configuration).'
+        'Complaint marked as Resolved. In-app notifications sent to Student, Admin 1, and Management.'
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to resolve complaint.');
@@ -290,7 +290,7 @@ export const Admin2Dashboard: React.FC = () => {
       setApprovalReason('');
       setManagementRemarks('');
       setSuccessMsg(
-        `Complaint forwarded to Management (${code}). In-app notifications sent (email notifications pending backend configuration).`
+        `Complaint forwarded to Management (${code}). In-app notifications sent.`
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to forward complaint to Management.');
@@ -465,7 +465,7 @@ export const Admin2Dashboard: React.FC = () => {
             <ShieldCheck className="w-5 h-5" />
           </div>
           <p className="text-xs text-violet-100 leading-relaxed">
-            <strong className="text-[#FEF3C7]">Privacy-Enforced Admin 2 Console:</strong> Student identity records are isolated at the Firestore level and never exposed to Admin 2 or included in Admin 2 emails.
+            <strong className="text-[#FEF3C7]">Privacy-Enforced Admin 2 Console:</strong> Student identity records are isolated at the Firestore level and never exposed to Admin 2.
           </p>
         </div>
 
@@ -658,7 +658,7 @@ export const Admin2Dashboard: React.FC = () => {
                   <div>
                     <h3 className="text-base font-bold text-[#172554]">Update Status &amp; Remarks</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Update ticket to Pending or In Process and automatically email the student.
+                      Update ticket to Pending or In Process and notify the student in-app.
                     </p>
                   </div>
                   <form onSubmit={handleStatusUpdate} className="space-y-3">
@@ -703,7 +703,7 @@ export const Admin2Dashboard: React.FC = () => {
                   <div>
                     <h3 className="text-base font-bold text-[#172554]">Action A: Mark as Resolved</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Resolves directly and sends in-app notifications to Student, Admin 1, and Management (email notifications pending backend configuration — not sent).
+                      Resolves directly and sends in-app notifications to Student, Admin 1, and Management.
                     </p>
                   </div>
                   <form onSubmit={handleDirectSolve} className="space-y-3">
@@ -725,7 +725,7 @@ export const Admin2Dashboard: React.FC = () => {
                       disabled={busy}
                       className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm cursor-pointer disabled:opacity-60"
                     >
-                      {busy ? 'Resolving...' : 'Mark as Resolved & Notify All Parties'}
+                      {busy ? 'Resolving...' : 'Mark as Resolved & Notify All'}
                     </button>
                   </form>
                 </div>
@@ -738,7 +738,7 @@ export const Admin2Dashboard: React.FC = () => {
                         Action B: Forward to Management
                       </h3>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Forward for executive review or budget authorization. Sends in-app notifications (email notifications pending backend configuration).
+                        Forward for executive review or budget authorization with in-app notifications.
                       </p>
                     </div>
                     <form onSubmit={handleForwardToManagement} className="space-y-3">

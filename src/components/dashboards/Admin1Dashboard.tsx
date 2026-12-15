@@ -255,9 +255,7 @@ export const Admin1Dashboard: React.FC = () => {
     try {
       await acknowledgeComplaintByAdmin1(selectedComplaint, ackRemarks);
       setAckRemarks('');
-      setActionSuccess(
-        'Complaint acknowledged by Admin 1. In-app notification sent to Student (email notification pending backend configuration).'
-      );
+      setActionSuccess('Complaint acknowledged by Admin 1. In-app notification sent to Student.');
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to acknowledge complaint.');
     } finally {
@@ -275,7 +273,7 @@ export const Admin1Dashboard: React.FC = () => {
       await updateComplaintStatus(selectedComplaint, 'admin1', statusChoice, statusRemarks);
       setStatusRemarks('');
       setActionSuccess(
-        `Complaint status updated to ${statusChoice}. In-app notification sent to Student (email notification pending backend configuration).`
+        `Complaint status updated to ${statusChoice}. In-app notification sent to Student.`
       );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to update status.');
@@ -294,7 +292,7 @@ export const Admin1Dashboard: React.FC = () => {
       await resolveComplaintDirectly(selectedComplaint, 'admin1', resolutionText);
       setResolutionText('');
       setActionSuccess(
-        'Complaint marked as Resolved. In-app notifications sent to Student, Admin 2, and Management (email notifications pending backend configuration).'
+        'Complaint marked as Resolved. In-app notifications sent to Student, Admin 2, and Management.'
       );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to resolve complaint.');
@@ -313,9 +311,7 @@ export const Admin1Dashboard: React.FC = () => {
       await forwardComplaintToAdmin2(selectedComplaint, forwardReason, forwardNote);
       setForwardReason('');
       setForwardNote('');
-      setActionSuccess(
-        'Complaint forwarded to Admin 2. In-app notifications sent (privacy-safe email notifications pending backend configuration).'
-      );
+      setActionSuccess('Complaint forwarded to Admin 2. In-app notifications sent.');
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to forward complaint.');
     } finally {
@@ -446,7 +442,7 @@ export const Admin1Dashboard: React.FC = () => {
             <ShieldCheck className="w-5 h-5" />
           </div>
           <p className="text-xs text-teal-50 leading-relaxed">
-            <strong className="text-[#FEF3C7]">Privacy-Enforced Admin 1 View:</strong> Student personal identity (name, roll number, email) is strictly isolated by Firestore Security Rules and never loaded on this console or included in Admin emails.
+            <strong className="text-[#FEF3C7]">Privacy-Enforced Admin 1 View:</strong> Student personal identity (name, roll number, email) is strictly isolated by Firestore Security Rules and never loaded on this console.
           </p>
         </div>
 
@@ -594,7 +590,7 @@ export const Admin1Dashboard: React.FC = () => {
                         Step 1: Approve / Acknowledge Complaint
                       </h3>
                       <p className="text-xs text-slate-600 mt-1">
-                        Explicitly acknowledges receipt and sends an in-app update to the student (email notification pending backend configuration). Does <strong>not</strong> mark the complaint as Resolved.
+                        Explicitly acknowledges receipt and sends an in-app update to the student. Does <strong>not</strong> mark the complaint as Resolved.
                       </p>
                     </div>
                     <form onSubmit={handleAcknowledge} className="space-y-3">
@@ -666,7 +662,7 @@ export const Admin1Dashboard: React.FC = () => {
                   <div>
                     <h3 className="text-base font-bold text-[#172554]">Mark as Resolved</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Closes the complaint and sends in-app notifications to Student, Admin 2, and Management (email notifications pending backend configuration).
+                      Closes the complaint and sends in-app notifications to Student, Admin 2, and Management.
                     </p>
                   </div>
                   <form onSubmit={handleDirectSolve} className="space-y-3">
@@ -688,7 +684,7 @@ export const Admin1Dashboard: React.FC = () => {
                       disabled={actionBusy}
                       className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
                     >
-                      {actionBusy ? 'Saving...' : 'Mark as Resolved & Notify All 3 Parties'}
+                      {actionBusy ? 'Saving...' : 'Mark as Resolved & Notify All'}
                     </button>
                   </form>
                 </div>

@@ -14,24 +14,20 @@ import {
   LineChart,
   Line,
 } from 'recharts';
-import { Mail, Info, BarChart3, PieChart as PieChartIcon, Activity, Layers, TrendingUp } from 'lucide-react';
+import { BarChart3, PieChart as PieChartIcon, Activity, Layers, TrendingUp } from 'lucide-react';
 import {
   COMPLAINT_CATEGORIES,
   ComplaintRecord,
-  EmailLogRecord,
-  formatTimestamp,
   isPendingStatus,
   isResolvedStatus,
 } from '../../types/sjnex';
 
 interface ManagementAnalyticsProps {
   complaints: ComplaintRecord[];
-  emailLogs: EmailLogRecord[];
 }
 
 export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
   complaints,
-  emailLogs,
 }) => {
   const activeComplaints = useMemo(
     () => complaints.filter((c) => !c.isRemoved),
@@ -318,98 +314,6 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
                 />
               </LineChart>
             </ResponsiveContainer>
-          </div>
-        )}
-      </div>
-
-      {/* Email Automation Event & Cloud Functions Dispatch Ledger */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#172554] text-[#FEF3C7] flex items-center justify-center shrink-0">
-              <Mail className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-[#172554]">
-                Email Notification Ledger (Pending Backend Configuration)
-              </h3>
-              <p className="text-xs text-slate-500">
-                Running on Firebase Spark (Free) Plan — in-app notifications are live; outbound email delivery is pending backend configuration and has not been sent.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="px-6 py-3.5 bg-amber-50/80 border-b border-amber-200/80 flex items-start gap-2.5 text-xs text-amber-900">
-          <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-          <span>
-            <strong>Firebase Spark (Free) Plan Active:</strong> Outbound emails are <strong>not sent</strong> without a configured backend mail service. Privacy-safe email records (zero student PII for Admin 1 &amp; Admin 2) are logged here as <strong>Pending Backend (Not Sent)</strong>, while all in-app notifications and live status updates work immediately.
-          </span>
-        </div>
-
-        {emailLogs.length === 0 ? (
-          <div className="p-10 text-center text-xs text-slate-500">
-            No email notification events logged yet.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/60 text-xs font-semibold text-slate-500">
-                  <th className="py-3.5 px-4">Ticket</th>
-                  <th className="py-3.5 px-4">Template</th>
-                  <th className="py-3.5 px-4">Recipient</th>
-                  <th className="py-3.5 px-4">Subject</th>
-                  <th className="py-3.5 px-4">Delivery Status</th>
-                  <th className="py-3.5 px-4">Logged At</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
-                {emailLogs.slice(0, 50).map((log) => {
-                  const statusBadgeClass =
-                    log.deliveryStatus === 'Delivered'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : log.deliveryStatus === 'Sent'
-                        ? 'bg-blue-50 text-[#2563EB] border-blue-200'
-                        : log.deliveryStatus === 'Failed'
-                          ? 'bg-rose-50 text-rose-700 border-rose-200'
-                          : 'bg-amber-50 text-amber-800 border-amber-200';
-                  const statusLabel =
-                    log.deliveryStatus === 'Queued' || log.deliveryStatus === 'pending_free_tier'
-                      ? 'Pending Backend (Not Sent)'
-                      : log.deliveryStatus;
-
-                  return (
-                    <tr key={log.emailLogId} className="hover:bg-[#F1F5F9]/50 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-[#2563EB] whitespace-nowrap">
-                        {log.ticketNumber || '—'}
-                      </td>
-                      <td className="py-3 px-4 font-mono font-medium text-[#172554] whitespace-nowrap">
-                        {log.templateName}
-                      </td>
-                      <td className="py-3 px-4 text-slate-700">{log.recipientLabel}</td>
-                      <td className="py-3 px-4 text-slate-700 max-w-xs truncate" title={log.subject}>
-                        {log.subject}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-md border font-mono font-semibold whitespace-nowrap ${statusBadgeClass}`}
-                          title={log.reason}
-                        >
-                          {statusLabel}
-                          {typeof log.retryCount === 'number' && log.retryCount > 0
-                            ? ` (retries: ${log.retryCount})`
-                            : ''}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 font-mono tabular-nums text-slate-500 whitespace-nowrap">
-                        {formatTimestamp(log.createdAt)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
           </div>
         )}
       </div>
