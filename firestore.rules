@@ -126,11 +126,11 @@ service cloud.firestore {
       return data.status != 'Solved'
         && data.status != 'Resolved'
         && data.status != 'Removed'
-        && data.isRemoved == false;
+        && (!('isRemoved' in data) || data.isRemoved == false);
     }
 
     function isAccessibleToAdmin2(data) {
-      return data.forwardedToAdmin2 == true
+      return (('forwardedToAdmin2' in data) && data.forwardedToAdmin2 == true)
         || (('escalationStatus' in data) && data.escalationStatus == 'Escalated')
         || data.currentHandlerRole == 'admin2';
     }
@@ -293,6 +293,56 @@ service cloud.firestore {
         && data.removalReason is string && data.removalReason.size() <= 1000
         && data.removedByUid is string && data.removedByUid.size() <= 128
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validates mutable complaint fields on update without locking out legacy documents
+    // created before schema expansion (immutable core fields are locked by complaintCoreImmutable).
+    function isValidComplaintUpdate(data) {
+      return data.status in [
+          'Pending', 'Submitted', 'Assigned to Admin 1', 'Forwarded to Admin 2',
+          'Pending Management Approval', 'Approved', 'Rejected', 'In Process', 'Resolved', 'Solved', 'Removed'
+        ]
+        && data.currentHandlerRole in ['admin1', 'admin2', 'management', 'resolved', 'removed']
+        && (!('assignedAdmin' in data) || data.assignedAdmin in ['admin1', 'admin2', 'management', 'resolved', 'removed'])
+        && (!('admin1Viewed' in data) || data.admin1Viewed is bool)
+        && (!('admin1ViewedAt' in data) || data.admin1ViewedAt == null || data.admin1ViewedAt is timestamp)
+        && (!('admin1ViewedByUid' in data) || (data.admin1ViewedByUid is string && data.admin1ViewedByUid.size() <= 128))
+        && (!('admin1ViewedByEmail' in data) || (data.admin1ViewedByEmail is string && data.admin1ViewedByEmail.size() <= 180))
+        && (!('adminAcknowledged' in data) || data.adminAcknowledged is bool)
+        && (!('adminAcknowledgedAt' in data) || data.adminAcknowledgedAt == null || data.adminAcknowledgedAt is timestamp)
+        && (!('adminAcknowledgedByUid' in data) || (data.adminAcknowledgedByUid is string && data.adminAcknowledgedByUid.size() <= 128))
+        && (!('adminAcknowledgedByEmail' in data) || (data.adminAcknowledgedByEmail is string && data.adminAcknowledgedByEmail.size() <= 180))
+        && (!('admin1Remarks' in data) || (data.admin1Remarks is string && data.admin1Remarks.size() <= 1500))
+        && (!('admin2Acknowledged' in data) || data.admin2Acknowledged is bool)
+        && (!('admin2AcknowledgedAt' in data) || data.admin2AcknowledgedAt == null || data.admin2AcknowledgedAt is timestamp)
+        && (!('admin2AcknowledgedByUid' in data) || (data.admin2AcknowledgedByUid is string && data.admin2AcknowledgedByUid.size() <= 128))
+        && (!('admin2Remarks' in data) || (data.admin2Remarks is string && data.admin2Remarks.size() <= 1500))
+        && (!('escalationStatus' in data) || data.escalationStatus in ['Not Escalated', 'Escalated'])
+        && (!('escalatedAt' in data) || data.escalatedAt == null || data.escalatedAt is timestamp)
+        && (!('escalationReason' in data) || (data.escalationReason is string && data.escalationReason.size() <= 500))
+        && (!('escalationEventId' in data) || (data.escalationEventId is string && data.escalationEventId.size() <= 128))
+        && (!('forwardedToAdmin2' in data) || data.forwardedToAdmin2 is bool)
+        && (!('forwardingReason' in data) || (data.forwardingReason is string && data.forwardingReason.size() <= 500))
+        && (!('forwardingNote' in data) || (data.forwardingNote is string && data.forwardingNote.size() <= 1000))
+        && (!('forwardedAt' in data) || data.forwardedAt == null || data.forwardedAt is timestamp)
+        && (!('forwardedToManagement' in data) || data.forwardedToManagement is bool)
+        && (!('managementForwardReason' in data) || (data.managementForwardReason is string && data.managementForwardReason.size() <= 500))
+        && (!('managementForwardRemarks' in data) || (data.managementForwardRemarks is string && data.managementForwardRemarks.size() <= 1500))
+        && (!('managementForwardedAt' in data) || data.managementForwardedAt == null || data.managementForwardedAt is timestamp)
+        && (!('latestRemarks' in data) || (data.latestRemarks is string && data.latestRemarks.size() <= 2000))
+        && (!('approvalRequestId' in data) || (data.approvalRequestId is string && data.approvalRequestId.size() <= 128))
+        && (!('approvalStatus' in data) || data.approvalStatus in ['None', 'Pending', 'Approved', 'Rejected'])
+        && (!('approvalForwardedToAdmin1' in data) || data.approvalForwardedToAdmin1 is bool)
+        && (!('managementDecisionNotes' in data) || (data.managementDecisionNotes is string && data.managementDecisionNotes.size() <= 1000))
+        && (!('resolutionDetails' in data) || (data.resolutionDetails is string && data.resolutionDetails.size() <= 2000))
+        && (!('resolvedByRole' in data) || data.resolvedByRole in ['', 'admin1', 'admin2', 'management'])
+        && (!('resolvedByUid' in data) || (data.resolvedByUid is string && data.resolvedByUid.size() <= 128))
+        && (!('resolvedAt' in data) || data.resolvedAt == null || data.resolvedAt is timestamp)
+        && (!('resolutionEventId' in data) || (data.resolutionEventId is string && data.resolutionEventId.size() <= 128))
+        && (!('isRemoved' in data) || data.isRemoved is bool)
+        && (!('removalReason' in data) || (data.removalReason is string && data.removalReason.size() <= 1000))
+        && (!('removedByUid' in data) || (data.removedByUid is string && data.removedByUid.size() <= 128))
         && data.updatedAt is timestamp;
     }
 
@@ -776,15 +826,10 @@ service cloud.firestore {
     // 3. COMPLAINTS (Zero PII Workflow Collection)
     // =========================================================================
     function complaintCoreImmutable() {
-      return incoming().complaintId == existing().complaintId
-        && incoming().ticketNumber == existing().ticketNumber
-        && incoming().studentUid == existing().studentUid
-        && incoming().title == existing().title
-        && incoming().category == existing().category
-        && incoming().location == existing().location
-        && incoming().description == existing().description
-        && incoming().evidenceNotes == existing().evidenceNotes
-        && incoming().createdAt == existing().createdAt
+      return !incoming().diff(existing()).affectedKeys().hasAny([
+          'complaintId', 'ticketNumber', 'studentUid', 'title', 'category',
+          'location', 'description', 'evidenceNotes', 'createdAt'
+        ])
         && incoming().updatedAt == request.time;
     }
 
@@ -837,7 +882,7 @@ service cloud.firestore {
 
       allow update: if isVerified()
         && isValidId(complaintId)
-        && isValidComplaint(incoming())
+        && isValidComplaintUpdate(incoming())
         && complaintCoreImmutable()
         && (
           // Action 1: Admin 1 records view or explicit acknowledgement (does not resolve; blocked once escalated)
@@ -860,7 +905,7 @@ service cloud.firestore {
             && (!('escalationStatus' in existing()) || existing().escalationStatus != 'Escalated')
             && incoming().status in ['Pending', 'In Process', 'Resolved', 'Solved']
             && incoming().currentHandlerRole in ['admin1', 'resolved']
-            && incoming().resolvedByRole in ['', 'admin1']
+            && (!('resolvedByRole' in incoming()) || incoming().resolvedByRole in ['', 'admin1'])
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'status', 'currentHandlerRole', 'assignedAdmin',
               'admin1Viewed', 'admin1ViewedAt', 'admin1ViewedByUid', 'admin1ViewedByEmail',
@@ -890,7 +935,7 @@ service cloud.firestore {
             && isAccessibleToAdmin2(existing())
             && incoming().status in ['Pending', 'In Process', 'Resolved', 'Solved', 'Forwarded to Admin 2', 'Approved', 'Rejected']
             && incoming().currentHandlerRole in ['admin2', 'resolved']
-            && incoming().resolvedByRole in ['', 'admin2']
+            && (!('resolvedByRole' in incoming()) || incoming().resolvedByRole in ['', 'admin2'])
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'status', 'currentHandlerRole', 'assignedAdmin',
               'admin2Acknowledged', 'admin2AcknowledgedAt', 'admin2AcknowledgedByUid', 'admin2Remarks',
@@ -954,7 +999,7 @@ service cloud.firestore {
             && isNotTerminalComplaint(existing())
             && incoming().status in ['Pending', 'In Process', 'Resolved', 'Solved', 'Approved', 'Rejected']
             && incoming().currentHandlerRole in ['management', 'admin2', 'admin1', 'resolved']
-            && incoming().resolvedByRole in ['', 'management']
+            && (!('resolvedByRole' in incoming()) || incoming().resolvedByRole in ['', 'management'])
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'status', 'currentHandlerRole', 'assignedAdmin',
               'resolutionDetails', 'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',

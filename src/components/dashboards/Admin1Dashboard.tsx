@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutDashboard,
   Inbox,
@@ -178,15 +178,19 @@ export const Admin1Dashboard: React.FC = () => {
     [complaints, selectedComplaintId]
   );
 
-  // Automatically record Admin 1 view timestamp when Admin 1 opens an unviewed ticket
+  const recordedViewIdsRef = useRef<Set<string>>(new Set());
+
+  // Automatically record Admin 1 view timestamp once per ticket when Admin 1 opens an unviewed ticket
   useEffect(() => {
     if (
       selectedComplaint &&
       selectedComplaint.admin1Viewed !== true &&
       selectedComplaint.currentHandlerRole === 'admin1' &&
       selectedComplaint.escalationStatus !== 'Escalated' &&
-      !isTerminalStatus(selectedComplaint.status)
+      !isTerminalStatus(selectedComplaint.status) &&
+      !recordedViewIdsRef.current.has(selectedComplaint.complaintId)
     ) {
+      recordedViewIdsRef.current.add(selectedComplaint.complaintId);
       void recordAdmin1Viewed(selectedComplaint).catch((err) => {
         console.warn('Unable to record Admin 1 view timestamp:', err);
       });
