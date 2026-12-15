@@ -11,6 +11,7 @@ import { ManagementDashboard } from './components/dashboards/ManagementDashboard
 import { PrivacyPolicyPage } from './components/legal/PrivacyPolicyPage';
 import { TermsConditionsPage } from './components/legal/TermsConditionsPage';
 import { CollegeLogo } from './components/common/BrandAssets';
+import { LoginPortalType } from './types/sjnex';
 
 const AppRouter: React.FC = () => {
   const {
@@ -26,7 +27,7 @@ const AppRouter: React.FC = () => {
   const { activeLegalPage, returnLabel, openLegalPage, closeLegalPage } = useLegalNavigation();
 
   const [showAuth, setShowAuth] = useState(false);
-  const [authPortal, setAuthPortal] = useState<'student' | 'staff'>('student');
+  const [authPortal, setAuthPortal] = useState<LoginPortalType>('student');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
   const renderPrimaryApp = () => {

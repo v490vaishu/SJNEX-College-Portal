@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import {
   User,
   onAuthStateChanged,
@@ -27,11 +27,13 @@ import {
 import {
   BLUEPRINT_LIMITS,
   LEGAL_POLICY_VERSION,
+  LoginPortalType,
   UserProfile,
   UserRoleRecord,
   UserRoleType,
   isValidCollegeEmail,
   normalizeCollegeEmail,
+  roleLabel,
 } from '../types/sjnex';
 
 export interface PendingStudentDetails {
@@ -56,13 +58,13 @@ interface AuthContextValue {
   needsProfileCompletion: boolean;
   authError: string | null;
   clearAuthError: () => void;
-  loginWithEmail: (email: string, password: string, expectedPortal?: 'student' | 'staff') => Promise<void>;
+  loginWithEmail: (email: string, password: string, expectedPortal?: LoginPortalType) => Promise<void>;
   registerStudent: (
     email: string,
     password: string,
     details: PendingStudentDetails
   ) => Promise<{ verificationSent: boolean }>;
-  loginWithGoogle: () => Promise<void>;
+  loginWithGoogle: (expectedPortal?: LoginPortalType) => Promise<void>;
   sendResetEmail: (email: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
   refreshVerificationStatus: () => Promise<boolean>;
@@ -95,6 +97,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [needsProfileCompletion, setNeedsProfileCompletion] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [providerVersion, setProviderVersion] = useState(0);
+  const portalCheckInFlightRef = useRef(false);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
@@ -336,6 +339,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (portalCheckInFlightRef.current) {
+        return;
+      }
       setUser(firebaseUser);
       setAuthReady(true);
       if (firebaseUser) {
@@ -399,40 +405,76 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const loginWithEmail = useCallback(
-    async (email: string, password: string, expectedPortal?: 'student' | 'staff') => {
-      setAuthError(null);
-      let cred;
-      try {
-        cred = await withNetworkRetry(() => signInWithEmailAndPassword(auth, email.trim(), password));
-      } catch (err) {
-        throw new Error(formatAuthError(err, 'Unable to sign in. Please check your credentials.'));
+  const verifyPortalAuthorization = useCallback(
+    async (firebaseUser: User, expectedPortal?: LoginPortalType) => {
+      if (!expectedPortal || !firebaseUser.emailVerified) {
+        return;
       }
-      if (cred.user.emailVerified && expectedPortal) {
-        const isBootstrapped =
-          (cred.user.email || '').toLowerCase() === BOOTSTRAPPED_MANAGEMENT_EMAIL.toLowerCase();
-        const roleSnap = await getDoc(doc(db, 'userRoles', cred.user.uid));
-        const actualRole: UserRoleType | null = roleSnap.exists()
-          ? (roleSnap.data().role as UserRoleType)
-          : isBootstrapped
-            ? 'management'
-            : null;
 
-        if (expectedPortal === 'staff' && (!actualRole || actualRole === 'student')) {
+      const isBootstrapped =
+        (firebaseUser.email || '').toLowerCase() === BOOTSTRAPPED_MANAGEMENT_EMAIL.toLowerCase();
+      const roleSnap = await getDoc(doc(db, 'userRoles', firebaseUser.uid));
+
+      if (roleSnap.exists() && roleSnap.data().isActive === false) {
+        await signOut(auth);
+        throw new Error(
+          'Your SJNEX account has been deactivated by Management. Please contact the college office.'
+        );
+      }
+
+      const actualRole: UserRoleType | null = roleSnap.exists()
+        ? (roleSnap.data().role as UserRoleType)
+        : isBootstrapped
+          ? 'management'
+          : null;
+
+      if (expectedPortal === 'student') {
+        if (actualRole && actualRole !== 'student') {
           await signOut(auth);
           throw new Error(
-            'This account does not have staff authorization (Admin 1, Admin 2, or Management). Please use the Student Login portal.'
+            `This account belongs to ${roleLabel(actualRole)}. Please switch to the "${roleLabel(actualRole)}" login tab above.`
           );
         }
-        if (expectedPortal === 'student' && actualRole && actualRole !== 'student') {
-          await signOut(auth);
+        return;
+      }
+
+      // Privileged portals: strictly match admin1, admin2, or management
+      if (actualRole !== expectedPortal) {
+        await signOut(auth);
+        if (actualRole) {
           throw new Error(
-            'Staff accounts must sign in through the Staff Portal (Admin 1 / Admin 2 / Management).'
+            `This account is authorized for ${roleLabel(actualRole)}, not ${roleLabel(expectedPortal)}. Please switch to the "${roleLabel(actualRole)}" login tab above.`
           );
         }
+        throw new Error(
+          `This email (${firebaseUser.email || 'account'}) does not have ${roleLabel(expectedPortal)} access yet. Ask SJCET Management to create or assign this account as ${roleLabel(expectedPortal)} inside Management Dashboard → Staff & Roles.`
+        );
       }
     },
-    [formatAuthError, withNetworkRetry]
+    []
+  );
+
+  const loginWithEmail = useCallback(
+    async (email: string, password: string, expectedPortal?: LoginPortalType) => {
+      setAuthError(null);
+      portalCheckInFlightRef.current = true;
+      try {
+        let cred;
+        try {
+          cred = await withNetworkRetry(() => signInWithEmailAndPassword(auth, email.trim(), password));
+        } catch (err) {
+          throw new Error(formatAuthError(err, 'Unable to sign in. Please check your credentials.'));
+        }
+
+        await verifyPortalAuthorization(cred.user, expectedPortal);
+        setUser(cred.user);
+        setAuthReady(true);
+        await loadUserIdentity(cred.user);
+      } finally {
+        portalCheckInFlightRef.current = false;
+      }
+    },
+    [formatAuthError, loadUserIdentity, verifyPortalAuthorization, withNetworkRetry]
   );
 
   const registerStudent = useCallback(
@@ -462,14 +504,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [formatAuthError, withNetworkRetry]
   );
 
-  const loginWithGoogle = useCallback(async () => {
-    setAuthError(null);
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      throw new Error(formatAuthError(err, 'Google sign-in was cancelled or failed.'));
-    }
-  }, [formatAuthError]);
+  const loginWithGoogle = useCallback(
+    async (expectedPortal?: LoginPortalType) => {
+      setAuthError(null);
+      portalCheckInFlightRef.current = true;
+      try {
+        let cred;
+        try {
+          cred = await signInWithPopup(auth, googleProvider);
+        } catch (err) {
+          throw new Error(formatAuthError(err, 'Google sign-in was cancelled or failed.'));
+        }
+
+        await verifyPortalAuthorization(cred.user, expectedPortal);
+        setUser(cred.user);
+        setAuthReady(true);
+        await loadUserIdentity(cred.user);
+      } finally {
+        portalCheckInFlightRef.current = false;
+      }
+    },
+    [formatAuthError, loadUserIdentity, verifyPortalAuthorization]
+  );
 
   const sendResetEmail = useCallback(
     async (email: string) => {

@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Eye,
   EyeOff,
   ArrowLeft,
   ShieldCheck,
   GraduationCap,
+  ClipboardCheck,
+  Building2,
   MailCheck,
   KeyRound,
   RefreshCw,
@@ -16,6 +18,7 @@ import { useLegalNavigation } from '../../context/LegalContext';
 import {
   ACADEMIC_YEARS,
   DEPARTMENTS,
+  LoginPortalType,
   SECTIONS,
   isValidCollegeEmail,
   normalizeCollegeEmail,
@@ -23,10 +26,78 @@ import {
 import { CollegeLogo } from '../common/BrandAssets';
 
 interface AuthPortalProps {
-  initialPortal?: 'student' | 'staff';
+  initialPortal?: LoginPortalType;
   initialMode?: 'login' | 'register';
   onBackToLanding: () => void;
 }
+
+const PORTAL_META: Record<
+  LoginPortalType,
+  {
+    shortLabel: string;
+    heading: string;
+    subtitle: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    ctaLabel: string;
+    stripClass: string;
+    activeTabClass: string;
+    submitClass: string;
+    notice: string;
+  }
+> = {
+  student: {
+    shortLabel: 'Student',
+    heading: 'Student Sign In',
+    subtitle: 'Sign in with your personal Gmail / Login Email and Password or Google Sign-In.',
+    emailLabel: 'Personal / Login Email (Gmail)',
+    emailPlaceholder: 'yourname@gmail.com',
+    ctaLabel: 'Sign In to Student Portal',
+    stripClass: 'bg-gradient-to-r from-[#172554] via-[#2563EB] to-[#0284C7]',
+    activeTabClass: 'bg-[#2563EB] text-white shadow-sm',
+    submitClass: 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]',
+    notice: '',
+  },
+  admin1: {
+    shortLabel: 'Admin 1',
+    heading: 'Admin 1 Desk Sign In',
+    subtitle: 'Dedicated login strictly for authorized Admin 1 (Intake & Campus Operations).',
+    emailLabel: 'Authorized Admin 1 Email',
+    emailPlaceholder: 'admin1@gmail.com',
+    ctaLabel: 'Sign In to Admin 1 Console',
+    stripClass: 'bg-gradient-to-r from-[#064E3B] via-[#047857] to-[#059669]',
+    activeTabClass: 'bg-[#047857] text-white shadow-sm',
+    submitClass: 'bg-[#047857] text-white hover:bg-[#064E3B]',
+    notice:
+      'Only accounts assigned the Admin 1 role by SJCET Management can sign in here. If your account was created with Google, click "Sign In with Google" first and then tap "Set Password" in the top bar.',
+  },
+  admin2: {
+    shortLabel: 'Admin 2',
+    heading: 'Admin 2 Escalation Sign In',
+    subtitle: 'Dedicated login strictly for authorized Admin 2 (Department Escalations & Approvals).',
+    emailLabel: 'Authorized Admin 2 Email',
+    emailPlaceholder: 'admin2@gmail.com',
+    ctaLabel: 'Sign In to Admin 2 Console',
+    stripClass: 'bg-gradient-to-r from-[#831843] via-[#BE185D] to-[#DB2777]',
+    activeTabClass: 'bg-[#BE185D] text-white shadow-sm',
+    submitClass: 'bg-[#BE185D] text-white hover:bg-[#831843]',
+    notice:
+      'Only accounts assigned the Admin 2 role by SJCET Management can sign in here. If your account was created with Google, click "Sign In with Google" first and then tap "Set Password" in the top bar.',
+  },
+  management: {
+    shortLabel: 'Management',
+    heading: 'Management Executive Sign In',
+    subtitle: 'Dedicated login strictly for authorized SJCET Management governance administrators.',
+    emailLabel: 'Authorized Management Email',
+    emailPlaceholder: 'management@gmail.com',
+    ctaLabel: 'Sign In to Management Console',
+    stripClass: 'bg-gradient-to-r from-[#7C2D12] via-[#C2410C] to-[#D97706]',
+    activeTabClass: 'bg-[#FEF3C7] text-[#172554] shadow-sm',
+    submitClass: 'bg-[#172554] text-[#FEF3C7] hover:bg-[#1E3A8A]',
+    notice:
+      'Only authorized SJCET Management accounts can access this executive console. Staff and Management roles cannot be self-registered.',
+  },
+};
 
 export const AuthPortal: React.FC<AuthPortalProps> = ({
   initialPortal = 'student',
@@ -52,10 +123,17 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
 
   const { openLegalPage } = useLegalNavigation();
 
-  const [portal, setPortal] = useState<'student' | 'staff'>(initialPortal);
+  const [portal, setPortal] = useState<LoginPortalType>(initialPortal);
   const [mode, setMode] = useState<'login' | 'register' | 'reset'>(
-    initialPortal === 'staff' ? 'login' : initialMode
+    initialPortal === 'student' ? initialMode : 'login'
   );
+
+  useEffect(() => {
+    setPortal(initialPortal);
+    setMode(initialPortal === 'student' ? initialMode : 'login');
+  }, [initialPortal, initialMode]);
+
+  const portalMeta = PORTAL_META[portal];
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -177,7 +255,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
     clearAuthError();
     setBusy(true);
     try {
-      await loginWithGoogle();
+      await loginWithGoogle(portal);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : 'Google sign-in was cancelled or failed.');
     } finally {
@@ -523,50 +601,45 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
       </div>
 
       <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="max-w-md w-full bg-white border border-slate-200/80 rounded-2xl shadow-xl overflow-hidden">
-          {/* Selective Accent Top Strip */}
-          <div
-            className={`h-1.5 ${
-              portal === 'staff'
-                ? 'bg-gradient-to-r from-[#172554] via-[#0F766E] to-[#7C3AED]'
-                : 'bg-gradient-to-r from-[#172554] via-[#2563EB] to-[#0284C7]'
-            }`}
-          />
-          {/* Portal Switcher */}
-          <div className="grid grid-cols-2 bg-[#172554] p-1.5 gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setPortal('student');
-                setLocalError(null);
-                setInfoMsg(null);
-              }}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
-                portal === 'student'
-                  ? 'bg-[#2563EB] text-white shadow-sm'
-                  : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              <GraduationCap className="w-4 h-4" />
-              Student Portal
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPortal('staff');
-                setMode('login');
-                setLocalError(null);
-                setInfoMsg(null);
-              }}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
-                portal === 'staff'
-                  ? 'bg-[#FEF3C7] text-[#172554] shadow-sm'
-                  : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              <ShieldCheck className="w-4 h-4" />
-              Staff &amp; Management
-            </button>
+        <div className="max-w-lg w-full bg-white border border-slate-200/80 rounded-2xl shadow-xl overflow-hidden">
+          {/* Portal-Matched Accent Top Strip */}
+          <div className={`h-2 ${portalMeta.stripClass}`} />
+
+          {/* 4 Separate Dedicated Portal Tabs */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 bg-[#172554] p-1.5 gap-1.5">
+            {(
+              [
+                { id: 'student', label: 'Student', icon: <GraduationCap className="w-4 h-4 shrink-0" /> },
+                { id: 'admin1', label: 'Admin 1', icon: <ClipboardCheck className="w-4 h-4 shrink-0" /> },
+                { id: 'admin2', label: 'Admin 2', icon: <Building2 className="w-4 h-4 shrink-0" /> },
+                { id: 'management', label: 'Management', icon: <ShieldCheck className="w-4 h-4 shrink-0" /> },
+              ] as const
+            ).map((tab) => {
+              const active = portal === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setPortal(tab.id);
+                    if (tab.id !== 'student') {
+                      setMode('login');
+                    }
+                    setLocalError(null);
+                    setInfoMsg(null);
+                    clearAuthError();
+                  }}
+                  className={`flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                    active
+                      ? PORTAL_META[tab.id].activeTabClass
+                      : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="p-6 sm:p-8">
@@ -574,20 +647,16 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
               <h1 className="text-xl font-extrabold text-[#172554]">
                 {mode === 'reset'
                   ? 'Reset Your Password'
-                  : portal === 'staff'
-                    ? 'Authorized Staff Sign In'
-                    : mode === 'register'
-                      ? 'Student Account Registration'
-                      : 'Student Sign In'}
+                  : portal === 'student' && mode === 'register'
+                    ? 'Student Account Registration'
+                    : portalMeta.heading}
               </h1>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                 {mode === 'reset'
                   ? 'Enter your registered login email address to receive a Firebase password reset link.'
-                  : portal === 'staff'
-                    ? 'Separate authorized login for Admin 1, Admin 2, and SJCET Management.'
-                    : mode === 'register'
-                      ? 'Log in with your personal Gmail (for verification) while storing your @sjcet.ac.in College Email separately.'
-                      : 'Sign in with your personal Gmail / Login Email and Password or Google Sign-In.'}
+                  : portal === 'student' && mode === 'register'
+                    ? 'Log in with your personal Gmail (for verification) while storing your @sjcet.ac.in College Email separately.'
+                    : portalMeta.subtitle}
               </p>
             </div>
 
@@ -839,14 +908,14 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
-                    {portal === 'staff' ? 'Staff / Management Email' : 'Personal / Login Email (Gmail)'}
+                    {portalMeta.emailLabel}
                   </label>
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={portal === 'staff' ? 'staff@sjcet.ac.in' : 'yourname@gmail.com'}
+                    placeholder={portalMeta.emailPlaceholder}
                     className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#174EA6]"
                   />
                 </div>
@@ -887,17 +956,9 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className={`w-full py-2.5 px-4 rounded-xl text-sm font-bold shadow-xs transition-all duration-150 cursor-pointer disabled:opacity-60 ${
-                    portal === 'staff'
-                      ? 'bg-[#172554] text-[#FEF3C7] hover:bg-[#1E3A8A]'
-                      : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
-                  }`}
+                  className={`w-full py-2.5 px-4 rounded-xl text-sm font-bold shadow-xs transition-all duration-150 cursor-pointer disabled:opacity-60 ${portalMeta.submitClass}`}
                 >
-                  {busy
-                    ? 'Verifying Credentials...'
-                    : portal === 'staff'
-                      ? 'Sign In to Staff Console'
-                      : 'Sign In to Student Portal'}
+                  {busy ? 'Verifying Credentials...' : portalMeta.ctaLabel}
                 </button>
 
                 <div className="relative py-2">
@@ -933,7 +994,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
                       d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                     />
                   </svg>
-                  Sign In with Google
+                  Sign In with Google ({portalMeta.shortLabel})
                 </button>
 
                 {portal === 'student' ? (
@@ -949,7 +1010,7 @@ export const AuthPortal: React.FC<AuthPortalProps> = ({
                   </p>
                 ) : (
                   <p className="text-xs text-[#64748B] bg-[#F4F7FB] border border-[#E2E8F0] rounded-lg p-3 leading-relaxed">
-                    Staff roles (Admin 1, Admin 2, Management) cannot be self-registered. Accounts are provisioned securely inside the Management Dashboard.
+                    {portalMeta.notice}
                   </p>
                 )}
               </form>

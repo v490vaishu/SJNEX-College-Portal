@@ -1,6 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 
 export type UserRoleType = 'student' | 'admin1' | 'admin2' | 'management';
+export type LoginPortalType = UserRoleType;
 
 export type ComplaintCategory =
   | 'Classroom'

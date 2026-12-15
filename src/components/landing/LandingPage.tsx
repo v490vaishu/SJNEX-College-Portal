@@ -18,9 +18,10 @@ import {
 import { CollegeCampusImage, CollegeLogo } from '../common/BrandAssets';
 import { FIREBASE_PROJECT_ID } from '../../firebase/config';
 import { useLegalNavigation } from '../../context/LegalContext';
+import { LoginPortalType } from '../../types/sjnex';
 
 interface LandingPageProps {
-  onOpenAuth: (portal: 'student' | 'staff', mode?: 'login' | 'register') => void;
+  onOpenAuth: (portal: LoginPortalType, mode?: 'login' | 'register') => void;
 }
 
 const WORKFLOW_TABS = [
@@ -171,19 +172,29 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 </button>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-white/15 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-blue-100">
-                <span>Role-Enforced Privacy</span>
-                <span aria-hidden="true">·</span>
-                <span>Sequential SJNEX Tickets</span>
-                <span aria-hidden="true">·</span>
-                <span>Real-Time Firestore Alerts</span>
+              <div className="mt-8 pt-6 border-t border-white/15 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-blue-100">
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('admin1', 'login')}
+                  className="text-[#FEF3C7] hover:underline font-bold cursor-pointer"
+                >
+                  Admin 1 Login
+                </button>
                 <span aria-hidden="true">·</span>
                 <button
                   type="button"
-                  onClick={() => onOpenAuth('staff', 'login')}
+                  onClick={() => onOpenAuth('admin2', 'login')}
                   className="text-[#FEF3C7] hover:underline font-bold cursor-pointer"
                 >
-                  Staff &amp; Management Login
+                  Admin 2 Login
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('management', 'login')}
+                  className="text-[#FEF3C7] hover:underline font-bold cursor-pointer"
+                >
+                  Management Login
                 </button>
               </div>
             </div>
@@ -362,10 +373,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               </div>
               <button
                 type="button"
-                onClick={() => onOpenAuth('staff', 'login')}
+                onClick={() => onOpenAuth('admin1', 'login')}
                 className="relative mt-6 text-xs font-bold text-[#FEF3C7] hover:text-white hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
-                Staff Portal Access <ArrowRight className="w-3.5 h-3.5" />
+                Admin 1 Login <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
@@ -383,10 +394,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               </div>
               <button
                 type="button"
-                onClick={() => onOpenAuth('staff', 'login')}
+                onClick={() => onOpenAuth('admin2', 'login')}
                 className="relative mt-6 text-xs font-bold text-[#FEF3C7] hover:text-white hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
-                Staff Portal Access <ArrowRight className="w-3.5 h-3.5" />
+                Admin 2 Login <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
@@ -404,10 +415,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               </div>
               <button
                 type="button"
-                onClick={() => onOpenAuth('staff', 'login')}
+                onClick={() => onOpenAuth('management', 'login')}
                 className="relative mt-6 text-xs font-bold text-[#FEF3C7] hover:text-white hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
-                Management Sign In <ArrowRight className="w-3.5 h-3.5" />
+                Management Login <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>

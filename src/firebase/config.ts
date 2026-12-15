@@ -109,6 +109,22 @@ export async function createStaffAuthAccountWithoutSignOut(
     const uid = credential.user.uid;
     await signOut(secondaryAuth);
     return { uid, verificationSent };
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code || '';
+    if (code === 'auth/email-already-in-use') {
+      throw new Error(
+        `An account for ${email.trim()} already exists in Firebase Authentication. If they already registered or signed in with Google, find them in the "Registered Accounts & Role Assignments" table on the right and change their role to Admin 1 or Admin 2 there.`
+      );
+    }
+    if (code === 'auth/operation-not-allowed') {
+      throw new Error(
+        'Email/Password sign-in is disabled in Firebase Console. Enable Authentication → Sign-in method → Email/Password in project sjnex-1a8b9 first.'
+      );
+    }
+    if (code === 'auth/weak-password') {
+      throw new Error('Temporary password is too weak. Please enter at least 6 characters.');
+    }
+    throw err;
   } finally {
     if (secondaryApp) {
       try {
