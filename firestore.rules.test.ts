@@ -67,8 +67,8 @@ export const SECURITY_SCENARIOS: SecurityScenario[] = [
     operation: 'update',
     path: '/complaints/cmp_1',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'Soft-remove action branch requires isManagement()',
-    requiredRuleSnippets: ["incoming().status == 'Removed'", 'incoming().removedByUid == request.auth.uid'],
+    ruleGuard: 'Soft-remove action branch requires canManagementUpdateComplaint',
+    requiredRuleSnippets: ["inc.status == 'Removed'", 'inc.removedByUid == request.auth.uid'],
   },
   {
     id: 5,
@@ -121,8 +121,8 @@ export const SECURITY_SCENARIOS: SecurityScenario[] = [
     operation: 'update',
     path: '/complaints/cmp_solved',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: "existing().status != 'Solved' && existing().status != 'Removed'",
-    requiredRuleSnippets: ["existing().status != 'Solved'", "existing().status != 'Removed'"],
+    ruleGuard: "isNotTerminalComplaint(ex) enforces status != 'Solved' && status != 'Resolved' && status != 'Removed'",
+    requiredRuleSnippets: ['isNotTerminalComplaint(ex)', "data.status != 'Solved'", "data.status != 'Removed'"],
   },
   {
     id: 10,

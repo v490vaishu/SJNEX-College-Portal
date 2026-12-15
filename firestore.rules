@@ -57,10 +57,11 @@ service cloud.firestore {
     }
 
     function hasActiveUserRole(roleName) {
+      let rolePath = /databases/$(database)/documents/userRoles/$(request.auth.uid);
       return isSignedIn()
-        && exists(/databases/$(database)/documents/userRoles/$(request.auth.uid))
-        && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.role == roleName
-        && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.isActive == true;
+        && exists(rolePath)
+        && get(rolePath).data.role == roleName
+        && get(rolePath).data.isActive == true;
     }
 
     // Database-enforced singleton authority check:
@@ -296,54 +297,61 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    // Validates mutable complaint fields on update without locking out legacy documents
-    // created before schema expansion (immutable core fields are locked by complaintCoreImmutable).
-    function isValidComplaintUpdate(data) {
-      return data.status in [
-          'Pending', 'Submitted', 'Assigned to Admin 1', 'Forwarded to Admin 2',
-          'Pending Management Approval', 'Approved', 'Rejected', 'In Process', 'Resolved', 'Solved', 'Removed'
-        ]
-        && data.currentHandlerRole in ['admin1', 'admin2', 'management', 'resolved', 'removed']
-        && (!('assignedAdmin' in data) || data.assignedAdmin in ['admin1', 'admin2', 'management', 'resolved', 'removed'])
-        && (!('admin1Viewed' in data) || data.admin1Viewed is bool)
-        && (!('admin1ViewedAt' in data) || data.admin1ViewedAt == null || data.admin1ViewedAt is timestamp)
-        && (!('admin1ViewedByUid' in data) || (data.admin1ViewedByUid is string && data.admin1ViewedByUid.size() <= 128))
-        && (!('admin1ViewedByEmail' in data) || (data.admin1ViewedByEmail is string && data.admin1ViewedByEmail.size() <= 180))
-        && (!('adminAcknowledged' in data) || data.adminAcknowledged is bool)
-        && (!('adminAcknowledgedAt' in data) || data.adminAcknowledgedAt == null || data.adminAcknowledgedAt is timestamp)
-        && (!('adminAcknowledgedByUid' in data) || (data.adminAcknowledgedByUid is string && data.adminAcknowledgedByUid.size() <= 128))
-        && (!('adminAcknowledgedByEmail' in data) || (data.adminAcknowledgedByEmail is string && data.adminAcknowledgedByEmail.size() <= 180))
-        && (!('admin1Remarks' in data) || (data.admin1Remarks is string && data.admin1Remarks.size() <= 1500))
-        && (!('admin2Acknowledged' in data) || data.admin2Acknowledged is bool)
-        && (!('admin2AcknowledgedAt' in data) || data.admin2AcknowledgedAt == null || data.admin2AcknowledgedAt is timestamp)
-        && (!('admin2AcknowledgedByUid' in data) || (data.admin2AcknowledgedByUid is string && data.admin2AcknowledgedByUid.size() <= 128))
-        && (!('admin2Remarks' in data) || (data.admin2Remarks is string && data.admin2Remarks.size() <= 1500))
-        && (!('escalationStatus' in data) || data.escalationStatus in ['Not Escalated', 'Escalated'])
-        && (!('escalatedAt' in data) || data.escalatedAt == null || data.escalatedAt is timestamp)
-        && (!('escalationReason' in data) || (data.escalationReason is string && data.escalationReason.size() <= 500))
-        && (!('escalationEventId' in data) || (data.escalationEventId is string && data.escalationEventId.size() <= 128))
-        && (!('forwardedToAdmin2' in data) || data.forwardedToAdmin2 is bool)
-        && (!('forwardingReason' in data) || (data.forwardingReason is string && data.forwardingReason.size() <= 500))
-        && (!('forwardingNote' in data) || (data.forwardingNote is string && data.forwardingNote.size() <= 1000))
-        && (!('forwardedAt' in data) || data.forwardedAt == null || data.forwardedAt is timestamp)
-        && (!('forwardedToManagement' in data) || data.forwardedToManagement is bool)
-        && (!('managementForwardReason' in data) || (data.managementForwardReason is string && data.managementForwardReason.size() <= 500))
-        && (!('managementForwardRemarks' in data) || (data.managementForwardRemarks is string && data.managementForwardRemarks.size() <= 1500))
-        && (!('managementForwardedAt' in data) || data.managementForwardedAt == null || data.managementForwardedAt is timestamp)
-        && (!('latestRemarks' in data) || (data.latestRemarks is string && data.latestRemarks.size() <= 2000))
-        && (!('approvalRequestId' in data) || (data.approvalRequestId is string && data.approvalRequestId.size() <= 128))
-        && (!('approvalStatus' in data) || data.approvalStatus in ['None', 'Pending', 'Approved', 'Rejected'])
-        && (!('approvalForwardedToAdmin1' in data) || data.approvalForwardedToAdmin1 is bool)
-        && (!('managementDecisionNotes' in data) || (data.managementDecisionNotes is string && data.managementDecisionNotes.size() <= 1000))
-        && (!('resolutionDetails' in data) || (data.resolutionDetails is string && data.resolutionDetails.size() <= 2000))
-        && (!('resolvedByRole' in data) || data.resolvedByRole in ['', 'admin1', 'admin2', 'management'])
-        && (!('resolvedByUid' in data) || (data.resolvedByUid is string && data.resolvedByUid.size() <= 128))
-        && (!('resolvedAt' in data) || data.resolvedAt == null || data.resolvedAt is timestamp)
-        && (!('resolutionEventId' in data) || (data.resolutionEventId is string && data.resolutionEventId.size() <= 128))
-        && (!('isRemoved' in data) || data.isRemoved is bool)
-        && (!('removalReason' in data) || (data.removalReason is string && data.removalReason.size() <= 1000))
-        && (!('removedByUid' in data) || (data.removedByUid is string && data.removedByUid.size() <= 128))
-        && data.updatedAt is timestamp;
+    // Targeted per-role mutable patch validators so updates stay well below
+    // Firestore's 1,000-expression rule evaluation limit without locking out legacy docs.
+    function isValidResolutionPatch(data, changed) {
+      return (!changed.hasAny(['resolutionDetails']) || (data.resolutionDetails is string && data.resolutionDetails.size() <= 2000))
+        && (!changed.hasAny(['resolvedByRole']) || data.resolvedByRole in ['', 'admin1', 'admin2', 'management'])
+        && (!changed.hasAny(['resolvedByUid']) || (data.resolvedByUid is string && data.resolvedByUid.size() <= 128))
+        && (!changed.hasAny(['resolvedAt']) || data.resolvedAt == null || data.resolvedAt is timestamp)
+        && (!changed.hasAny(['resolutionEventId']) || (data.resolutionEventId is string && data.resolutionEventId.size() <= 128));
+    }
+
+    function isValidAdmin1Patch(data, changed) {
+      return (!changed.hasAny(['assignedAdmin']) || data.assignedAdmin in ['admin1', 'admin2', 'management', 'resolved', 'removed'])
+        && (!changed.hasAny(['admin1Viewed']) || data.admin1Viewed is bool)
+        && (!changed.hasAny(['admin1ViewedAt']) || data.admin1ViewedAt == null || data.admin1ViewedAt is timestamp)
+        && (!changed.hasAny(['admin1ViewedByUid']) || (data.admin1ViewedByUid is string && data.admin1ViewedByUid.size() <= 128))
+        && (!changed.hasAny(['admin1ViewedByEmail']) || (data.admin1ViewedByEmail is string && data.admin1ViewedByEmail.size() <= 180))
+        && (!changed.hasAny(['adminAcknowledged']) || data.adminAcknowledged is bool)
+        && (!changed.hasAny(['adminAcknowledgedAt']) || data.adminAcknowledgedAt == null || data.adminAcknowledgedAt is timestamp)
+        && (!changed.hasAny(['adminAcknowledgedByUid']) || (data.adminAcknowledgedByUid is string && data.adminAcknowledgedByUid.size() <= 128))
+        && (!changed.hasAny(['adminAcknowledgedByEmail']) || (data.adminAcknowledgedByEmail is string && data.adminAcknowledgedByEmail.size() <= 180))
+        && (!changed.hasAny(['admin1Remarks']) || (data.admin1Remarks is string && data.admin1Remarks.size() <= 1500))
+        && (!changed.hasAny(['latestRemarks']) || (data.latestRemarks is string && data.latestRemarks.size() <= 2000))
+        && (!changed.hasAny(['forwardedToAdmin2']) || data.forwardedToAdmin2 is bool)
+        && (!changed.hasAny(['forwardingReason']) || (data.forwardingReason is string && data.forwardingReason.size() <= 500))
+        && (!changed.hasAny(['forwardingNote']) || (data.forwardingNote is string && data.forwardingNote.size() <= 1000))
+        && (!changed.hasAny(['forwardedAt']) || data.forwardedAt == null || data.forwardedAt is timestamp)
+        && isValidResolutionPatch(data, changed);
+    }
+
+    function isValidAdmin2Patch(data, changed) {
+      return (!changed.hasAny(['assignedAdmin']) || data.assignedAdmin in ['admin1', 'admin2', 'management', 'resolved', 'removed'])
+        && (!changed.hasAny(['admin2Acknowledged']) || data.admin2Acknowledged is bool)
+        && (!changed.hasAny(['admin2AcknowledgedAt']) || data.admin2AcknowledgedAt == null || data.admin2AcknowledgedAt is timestamp)
+        && (!changed.hasAny(['admin2AcknowledgedByUid']) || (data.admin2AcknowledgedByUid is string && data.admin2AcknowledgedByUid.size() <= 128))
+        && (!changed.hasAny(['admin2Remarks']) || (data.admin2Remarks is string && data.admin2Remarks.size() <= 1500))
+        && (!changed.hasAny(['latestRemarks']) || (data.latestRemarks is string && data.latestRemarks.size() <= 2000))
+        && (!changed.hasAny(['forwardedToManagement']) || data.forwardedToManagement is bool)
+        && (!changed.hasAny(['managementForwardReason']) || (data.managementForwardReason is string && data.managementForwardReason.size() <= 500))
+        && (!changed.hasAny(['managementForwardRemarks']) || (data.managementForwardRemarks is string && data.managementForwardRemarks.size() <= 1500))
+        && (!changed.hasAny(['managementForwardedAt']) || data.managementForwardedAt == null || data.managementForwardedAt is timestamp)
+        && (!changed.hasAny(['approvalRequestId']) || (data.approvalRequestId is string && data.approvalRequestId.size() <= 128))
+        && (!changed.hasAny(['approvalStatus']) || data.approvalStatus in ['None', 'Pending', 'Approved', 'Rejected'])
+        && (!changed.hasAny(['approvalForwardedToAdmin1']) || data.approvalForwardedToAdmin1 is bool)
+        && isValidResolutionPatch(data, changed);
+    }
+
+    function isValidManagementPatch(data, changed) {
+      return (!changed.hasAny(['assignedAdmin']) || data.assignedAdmin in ['admin1', 'admin2', 'management', 'resolved', 'removed'])
+        && (!changed.hasAny(['approvalStatus']) || data.approvalStatus in ['None', 'Pending', 'Approved', 'Rejected'])
+        && (!changed.hasAny(['managementDecisionNotes']) || (data.managementDecisionNotes is string && data.managementDecisionNotes.size() <= 1000))
+        && (!changed.hasAny(['latestRemarks']) || (data.latestRemarks is string && data.latestRemarks.size() <= 2000))
+        && (!changed.hasAny(['isRemoved']) || data.isRemoved is bool)
+        && (!changed.hasAny(['removalReason']) || (data.removalReason is string && data.removalReason.size() <= 1000))
+        && (!changed.hasAny(['removedByUid']) || (data.removedByUid is string && data.removedByUid.size() <= 128))
+        && isValidResolutionPatch(data, changed);
     }
 
     function isValidPrivateLink(data) {
@@ -825,12 +833,156 @@ service cloud.firestore {
     // =========================================================================
     // 3. COMPLAINTS (Zero PII Workflow Collection)
     // =========================================================================
-    function complaintCoreImmutable() {
-      return !incoming().diff(existing()).affectedKeys().hasAny([
+    function canAdmin1UpdateComplaint(inc, ex, changed) {
+      let slotPath = /databases/$(database)/documents/roleSlots/admin1;
+      return exists(slotPath)
+        && get(slotPath).data.activeUid == request.auth.uid
+        && isNotTerminalComplaint(ex)
+        && ex.currentHandlerRole == 'admin1'
+        && (!('escalationStatus' in ex) || ex.escalationStatus != 'Escalated' || (('approvalForwardedToAdmin1' in ex) && ex.approvalForwardedToAdmin1 == true))
+        && isValidAdmin1Patch(inc, changed)
+        && (
+          // Action 1: Admin 1 records view or explicit acknowledgement
+          (inc.status == ex.status
+            && inc.currentHandlerRole == 'admin1'
+            && changed.hasOnly([
+              'admin1Viewed', 'admin1ViewedAt', 'admin1ViewedByUid', 'admin1ViewedByEmail',
+              'adminAcknowledged', 'adminAcknowledgedAt', 'adminAcknowledgedByUid', 'adminAcknowledgedByEmail',
+              'admin1Remarks', 'latestRemarks', 'updatedAt'
+            ])) ||
+
+          // Action 2: Admin 1 updates status (Pending / In Process) or resolves directly
+          (inc.status in ['Pending', 'In Process', 'Resolved', 'Solved']
+            && inc.currentHandlerRole in ['admin1', 'resolved']
+            && (!('resolvedByRole' in inc) || inc.resolvedByRole in ['', 'admin1'])
+            && changed.hasOnly([
+              'status', 'currentHandlerRole', 'assignedAdmin',
+              'admin1Viewed', 'admin1ViewedAt', 'admin1ViewedByUid', 'admin1ViewedByEmail',
+              'admin1Remarks', 'latestRemarks',
+              'resolutionDetails', 'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',
+              'updatedAt'
+            ])) ||
+
+          // Action 3: Admin 1 manually forwards complaint to Admin 2
+          (inc.status in ['Pending', 'In Process', 'Forwarded to Admin 2']
+            && inc.currentHandlerRole == 'admin2'
+            && inc.forwardedToAdmin2 == true
+            && changed.hasOnly([
+              'status', 'currentHandlerRole', 'assignedAdmin',
+              'forwardedToAdmin2', 'forwardingReason', 'forwardingNote', 'forwardedAt',
+              'admin1Viewed', 'admin1ViewedAt', 'admin1ViewedByUid', 'admin1ViewedByEmail',
+              'admin1Remarks', 'latestRemarks', 'updatedAt'
+            ]))
+        );
+    }
+
+    function canAdmin2UpdateComplaint(inc, ex, changed) {
+      let slotPath = /databases/$(database)/documents/roleSlots/admin2;
+      return exists(slotPath)
+        && get(slotPath).data.activeUid == request.auth.uid
+        && isValidAdmin2Patch(inc, changed)
+        && (
+          // Action 4: Admin 2 acknowledges, updates status (Pending / In Process), or resolves
+          (isNotTerminalComplaint(ex)
+            && isAccessibleToAdmin2(ex)
+            && inc.status in ['Pending', 'In Process', 'Resolved', 'Solved', 'Forwarded to Admin 2', 'Approved', 'Rejected']
+            && inc.currentHandlerRole in ['admin2', 'resolved']
+            && (!('resolvedByRole' in inc) || inc.resolvedByRole in ['', 'admin2'])
+            && changed.hasOnly([
+              'status', 'currentHandlerRole', 'assignedAdmin',
+              'admin2Acknowledged', 'admin2AcknowledgedAt', 'admin2AcknowledgedByUid', 'admin2Remarks',
+              'latestRemarks',
+              'resolutionDetails', 'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',
+              'updatedAt'
+            ])) ||
+
+          // Action 5: Admin 2 forwards complaint to Management (with approval request)
+          (isNotTerminalComplaint(ex)
+            && isAccessibleToAdmin2(ex)
+            && inc.status in ['Pending', 'In Process', 'Pending Management Approval']
+            && inc.currentHandlerRole == 'management'
+            && inc.approvalStatus == 'Pending'
+            && inc.approvalRequestId.size() >= 1
+            && changed.hasOnly([
+              'status', 'currentHandlerRole', 'assignedAdmin',
+              'forwardedToManagement', 'managementForwardReason', 'managementForwardRemarks', 'managementForwardedAt',
+              'admin2Remarks', 'latestRemarks',
+              'approvalRequestId', 'approvalStatus', 'updatedAt'
+            ])) ||
+
+          // Action 6: Admin 2 forwards Management decision back to Admin 1
+          (ex.status in ['Approved', 'Rejected']
+            && (!('isRemoved' in ex) || ex.isRemoved == false)
+            && inc.approvalForwardedToAdmin1 == true
+            && inc.currentHandlerRole == 'admin1'
+            && changed.hasOnly([
+              'approvalForwardedToAdmin1', 'currentHandlerRole', 'assignedAdmin', 'latestRemarks', 'updatedAt'
+            ]))
+        );
+    }
+
+    function canManagementUpdateComplaint(inc, ex, changed) {
+      let slotPath = /databases/$(database)/documents/roleSlots/management;
+      let isHolder = !exists(slotPath) || get(slotPath).data.activeUid == request.auth.uid;
+      return isHolder
+        && isValidManagementPatch(inc, changed)
+        && (
+          // Action 7: Management approves or rejects escalated complaint
+          (isNotTerminalComplaint(ex)
+            && (ex.status == 'Pending Management Approval' || (('approvalStatus' in ex) && ex.approvalStatus == 'Pending'))
+            && inc.status in ['Approved', 'Rejected']
+            && inc.approvalStatus in ['Approved', 'Rejected']
+            && inc.currentHandlerRole == 'admin2'
+            && changed.hasOnly([
+              'status', 'currentHandlerRole', 'assignedAdmin',
+              'approvalStatus', 'managementDecisionNotes', 'latestRemarks', 'updatedAt'
+            ])) ||
+
+          // Action 8: Management soft-removes complaint with mandatory reason
+          ((!('isRemoved' in ex) || ex.isRemoved == false)
+            && inc.status == 'Removed'
+            && inc.currentHandlerRole == 'removed'
+            && inc.isRemoved == true
+            && inc.removalReason.size() >= 5
+            && inc.removedByUid == request.auth.uid
+            && changed.hasOnly([
+              'status', 'currentHandlerRole', 'assignedAdmin',
+              'isRemoved', 'removalReason', 'removedByUid', 'latestRemarks', 'updatedAt'
+            ])) ||
+
+          // Action 9: Management status update or direct executive resolution (blocked on terminal states)
+          (isNotTerminalComplaint(ex)
+            && inc.status in ['Pending', 'In Process', 'Resolved', 'Solved', 'Approved', 'Rejected']
+            && inc.currentHandlerRole in ['management', 'admin2', 'admin1', 'resolved']
+            && (!('resolvedByRole' in inc) || inc.resolvedByRole in ['', 'management'])
+            && changed.hasOnly([
+              'status', 'currentHandlerRole', 'assignedAdmin',
+              'resolutionDetails', 'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',
+              'managementDecisionNotes', 'latestRemarks', 'updatedAt'
+            ]))
+        );
+    }
+
+    function canUpdateComplaint(complaintId) {
+      let inc = request.resource.data;
+      let ex = resource.data;
+      let changed = inc.diff(ex).affectedKeys();
+      let rolePath = /databases/$(database)/documents/userRoles/$(request.auth.uid);
+      let userRole = exists(rolePath) ? get(rolePath).data : null;
+      return isVerified()
+        && isValidId(complaintId)
+        && userRole != null
+        && userRole.isActive == true
+        && inc.updatedAt == request.time
+        && !changed.hasAny([
           'complaintId', 'ticketNumber', 'studentUid', 'title', 'category',
           'location', 'description', 'evidenceNotes', 'createdAt'
         ])
-        && incoming().updatedAt == request.time;
+        && (
+          (userRole.role == 'admin1' && canAdmin1UpdateComplaint(inc, ex, changed)) ||
+          (userRole.role == 'admin2' && canAdmin2UpdateComplaint(inc, ex, changed)) ||
+          (userRole.role == 'management' && canManagementUpdateComplaint(inc, ex, changed))
+        );
     }
 
     match /complaints/{complaintId} {
@@ -880,132 +1032,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && existsAfter(/databases/$(database)/documents/complaintPrivateLinks/$(complaintId));
 
-      allow update: if isVerified()
-        && isValidId(complaintId)
-        && isValidComplaintUpdate(incoming())
-        && complaintCoreImmutable()
-        && (
-          // Action 1: Admin 1 records view or explicit acknowledgement (does not resolve; blocked once escalated)
-          (isAdmin1()
-            && isNotTerminalComplaint(existing())
-            && existing().currentHandlerRole == 'admin1'
-            && (!('escalationStatus' in existing()) || existing().escalationStatus != 'Escalated')
-            && incoming().status == existing().status
-            && incoming().currentHandlerRole == 'admin1'
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'admin1Viewed', 'admin1ViewedAt', 'admin1ViewedByUid', 'admin1ViewedByEmail',
-              'adminAcknowledged', 'adminAcknowledgedAt', 'adminAcknowledgedByUid', 'adminAcknowledgedByEmail',
-              'admin1Remarks', 'latestRemarks', 'updatedAt'
-            ])) ||
-
-          // Action 2: Admin 1 updates status (Pending / In Process) or resolves directly
-          (isAdmin1()
-            && isNotTerminalComplaint(existing())
-            && existing().currentHandlerRole == 'admin1'
-            && (!('escalationStatus' in existing()) || existing().escalationStatus != 'Escalated')
-            && incoming().status in ['Pending', 'In Process', 'Resolved', 'Solved']
-            && incoming().currentHandlerRole in ['admin1', 'resolved']
-            && (!('resolvedByRole' in incoming()) || incoming().resolvedByRole in ['', 'admin1'])
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'currentHandlerRole', 'assignedAdmin',
-              'admin1Viewed', 'admin1ViewedAt', 'admin1ViewedByUid', 'admin1ViewedByEmail',
-              'admin1Remarks', 'latestRemarks',
-              'resolutionDetails', 'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',
-              'updatedAt'
-            ])) ||
-
-          // Action 3: Admin 1 manually forwards complaint to Admin 2
-          (isAdmin1()
-            && isNotTerminalComplaint(existing())
-            && existing().currentHandlerRole == 'admin1'
-            && (!('escalationStatus' in existing()) || existing().escalationStatus != 'Escalated')
-            && incoming().status in ['Pending', 'In Process', 'Forwarded to Admin 2']
-            && incoming().currentHandlerRole == 'admin2'
-            && incoming().forwardedToAdmin2 == true
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'currentHandlerRole', 'assignedAdmin',
-              'forwardedToAdmin2', 'forwardingReason', 'forwardingNote', 'forwardedAt',
-              'admin1Viewed', 'admin1ViewedAt', 'admin1ViewedByUid', 'admin1ViewedByEmail',
-              'admin1Remarks', 'latestRemarks', 'updatedAt'
-            ])) ||
-
-          // Action 4: Admin 2 acknowledges, updates status (Pending / In Process), or resolves
-          (isAdmin2()
-            && isNotTerminalComplaint(existing())
-            && isAccessibleToAdmin2(existing())
-            && incoming().status in ['Pending', 'In Process', 'Resolved', 'Solved', 'Forwarded to Admin 2', 'Approved', 'Rejected']
-            && incoming().currentHandlerRole in ['admin2', 'resolved']
-            && (!('resolvedByRole' in incoming()) || incoming().resolvedByRole in ['', 'admin2'])
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'currentHandlerRole', 'assignedAdmin',
-              'admin2Acknowledged', 'admin2AcknowledgedAt', 'admin2AcknowledgedByUid', 'admin2Remarks',
-              'latestRemarks',
-              'resolutionDetails', 'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',
-              'updatedAt'
-            ])) ||
-
-          // Action 5: Admin 2 forwards complaint to Management (with approval request)
-          (isAdmin2()
-            && isNotTerminalComplaint(existing())
-            && isAccessibleToAdmin2(existing())
-            && incoming().status in ['Pending', 'In Process', 'Pending Management Approval']
-            && incoming().currentHandlerRole == 'management'
-            && incoming().approvalStatus == 'Pending'
-            && incoming().approvalRequestId.size() >= 1
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'currentHandlerRole', 'assignedAdmin',
-              'forwardedToManagement', 'managementForwardReason', 'managementForwardRemarks', 'managementForwardedAt',
-              'admin2Remarks', 'latestRemarks',
-              'approvalRequestId', 'approvalStatus', 'updatedAt'
-            ])) ||
-
-          // Action 6: Admin 2 forwards Management decision back to Admin 1
-          (isAdmin2()
-            && existing().status in ['Approved', 'Rejected']
-            && existing().isRemoved == false
-            && incoming().approvalForwardedToAdmin1 == true
-            && incoming().currentHandlerRole == 'admin1'
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'approvalForwardedToAdmin1', 'currentHandlerRole', 'assignedAdmin', 'latestRemarks', 'updatedAt'
-            ])) ||
-
-          // Action 7: Management approves or rejects escalated complaint
-          (isManagement()
-            && isNotTerminalComplaint(existing())
-            && (existing().status == 'Pending Management Approval' || existing().approvalStatus == 'Pending')
-            && incoming().status in ['Approved', 'Rejected']
-            && incoming().approvalStatus in ['Approved', 'Rejected']
-            && incoming().currentHandlerRole == 'admin2'
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'currentHandlerRole', 'assignedAdmin',
-              'approvalStatus', 'managementDecisionNotes', 'latestRemarks', 'updatedAt'
-            ])) ||
-
-          // Action 8: Management soft-removes complaint with mandatory reason
-          (isManagement()
-            && existing().isRemoved == false
-            && incoming().status == 'Removed'
-            && incoming().currentHandlerRole == 'removed'
-            && incoming().isRemoved == true
-            && incoming().removalReason.size() >= 5
-            && incoming().removedByUid == request.auth.uid
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'currentHandlerRole', 'assignedAdmin',
-              'isRemoved', 'removalReason', 'removedByUid', 'latestRemarks', 'updatedAt'
-            ])) ||
-
-          // Action 9: Management status update or direct executive resolution (blocked on terminal states)
-          (isManagement()
-            && isNotTerminalComplaint(existing())
-            && incoming().status in ['Pending', 'In Process', 'Resolved', 'Solved', 'Approved', 'Rejected']
-            && incoming().currentHandlerRole in ['management', 'admin2', 'admin1', 'resolved']
-            && (!('resolvedByRole' in incoming()) || incoming().resolvedByRole in ['', 'management'])
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'status', 'currentHandlerRole', 'assignedAdmin',
-              'resolutionDetails', 'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',
-              'managementDecisionNotes', 'latestRemarks', 'updatedAt'
-            ]))
-        );
+      allow update: if canUpdateComplaint(complaintId);
 
       allow delete: if false;
     }

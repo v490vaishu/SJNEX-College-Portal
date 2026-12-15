@@ -782,7 +782,7 @@ export async function resolveComplaintDirectly(
     newValue: 'Resolved',
     actorRole,
     actorUid: uid,
-    note: `Resolved by ${resolverRoleLabel}. Resolution Remarks: ${cleanResolution}`,
+    note: clampText(`Resolved by ${resolverRoleLabel}. Resolution Remarks: ${cleanResolution}`, 1500),
     remarks: cleanResolution,
     createdAt: serverTimestamp(),
   });
@@ -795,8 +795,11 @@ export async function resolveComplaintDirectly(
     complaintId: complaint.complaintId,
     ticketNumber: complaint.ticketNumber,
     eventType: 'COMPLAINT_RESOLVED',
-    title: `Complaint Resolved: ${complaint.ticketNumber}`,
-    message: `Your complaint "${complaint.title}" has been marked Resolved by ${resolverRoleLabel}.`,
+    title: clampText(`Complaint Resolved: ${complaint.ticketNumber}`, 160),
+    message: clampText(
+      `Your complaint "${complaint.title}" has been marked Resolved by ${resolverRoleLabel}.`,
+      1000
+    ),
     isRead: false,
     createdByUid: uid,
     createdAt: serverTimestamp(),
@@ -810,8 +813,8 @@ export async function resolveComplaintDirectly(
     complaintId: complaint.complaintId,
     ticketNumber: complaint.ticketNumber,
     eventType: 'COMPLAINT_RESOLVED',
-    title: `Ticket Resolved (${resolverRoleLabel}): ${complaint.ticketNumber}`,
-    message: `"${complaint.title}" has been resolved by ${resolverRoleLabel}.`,
+    title: clampText(`Ticket Resolved (${resolverRoleLabel}): ${complaint.ticketNumber}`, 160),
+    message: clampText(`"${complaint.title}" has been resolved by ${resolverRoleLabel}.`, 1000),
     isRead: false,
     createdByUid: uid,
     createdAt: serverTimestamp(),
@@ -825,8 +828,8 @@ export async function resolveComplaintDirectly(
     complaintId: complaint.complaintId,
     ticketNumber: complaint.ticketNumber,
     eventType: 'COMPLAINT_RESOLVED',
-    title: `Ticket Resolved (${resolverRoleLabel}): ${complaint.ticketNumber}`,
-    message: `"${complaint.title}" has been resolved by ${resolverRoleLabel}.`,
+    title: clampText(`Ticket Resolved (${resolverRoleLabel}): ${complaint.ticketNumber}`, 160),
+    message: clampText(`"${complaint.title}" has been resolved by ${resolverRoleLabel}.`, 1000),
     isRead: false,
     createdByUid: uid,
     createdAt: serverTimestamp(),
@@ -841,8 +844,11 @@ export async function resolveComplaintDirectly(
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       eventType: 'COMPLAINT_RESOLVED',
-      title: `Resolved by ${resolverRoleLabel}: ${complaint.ticketNumber}`,
-      message: `"${complaint.title}" (${complaint.category}) was marked Resolved by ${resolverRoleLabel}.`,
+      title: clampText(`Resolved by ${resolverRoleLabel}: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `"${complaint.title}" (${complaint.category}) was marked Resolved by ${resolverRoleLabel}.`,
+        1000
+      ),
       isRead: false,
       createdByUid: uid,
       createdAt: serverTimestamp(),
@@ -858,7 +864,10 @@ export async function resolveComplaintDirectly(
     targetType: 'complaint',
     targetId: complaint.complaintId,
     ticketNumber: complaint.ticketNumber,
-    details: `${resolverRoleLabel} (${email || uid}) marked ${complaint.ticketNumber} as Resolved (previous: ${complaint.status}). Resolution: ${cleanResolution}`,
+    details: clampText(
+      `${resolverRoleLabel} (${email || uid}) marked ${complaint.ticketNumber} as Resolved (previous: ${complaint.status}). Resolution: ${cleanResolution}`,
+      1500
+    ),
     createdAt: serverTimestamp(),
   });
 
@@ -948,7 +957,7 @@ export async function forwardComplaintToAdmin2(
       newValue: 'Admin 2',
       actorRole: 'admin1',
       actorUid: uid,
-      note: `Manually forwarded by Admin 1 to Admin 2. Reason: ${cleanReason}`,
+      note: clampText(`Manually forwarded by Admin 1 to Admin 2. Reason: ${cleanReason}`, 1500),
       remarks: cleanRemarks,
       createdAt: serverTimestamp(),
     });
@@ -961,8 +970,11 @@ export async function forwardComplaintToAdmin2(
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       eventType: 'FORWARDED_TO_ADMIN2',
-      title: `Forwarded from Admin 1: ${complaint.ticketNumber}`,
-      message: `"${complaint.title}" forwarded for Admin 2 review. Reason: ${cleanReason}`,
+      title: clampText(`Forwarded from Admin 1: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `"${complaint.title}" forwarded for Admin 2 review. Reason: ${cleanReason}`,
+        1000
+      ),
       isRead: false,
       createdByUid: uid,
       createdAt: serverTimestamp(),
@@ -976,8 +988,11 @@ export async function forwardComplaintToAdmin2(
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       eventType: 'FORWARDED_TO_ADMIN2',
-      title: `Forwarded to Admin 2: ${complaint.ticketNumber}`,
-      message: `Your complaint "${complaint.title}" was forwarded to Admin 2. Reason: ${cleanReason}`,
+      title: clampText(`Forwarded to Admin 2: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `Your complaint "${complaint.title}" was forwarded to Admin 2. Reason: ${cleanReason}`,
+        1000
+      ),
       isRead: false,
       createdByUid: uid,
       createdAt: serverTimestamp(),
@@ -992,7 +1007,10 @@ export async function forwardComplaintToAdmin2(
       targetType: 'complaint',
       targetId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
-      details: `Admin 1 (${email || uid}) manually forwarded ${complaint.ticketNumber} to Admin 2. Reason: ${cleanReason}. Remarks: ${cleanRemarks}`,
+      details: clampText(
+        `Admin 1 (${email || uid}) manually forwarded ${complaint.ticketNumber} to Admin 2. Reason: ${cleanReason}. Remarks: ${cleanRemarks}`,
+        1500
+      ),
       createdAt: serverTimestamp(),
     });
 
