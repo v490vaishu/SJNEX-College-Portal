@@ -92,14 +92,14 @@ export const SECURITY_SCENARIOS: SecurityScenario[] = [
   },
   {
     id: 7,
-    name: 'Unverified email spoofing bootstrapped Management email',
+    name: 'Unverified email attempting privileged slot registration or audit log access',
     actor: 'unverified_management',
     operation: 'list',
     path: '/auditLogs',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'isBootstrappedManagement() mandates email_verified == true and !exists(roleSlots/management)',
+    ruleGuard: 'isVerified() mandates email_verified == true and zero hardcoded emails exist',
     requiredRuleSnippets: [
-      'function isBootstrappedManagement()',
+      'function isVerified()',
       'request.auth.token.email_verified == true',
       '!exists(/databases/$(database)/documents/roleSlots/management)',
     ],
@@ -215,8 +215,8 @@ export const SECURITY_SCENARIOS: SecurityScenario[] = [
     operation: 'get',
     path: '/roleSlots/admin1',
     expected: 'PERMISSION_DENIED',
-    ruleGuard: 'roleSlots get restricted to activeUid or Management',
-    requiredRuleSnippets: ['(resource != null && existing().activeUid == request.auth.uid)'],
+    ruleGuard: 'roleSlots get restricted to activeUid, Management, or vacant resource == null (zero PII leak)',
+    requiredRuleSnippets: ['resource == null ||', 'existing().activeUid == request.auth.uid'],
   },
   {
     id: 18,

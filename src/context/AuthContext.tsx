@@ -15,12 +15,11 @@ import {
   linkWithCredential,
   updatePassword,
 } from 'firebase/auth';
-import { doc, getDoc, updateDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, updateDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import {
   auth,
   db,
   googleProvider,
-  BOOTSTRAPPED_MANAGEMENT_EMAIL,
   handleFirestoreError,
   OperationType,
 } from '../firebase/config';
@@ -28,6 +27,8 @@ import {
   BLUEPRINT_LIMITS,
   LEGAL_POLICY_VERSION,
   LoginPortalType,
+  PrivilegedRoleType,
+  RoleSlotRecord,
   UserProfile,
   UserRoleRecord,
   UserRoleType,
@@ -35,6 +36,12 @@ import {
   normalizeCollegeEmail,
   roleLabel,
 } from '../types/sjnex';
+import {
+  checkRoleSlotForUser,
+  claimInitialRoleSlotAtomically,
+  getDeniedRoleMessage,
+} from '../services/roleRegistrationService';
+import { AppRoute, getRoleDashboardRoute, getRoleLoginRoute, navigateToRoute } from '../utils/router';
 
 export interface PendingStudentDetails {
   fullName: string;
@@ -47,24 +54,45 @@ export interface PendingStudentDetails {
   termsAccepted: boolean;
 }
 
+interface PendingPrivilegedRegistration {
+  role: PrivilegedRoleType;
+  fullName: string;
+}
+
 interface AuthContextValue {
   user: User | null;
   authReady: boolean;
   loadingProfile: boolean;
   profile: UserProfile | null;
   roleRecord: UserRoleRecord | null;
+  roleSlot: RoleSlotRecord | null;
   role: UserRoleType | null;
   needsEmailVerification: boolean;
   needsProfileCompletion: boolean;
+  pendingPrivilegedRole: PrivilegedRoleType | null;
   authError: string | null;
   clearAuthError: () => void;
-  loginWithEmail: (email: string, password: string, expectedPortal?: LoginPortalType) => Promise<void>;
+  loginWithEmail: (
+    email: string,
+    password: string,
+    expectedPortal: LoginPortalType,
+    options?: { allowInitialSetup?: boolean; fullName?: string }
+  ) => Promise<void>;
   registerStudent: (
     email: string,
     password: string,
     details: PendingStudentDetails
   ) => Promise<{ verificationSent: boolean }>;
-  loginWithGoogle: (expectedPortal?: LoginPortalType) => Promise<void>;
+  registerPrivilegedInitialAccount: (
+    role: PrivilegedRoleType,
+    email: string,
+    password: string,
+    fullName: string
+  ) => Promise<{ verificationSent: boolean }>;
+  loginWithGoogle: (
+    expectedPortal: LoginPortalType,
+    options?: { allowInitialSetup?: boolean }
+  ) => Promise<void>;
   sendResetEmail: (email: string) => Promise<void>;
   resendVerificationEmail: () => Promise<void>;
   refreshVerificationStatus: () => Promise<boolean>;
@@ -73,7 +101,7 @@ interface AuthContextValue {
   hasPasswordProvider: boolean;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   setPasswordForGoogleAccount: (newPassword: string) => Promise<void>;
-  logout: () => Promise<void>;
+  logout: (redirectTo?: AppRoute) => Promise<void>;
 }
 
 const PENDING_STUDENT_KEY = 'sjnex_pending_student_profile';
@@ -88,56 +116,32 @@ export function useAuth(): AuthContextValue {
   return ctx;
 }
 
+function isPrivilegedRole(role: UserRoleType): role is PrivilegedRoleType {
+  return role === 'admin1' || role === 'admin2' || role === 'management';
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [roleRecord, setRoleRecord] = useState<UserRoleRecord | null>(null);
+  const [roleSlot, setRoleSlot] = useState<RoleSlotRecord | null>(null);
   const [needsProfileCompletion, setNeedsProfileCompletion] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [providerVersion, setProviderVersion] = useState(0);
+  const [pendingPrivilegedReg, setPendingPrivilegedReg] =
+    useState<PendingPrivilegedRegistration | null>(null);
+
   const portalCheckInFlightRef = useRef(false);
+  const pendingPrivilegedRegRef = useRef<PendingPrivilegedRegistration | null>(null);
+
+  const setPendingReg = useCallback((next: PendingPrivilegedRegistration | null) => {
+    pendingPrivilegedRegRef.current = next;
+    setPendingPrivilegedReg(next);
+  }, []);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
-
-  const bootstrapManagementProfile = useCallback(async (firebaseUser: User) => {
-    const uid = firebaseUser.uid;
-    const email = (firebaseUser.email || BOOTSTRAPPED_MANAGEMENT_EMAIL).toLowerCase();
-    const displayName = (firebaseUser.displayName || 'SJCET Management').slice(0, BLUEPRINT_LIMITS.fullName.max);
-
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'userRoles', uid), {
-      uid,
-      role: 'management',
-      email,
-      displayName,
-      isActive: true,
-      assignedBy: uid,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    batch.set(doc(db, 'users', uid), {
-      uid,
-      fullName: displayName,
-      email,
-      collegeEmail: '',
-      rollNumber: '',
-      department: 'Executive Management',
-      academicYear: '',
-      section: '',
-      designation: 'Institutional Management Administrator',
-      role: 'management',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    try {
-      await batch.commit();
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `userRoles/${uid}`);
-    }
-  }, []);
 
   const createStudentDocs = useCallback(async (firebaseUser: User, details: PendingStudentDetails) => {
     const uid = firebaseUser.uid;
@@ -145,13 +149,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!email) throw new Error('Verified email address is required.');
 
     if (!details.privacyPolicyAccepted || !details.termsAccepted) {
-      throw new Error('You must read and accept both the Privacy Policy and Terms & Conditions to register.');
+      throw new Error(
+        'You must read and accept both the Privacy Policy and Terms & Conditions to register.'
+      );
     }
 
     const fullName = details.fullName.trim().slice(0, BLUEPRINT_LIMITS.fullName.max);
     const collegeEmail = normalizeCollegeEmail(details.collegeEmail);
     if (!isValidCollegeEmail(collegeEmail)) {
-      throw new Error('Please enter a valid College Email ending in @sjcet.ac.in (e.g., 25g31a3105@sjcet.ac.in).');
+      throw new Error(
+        'Please enter a valid College Email ending in @sjcet.ac.in (e.g., 25g31a3105@sjcet.ac.in).'
+      );
     }
     const rollNumber = details.rollNumber.trim().toUpperCase().slice(0, BLUEPRINT_LIMITS.rollNumber.max);
     const department = details.department.trim().slice(0, BLUEPRINT_LIMITS.department.max);
@@ -160,6 +168,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const existingRole = await getDoc(doc(db, 'userRoles', uid));
     const existingProfile = await getDoc(doc(db, 'users', uid));
+
+    if (existingRole.exists() && existingRole.data().role !== 'student') {
+      throw new Error(
+        `This account is registered as ${roleLabel(existingRole.data().role as UserRoleType)} and cannot be registered as a student.`
+      );
+    }
 
     try {
       if (existingRole.exists() && existingProfile.exists()) {
@@ -220,39 +234,71 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  /**
+   * Loads authoritative role & profile exclusively from Firestore (never localStorage/frontend state).
+   * For privileged roles (admin1, admin2, management), verifies BOTH userRoles/{uid} AND /roleSlots/{role}.
+   */
   const loadUserIdentity = useCallback(
-    async (firebaseUser: User) => {
+    async (firebaseUser: User): Promise<UserRoleType | null> => {
       setLoadingProfile(true);
       setAuthError(null);
       try {
         if (!firebaseUser.emailVerified) {
           setProfile(null);
           setRoleRecord(null);
+          setRoleSlot(null);
           setNeedsProfileCompletion(false);
-          return;
+          return null;
         }
 
         const roleRef = doc(db, 'userRoles', firebaseUser.uid);
         const profileRef = doc(db, 'users', firebaseUser.uid);
 
         const [roleSnap, profileSnap] = await Promise.all([
-          getDoc(roleRef).catch((err) => handleFirestoreError(err, OperationType.GET, `userRoles/${firebaseUser.uid}`)),
-          getDoc(profileRef).catch((err) => handleFirestoreError(err, OperationType.GET, `users/${firebaseUser.uid}`)),
+          getDoc(roleRef).catch((err) =>
+            handleFirestoreError(err, OperationType.GET, `userRoles/${firebaseUser.uid}`)
+          ),
+          getDoc(profileRef).catch((err) =>
+            handleFirestoreError(err, OperationType.GET, `users/${firebaseUser.uid}`)
+          ),
         ]);
 
-        const isBootstrappedMgmt =
-          (firebaseUser.email || '').toLowerCase() === BOOTSTRAPPED_MANAGEMENT_EMAIL.toLowerCase();
-
-        if (!roleSnap.exists()) {
-          if (isBootstrappedMgmt) {
-            await bootstrapManagementProfile(firebaseUser);
-            const [freshRole, freshProfile] = await Promise.all([getDoc(roleRef), getDoc(profileRef)]);
+        // If a first-time Email/Password privileged registration just completed email verification
+        const pendingPriv = pendingPrivilegedRegRef.current;
+        if (!roleSnap.exists() && pendingPriv) {
+          try {
+            const claimedSlot = await claimInitialRoleSlotAtomically(
+              pendingPriv.role,
+              firebaseUser,
+              { fullName: pendingPriv.fullName }
+            );
+            setPendingReg(null);
+            const [freshRole, freshProfile] = await Promise.all([
+              getDoc(roleRef),
+              getDoc(profileRef),
+            ]);
             setRoleRecord(freshRole.exists() ? (freshRole.data() as UserRoleRecord) : null);
             setProfile(freshProfile.exists() ? (freshProfile.data() as UserProfile) : null);
+            setRoleSlot(claimedSlot);
             setNeedsProfileCompletion(false);
-            return;
+            return pendingPriv.role;
+          } catch (claimErr) {
+            setPendingReg(null);
+            await signOut(auth);
+            setRoleRecord(null);
+            setProfile(null);
+            setRoleSlot(null);
+            setNeedsProfileCompletion(false);
+            setAuthError(
+              claimErr instanceof Error
+                ? claimErr.message
+                : getDeniedRoleMessage(pendingPriv.role)
+            );
+            return null;
           }
+        }
 
+        if (!roleSnap.exists()) {
           // Check if student registration details were saved before email verification
           let savedPending: PendingStudentDetails | null = null;
           try {
@@ -271,27 +317,73 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             savedPending.termsAccepted === true
           ) {
             await createStudentDocs(firebaseUser, savedPending);
-            const [freshRole, freshProfile] = await Promise.all([getDoc(roleRef), getDoc(profileRef)]);
+            const [freshRole, freshProfile] = await Promise.all([
+              getDoc(roleRef),
+              getDoc(profileRef),
+            ]);
             setRoleRecord(freshRole.exists() ? (freshRole.data() as UserRoleRecord) : null);
             setProfile(freshProfile.exists() ? (freshProfile.data() as UserProfile) : null);
+            setRoleSlot(null);
             setNeedsProfileCompletion(false);
-            return;
+            return 'student';
           }
 
-          // Verified user without student profile yet (e.g., first-time Google Sign-In)
+          // Verified user without student profile yet (e.g., first-time Student Google Sign-In)
           setRoleRecord(null);
           setProfile(null);
+          setRoleSlot(null);
           setNeedsProfileCompletion(true);
-          return;
+          return null;
         }
 
         const loadedRole = roleSnap.data() as UserRoleRecord;
         if (!loadedRole.isActive) {
-          setAuthError('Your SJNEX account has been deactivated by Management. Please contact the college office.');
+          setAuthError(
+            'Your SJNEX account has been deactivated by Management. Please contact the college office.'
+          );
           setRoleRecord(null);
           setProfile(null);
+          setRoleSlot(null);
           setNeedsProfileCompletion(false);
-          return;
+          return null;
+        }
+
+        // Strict singleton /roleSlots/{role} check for all privileged roles
+        if (isPrivilegedRole(loadedRole.role)) {
+          const slotCheck = await checkRoleSlotForUser(loadedRole.role, firebaseUser.uid);
+          if (slotCheck.status === 'owned') {
+            setRoleSlot(slotCheck.slot);
+          } else if (slotCheck.status === 'vacant') {
+            // Seamless one-time atomic migration for an existing verified legacy role holder
+            try {
+              const boundSlot = await claimInitialRoleSlotAtomically(
+                loadedRole.role,
+                firebaseUser,
+                { fullName: loadedRole.displayName }
+              );
+              setRoleSlot(boundSlot);
+            } catch (bindErr) {
+              await signOut(auth);
+              setRoleRecord(null);
+              setProfile(null);
+              setRoleSlot(null);
+              setAuthError(
+                bindErr instanceof Error ? bindErr.message : getDeniedRoleMessage(loadedRole.role)
+              );
+              return null;
+            }
+          } else {
+            // Another UID owns the authoritative singleton slot — reject immediately!
+            await signOut(auth);
+            setRoleRecord(null);
+            setProfile(null);
+            setRoleSlot(null);
+            setNeedsProfileCompletion(false);
+            setAuthError(getDeniedRoleMessage(loadedRole.role));
+            return null;
+          }
+        } else {
+          setRoleSlot(null);
         }
 
         setRoleRecord(loadedRole);
@@ -302,7 +394,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             collegeEmail: loadedProfile.collegeEmail || '',
           };
           setProfile(normalizedProfile);
-          // Prompt existing student accounts once if missing College Email or Privacy/Terms acceptance
           setNeedsProfileCompletion(
             loadedRole.role === 'student' &&
               (!isValidCollegeEmail(normalizedProfile.collegeEmail) ||
@@ -310,7 +401,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 normalizedProfile.termsAccepted !== true)
           );
         } else {
-          // Fallback profile representation if role exists before profile write
           setProfile({
             uid: firebaseUser.uid,
             fullName: loadedRole.displayName || firebaseUser.displayName || 'SJNEX User',
@@ -327,16 +417,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           });
           setNeedsProfileCompletion(loadedRole.role === 'student');
         }
+        return loadedRole.role;
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Unable to load account profile.';
         setAuthError(msg);
+        return null;
       } finally {
         setLoadingProfile(false);
       }
     },
-    [bootstrapManagementProfile, createStudentDocs]
+    [createStudentDocs, setPendingReg]
   );
 
+  // Firebase Auth state listener
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (portalCheckInFlightRef.current) {
@@ -349,6 +442,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         setProfile(null);
         setRoleRecord(null);
+        setRoleSlot(null);
         setNeedsProfileCompletion(false);
         setLoadingProfile(false);
       }
@@ -356,11 +450,68 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return unsubscribe;
   }, [loadUserIdentity]);
 
+  // Real-time session revocation watcher:
+  // If userRoles/{uid} is deactivated OR /roleSlots/{role} is transferred away, revoke immediately.
+  useEffect(() => {
+    const uid = user?.uid;
+    const currentRole = roleRecord?.role;
+    if (!uid || !currentRole || !user?.emailVerified) return;
+
+    const unsubRole = onSnapshot(
+      doc(db, 'userRoles', uid),
+      (snap) => {
+        if (!snap.exists()) return;
+        const fresh = snap.data() as UserRoleRecord;
+        if (!fresh.isActive || fresh.role !== currentRole) {
+          void signOut(auth).then(() => {
+            setAuthError('Your role access was revoked or updated. Please sign in again.');
+            navigateToRoute(getRoleLoginRoute(currentRole), { replace: true });
+          });
+        }
+      },
+      () => {
+        // Permission denied means access revoked
+      }
+    );
+
+    let unsubSlot: (() => void) | null = null;
+    if (isPrivilegedRole(currentRole)) {
+      unsubSlot = onSnapshot(
+        doc(db, 'roleSlots', currentRole),
+        (snap) => {
+          if (snap.exists()) {
+            const slot = snap.data() as RoleSlotRecord;
+            if (slot.activeUid !== uid) {
+              void signOut(auth).then(() => {
+                setAuthError(getDeniedRoleMessage(currentRole));
+                navigateToRoute(getRoleLoginRoute(currentRole), { replace: true });
+              });
+            } else {
+              setRoleSlot(slot);
+            }
+          }
+        },
+        () => {
+          // If Firestore denies reading our own slot, another UID took ownership -> sign out immediately
+          void signOut(auth).then(() => {
+            setAuthError(getDeniedRoleMessage(currentRole));
+            navigateToRoute(getRoleLoginRoute(currentRole), { replace: true });
+          });
+        }
+      );
+    }
+
+    return () => {
+      unsubRole();
+      if (unsubSlot) unsubSlot();
+    };
+  }, [user?.uid, user?.emailVerified, roleRecord?.role]);
+
   const formatAuthError = useCallback((err: unknown, fallback: string): string => {
     const code = (err as { code?: string })?.code || '';
     const msg = err instanceof Error ? err.message : '';
     if (code === 'auth/network-request-failed' || msg.includes('auth/network-request-failed')) {
-      return 'Network connection to Firebase failed. Please check your internet (or turn off VPN / Private DNS / Ad-blocker), refresh the page, or open the direct app URL in Chrome and try again.';
+      return 'Network connection to Firebase failed. Please check your internet (or disable VPN/Ad-blocker) and try again.';
     }
     if (
       code === 'auth/invalid-credential' ||
@@ -368,25 +519,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       code === 'auth/user-not-found' ||
       code === 'auth/invalid-login-credentials'
     ) {
-      return 'Invalid email or password. If you previously signed in with Google, your account does not have a portal password yet — click "Sign In with Google" below, then tap the Key (Set Password) button in the top bar to enable Email & Password login.';
+      return 'Invalid email or password. If you have not created an account for this email yet, use First-Time Registration below (or click "Sign In with Google" if you previously signed in with Google).';
     }
     if (code === 'auth/email-already-in-use') {
-      return 'An account with this email already exists. Please switch to Sign In or use Forgot Password.';
+      return 'An account with this email already exists in Firebase. Please switch to Sign In (or click "Sign In with Google" / "Forgot Password").';
     }
     if (code === 'auth/operation-not-allowed') {
-      return 'Email/Password sign-in is currently disabled in Firebase Console. Please enable it in Firebase Authentication or use "Sign In with Google".';
+      return 'Email/Password sign-in is currently disabled in Firebase Console. Enable Authentication → Sign-in method → Email/Password in project sjnex-1a8b9, or use "Sign In with Google".';
     }
     if (code === 'auth/popup-blocked') {
-      return 'Google Sign-In popup was blocked by your browser. Please allow popups or open the app directly in Chrome.';
+      return 'Google Sign-In popup was blocked by your browser. Please allow popups and try again.';
     }
     if (code === 'auth/popup-closed-by-user') {
       return 'Google Sign-In window was closed before completing login. Please try again.';
     }
     if (code === 'auth/too-many-requests') {
-      return 'Too many failed attempts. Please wait a few minutes before trying again or reset your password.';
+      return 'Too many failed attempts. Please wait a few minutes or reset your password.';
     }
     if (code === 'auth/unauthorized-domain') {
-      return 'This preview domain is not yet authorized in Firebase Authentication. Please open the app via the official app URL or add this domain in Firebase Console.';
+      return 'This domain is not yet authorized in Firebase Console → Authentication → Settings → Authorized domains.';
     }
     return msg || fallback;
   }, []);
@@ -405,81 +556,144 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const verifyPortalAuthorization = useCallback(
-    async (firebaseUser: User, expectedPortal?: LoginPortalType) => {
-      if (!expectedPortal || !firebaseUser.emailVerified) {
+  /**
+   * Authoritative per-portal verification and atomic first-time registration.
+   * Guarantees:
+   * - Admin 1, Admin 2, and Management are 100% independent singleton slots.
+   * - First verified email to register for Admin 1 becomes the permanent Admin 1.
+   * - First verified email to register for Admin 2 becomes the permanent Admin 2.
+   * - Registering Admin 1 NEVER grants Admin 2 or Management.
+   * - Any different email attempting to log in after registration is denied with the exact message.
+   * - Students can NEVER access or claim privileged roles.
+   */
+  const verifyAndAuthorizePortal = useCallback(
+    async (
+      firebaseUser: User,
+      expectedPortal: LoginPortalType,
+      options?: { allowInitialSetup?: boolean; fullName?: string }
+    ): Promise<void> => {
+      if (!firebaseUser.emailVerified) {
+        if (isPrivilegedRole(expectedPortal) && options?.allowInitialSetup) {
+          setPendingReg({
+            role: expectedPortal,
+            fullName: options.fullName || firebaseUser.displayName || roleLabel(expectedPortal),
+          });
+        }
         return;
       }
 
-      const isBootstrapped =
-        (firebaseUser.email || '').toLowerCase() === BOOTSTRAPPED_MANAGEMENT_EMAIL.toLowerCase();
       const roleSnap = await getDoc(doc(db, 'userRoles', firebaseUser.uid));
+      const existingRoleDoc = roleSnap.exists() ? (roleSnap.data() as UserRoleRecord) : null;
 
-      if (roleSnap.exists() && roleSnap.data().isActive === false) {
+      if (existingRoleDoc && !existingRoleDoc.isActive) {
         await signOut(auth);
         throw new Error(
           'Your SJNEX account has been deactivated by Management. Please contact the college office.'
         );
       }
 
-      const actualRole: UserRoleType | null = roleSnap.exists()
-        ? (roleSnap.data().role as UserRoleType)
-        : isBootstrapped
-          ? 'management'
-          : null;
-
+      // 1. STUDENT LOGIN PORTAL
       if (expectedPortal === 'student') {
-        if (actualRole && actualRole !== 'student') {
+        if (existingRoleDoc && existingRoleDoc.role !== 'student') {
           await signOut(auth);
           throw new Error(
-            `This account belongs to ${roleLabel(actualRole)}. Please switch to the "${roleLabel(actualRole)}" login tab above.`
+            `This account is registered as ${roleLabel(existingRoleDoc.role)}. Please use the separate ${roleLabel(existingRoleDoc.role)} Login page (${getRoleLoginRoute(existingRoleDoc.role)}).`
           );
         }
         return;
       }
 
-      // Privileged portals: strictly match admin1, admin2, or management
-      if (actualRole !== expectedPortal) {
+      // 2. PRIVILEGED PORTALS: Admin 1, Admin 2, or Management (STRICT SINGLETON)
+      // Block any user who already holds a DIFFERENT role (e.g., student, or Admin 1 trying Admin 2)
+      if (existingRoleDoc && existingRoleDoc.role !== expectedPortal) {
         await signOut(auth);
-        if (actualRole) {
-          throw new Error(
-            `This account is authorized for ${roleLabel(actualRole)}, not ${roleLabel(expectedPortal)}. Please switch to the "${roleLabel(actualRole)}" login tab above.`
-          );
+        throw new Error(getDeniedRoleMessage(expectedPortal));
+      }
+
+      const slotCheck = await checkRoleSlotForUser(expectedPortal, firebaseUser.uid);
+
+      // Already registered as THIS exact privileged role -> Authorized!
+      if (slotCheck.status === 'owned') {
+        if (!existingRoleDoc || existingRoleDoc.role !== expectedPortal || !existingRoleDoc.isActive) {
+          await signOut(auth);
+          throw new Error(getDeniedRoleMessage(expectedPortal));
         }
+        return;
+      }
+
+      // Slot already registered to a DIFFERENT Firebase UID -> Strictly Denied!
+      if (slotCheck.status === 'occupied_by_other') {
+        await signOut(auth);
+        throw new Error(getDeniedRoleMessage(expectedPortal));
+      }
+
+      // Slot is VACANT (no account registered for this role yet):
+      // - For Admin 1 & Admin 2: First verified email that logs in / registers atomically becomes the permanent Admin 1 / Admin 2.
+      // - For Management: Existing legacy Management account binds automatically; brand-new Management account requires explicit secure initial setup confirmation (`allowInitialSetup`).
+      if (
+        expectedPortal === 'management' &&
+        !existingRoleDoc &&
+        !options?.allowInitialSetup
+      ) {
+        await signOut(auth);
         throw new Error(
-          `This email (${firebaseUser.email || 'account'}) does not have ${roleLabel(expectedPortal)} access yet. Ask SJCET Management to create or assign this account as ${roleLabel(expectedPortal)} inside Management Dashboard → Staff & Roles.`
+          'Management is not initialized yet. Use "Secure Initial Management Setup" below to register the first authorized Management account.'
+        );
+      }
+
+      try {
+        await claimInitialRoleSlotAtomically(expectedPortal, firebaseUser, {
+          fullName: options?.fullName || existingRoleDoc?.displayName || firebaseUser.displayName || undefined,
+        });
+      } catch (err) {
+        await signOut(auth);
+        throw new Error(
+          err instanceof Error ? err.message : getDeniedRoleMessage(expectedPortal)
         );
       }
     },
-    []
+    [setPendingReg]
   );
 
   const loginWithEmail = useCallback(
-    async (email: string, password: string, expectedPortal?: LoginPortalType) => {
+    async (
+      email: string,
+      password: string,
+      expectedPortal: LoginPortalType,
+      options?: { allowInitialSetup?: boolean; fullName?: string }
+    ) => {
       setAuthError(null);
       portalCheckInFlightRef.current = true;
       try {
         let cred;
         try {
-          cred = await withNetworkRetry(() => signInWithEmailAndPassword(auth, email.trim(), password));
+          cred = await withNetworkRetry(() =>
+            signInWithEmailAndPassword(auth, email.trim(), password)
+          );
         } catch (err) {
-          throw new Error(formatAuthError(err, 'Unable to sign in. Please check your credentials.'));
+          throw new Error(
+            formatAuthError(err, 'Unable to sign in. Please check your credentials.')
+          );
         }
 
-        await verifyPortalAuthorization(cred.user, expectedPortal);
+        await verifyAndAuthorizePortal(cred.user, expectedPortal, options);
         setUser(cred.user);
         setAuthReady(true);
-        await loadUserIdentity(cred.user);
+        const resolvedRole = await loadUserIdentity(cred.user);
+        if (resolvedRole) {
+          navigateToRoute(getRoleDashboardRoute(resolvedRole), { replace: true });
+        }
       } finally {
         portalCheckInFlightRef.current = false;
       }
     },
-    [formatAuthError, loadUserIdentity, verifyPortalAuthorization, withNetworkRetry]
+    [formatAuthError, loadUserIdentity, verifyAndAuthorizePortal, withNetworkRetry]
   );
 
   const registerStudent = useCallback(
     async (email: string, password: string, details: PendingStudentDetails) => {
       setAuthError(null);
+      setPendingReg(null);
       try {
         sessionStorage.setItem(PENDING_STUDENT_KEY, JSON.stringify(details));
       } catch {
@@ -487,7 +701,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       let cred;
       try {
-        cred = await withNetworkRetry(() => createUserWithEmailAndPassword(auth, email.trim(), password));
+        cred = await withNetworkRetry(() =>
+          createUserWithEmailAndPassword(auth, email.trim(), password)
+        );
       } catch (err) {
         throw new Error(formatAuthError(err, 'Registration failed. Please try again.'));
       }
@@ -501,11 +717,58 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return { verificationSent };
     },
-    [formatAuthError, withNetworkRetry]
+    [formatAuthError, setPendingReg, withNetworkRetry]
+  );
+
+  const registerPrivilegedInitialAccount = useCallback(
+    async (role: PrivilegedRoleType, email: string, password: string, fullName: string) => {
+      setAuthError(null);
+      const cleanName = fullName.trim().slice(0, BLUEPRINT_LIMITS.fullName.max);
+      if (cleanName.length < 2) {
+        throw new Error('Please enter your full name (at least 2 characters).');
+      }
+      if (password.length < 6) {
+        throw new Error('Password must be at least 6 characters.');
+      }
+
+      portalCheckInFlightRef.current = true;
+      try {
+        let cred;
+        try {
+          cred = await withNetworkRetry(() =>
+            createUserWithEmailAndPassword(auth, email.trim(), password)
+          );
+        } catch (err) {
+          throw new Error(formatAuthError(err, 'Unable to register account.'));
+        }
+
+        await updateProfile(cred.user, { displayName: cleanName }).catch(() => {});
+        setPendingReg({ role, fullName: cleanName });
+
+        let verificationSent = false;
+        try {
+          await sendEmailVerification(cred.user);
+          verificationSent = true;
+        } catch {
+          verificationSent = false;
+        }
+
+        setUser(cred.user);
+        setAuthReady(true);
+        setProfile(null);
+        setRoleRecord(null);
+        setRoleSlot(null);
+        setNeedsProfileCompletion(false);
+        return { verificationSent };
+      } finally {
+        portalCheckInFlightRef.current = false;
+      }
+    },
+    [formatAuthError, setPendingReg, withNetworkRetry]
   );
 
   const loginWithGoogle = useCallback(
-    async (expectedPortal?: LoginPortalType) => {
+    async (expectedPortal: LoginPortalType, options?: { allowInitialSetup?: boolean }) => {
       setAuthError(null);
       portalCheckInFlightRef.current = true;
       try {
@@ -516,15 +779,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           throw new Error(formatAuthError(err, 'Google sign-in was cancelled or failed.'));
         }
 
-        await verifyPortalAuthorization(cred.user, expectedPortal);
+        await verifyAndAuthorizePortal(cred.user, expectedPortal, options);
         setUser(cred.user);
         setAuthReady(true);
-        await loadUserIdentity(cred.user);
+        const resolvedRole = await loadUserIdentity(cred.user);
+        if (resolvedRole) {
+          navigateToRoute(getRoleDashboardRoute(resolvedRole), { replace: true });
+        }
       } finally {
         portalCheckInFlightRef.current = false;
       }
     },
-    [formatAuthError, loadUserIdentity, verifyPortalAuthorization]
+    [formatAuthError, loadUserIdentity, verifyAndAuthorizePortal]
   );
 
   const sendResetEmail = useCallback(
@@ -553,8 +819,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await auth.currentUser.getIdToken(true);
     const verified = auth.currentUser.emailVerified;
     setUser(auth.currentUser);
+    setProviderVersion((v) => v + 1);
     if (verified) {
-      await loadUserIdentity(auth.currentUser);
+      const resolvedRole = await loadUserIdentity(auth.currentUser);
+      if (resolvedRole) {
+        navigateToRoute(getRoleDashboardRoute(resolvedRole), { replace: true });
+      }
     }
     return verified;
   }, [loadUserIdentity]);
@@ -563,7 +833,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     async (details: PendingStudentDetails) => {
       if (!auth.currentUser) throw new Error('Authentication required.');
       await createStudentDocs(auth.currentUser, details);
-      await loadUserIdentity(auth.currentUser);
+      const resolvedRole = await loadUserIdentity(auth.currentUser);
+      if (resolvedRole) {
+        navigateToRoute(getRoleDashboardRoute(resolvedRole), { replace: true });
+      }
     },
     [createStudentDocs, loadUserIdentity]
   );
@@ -606,12 +879,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error('New password is too weak. Please use at least 6 characters.');
       }
       if (code === 'auth/too-many-requests') {
-        throw new Error('Too many failed attempts. Please wait a few minutes or use the reset email option.');
+        throw new Error('Too many failed attempts. Please wait a few minutes or reset your password.');
       }
       if (code === 'auth/requires-recent-login') {
         throw new Error('For security, please log out and sign in again before changing your password.');
       }
-      throw new Error(err instanceof Error ? err.message : 'Unable to update password. Please try again.');
+      throw new Error(
+        err instanceof Error ? err.message : 'Unable to update password. Please try again.'
+      );
     }
   }, []);
 
@@ -642,7 +917,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             throw new Error('Google verification window was closed before completing. Please try again.');
           }
           throw new Error(
-            reauthErr instanceof Error ? reauthErr.message : 'Could not verify your Google account to set password.'
+            reauthErr instanceof Error
+              ? reauthErr.message
+              : 'Could not verify your Google account to set password.'
           );
         }
       } else if (code === 'auth/provider-already-linked') {
@@ -653,7 +930,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error('Password is too weak. Please use at least 6 characters.');
       } else if (code === 'auth/operation-not-allowed') {
         throw new Error(
-          'Email/Password sign-in is disabled in Firebase Console. Please enable Authentication → Sign-in method → Email/Password in Firebase project sjnex-1a8b9.'
+          'Email/Password sign-in is disabled in Firebase Console. Please enable Authentication → Sign-in method → Email/Password in project sjnex-1a8b9.'
         );
       } else {
         throw new Error(err instanceof Error ? err.message : 'Unable to set portal password.');
@@ -666,14 +943,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProviderVersion((v) => v + 1);
   }, []);
 
-  const logout = useCallback(async () => {
-    setAuthError(null);
-    await signOut(auth);
-  }, []);
+  const logout = useCallback(
+    async (redirectTo?: AppRoute) => {
+      const lastRole = roleRecord?.role ?? pendingPrivilegedRegRef.current?.role ?? null;
+      setAuthError(null);
+      setPendingReg(null);
+      setProfile(null);
+      setRoleRecord(null);
+      setRoleSlot(null);
+      setNeedsProfileCompletion(false);
+      await signOut(auth);
+      if (redirectTo) {
+        navigateToRoute(redirectTo, { replace: true });
+      } else if (lastRole) {
+        navigateToRoute(getRoleLoginRoute(lastRole), { replace: true });
+      } else {
+        navigateToRoute('/', { replace: true });
+      }
+    },
+    [roleRecord?.role, setPendingReg]
+  );
 
   const needsEmailVerification = Boolean(user && !user.emailVerified);
   const role: UserRoleType | null = roleRecord?.role ?? null;
-  // Depend on providerVersion so linking a password immediately updates UI without corrupting the Firebase User instance
   const hasPasswordProvider =
     providerVersion >= 0 &&
     Boolean(
@@ -689,13 +981,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loadingProfile,
         profile,
         roleRecord,
+        roleSlot,
         role,
         needsEmailVerification,
         needsProfileCompletion,
+        pendingPrivilegedRole: pendingPrivilegedReg?.role ?? null,
         authError,
         clearAuthError,
         loginWithEmail,
         registerStudent,
+        registerPrivilegedInitialAccount,
         loginWithGoogle,
         sendResetEmail,
         resendVerificationEmail,

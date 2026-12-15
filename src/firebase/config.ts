@@ -5,7 +5,6 @@ import firebaseConfig from '../../firebase-applet-config.json';
 
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 export const FIRESTORE_DATABASE_ID = firebaseConfig.firestoreDatabaseId;
-export const BOOTSTRAPPED_MANAGEMENT_EMAIL = 'v490vaishu@gmail.com';
 
 const app = getApps().find((a) => a.name === '[DEFAULT]') ?? initializeApp(firebaseConfig);
 

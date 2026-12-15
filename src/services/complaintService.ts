@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   runTransaction,
   serverTimestamp,
   writeBatch,
@@ -1035,12 +1036,24 @@ export async function provisionStaffMemberByManagement(input: {
   fullName: string;
   email: string;
   password: string;
-  role: 'admin1' | 'admin2' | 'management';
+  role: 'admin1' | 'admin2';
   department: string;
   designation: string;
 }): Promise<{ uid: string; verificationSent: boolean }> {
   const managerUid = auth.currentUser?.uid;
   if (!managerUid) throw new Error('Management authentication required.');
+
+  if (input.role !== 'admin1' && input.role !== 'admin2') {
+    throw new Error('Only unassigned Admin 1 or Admin 2 slots can be provisioned here.');
+  }
+
+  // Verify the target singleton slot is unassigned BEFORE creating a Firebase Auth user
+  const existingSlotSnap = await getDoc(doc(db, 'roleSlots', input.role));
+  if (existingSlotSnap.exists()) {
+    throw new Error(
+      `${input.role === 'admin1' ? 'Admin 1' : 'Admin 2'} already has a registered authorized account (${existingSlotSnap.data().activeEmail}). Only one account per role is permitted.`
+    );
+  }
 
   const cleanName = clampText(input.fullName, BLUEPRINT_LIMITS.fullName.max);
   const cleanEmail = clampText(input.email.toLowerCase(), BLUEPRINT_LIMITS.email.max);
@@ -1050,6 +1063,7 @@ export async function provisionStaffMemberByManagement(input: {
   const { uid, verificationSent } = await createStaffAuthAccountWithoutSignOut(cleanEmail, input.password);
 
   const batch = writeBatch(db);
+  const auditId = makeSafeId('aud');
 
   batch.set(doc(db, 'users', uid), {
     uid,
@@ -1077,16 +1091,29 @@ export async function provisionStaffMemberByManagement(input: {
     updatedAt: serverTimestamp(),
   });
 
-  const auditId = makeSafeId('aud');
+  batch.set(doc(db, 'roleSlots', input.role), {
+    role: input.role,
+    activeUid: uid,
+    activeEmail: cleanEmail,
+    activeDisplayName: cleanName,
+    transferVersion: 1,
+    previousUid: '',
+    previousEmail: '',
+    lastTransferAuditId: auditId,
+    assignedByUid: managerUid,
+    assignedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
   batch.set(doc(db, 'auditLogs', auditId), {
     logId: auditId,
     actorUid: managerUid,
     actorRole: 'management',
     action: 'STAFF_ACCOUNT_PROVISIONED',
     targetType: 'role',
-    targetId: uid,
+    targetId: input.role,
     ticketNumber: '',
-    details: `Provisioned ${input.role} account for ${cleanName} (${cleanEmail}).`,
+    details: `Provisioned initial singleton ${input.role} account for ${cleanName} (${cleanEmail}, UID: ${uid}).`,
     createdAt: serverTimestamp(),
   });
 
@@ -1094,7 +1121,7 @@ export async function provisionStaffMemberByManagement(input: {
     await batch.commit();
     return { uid, verificationSent };
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `userRoles/${uid}`);
+    handleFirestoreError(error, OperationType.WRITE, `roleSlots/${input.role}`);
   }
 }
 
@@ -1113,18 +1140,113 @@ export async function updateUserRoleByManagement(
   const auditId = makeSafeId('aud');
 
   try {
-    if (hasExistingRoleDoc) {
-      await updateDoc(doc(db, 'userRoles', targetUid), {
+    if (newRole === 'admin1' || newRole === 'admin2') {
+      if (!isActive) {
+        // Deactivating a non-slot legacy privileged record
+        const batch = writeBatch(db);
+        batch.update(doc(db, 'userRoles', targetUid), {
+          role: newRole,
+          displayName: cleanName,
+          isActive: false,
+          assignedBy: managerUid,
+          updatedAt: serverTimestamp(),
+        });
+        batch.set(doc(db, 'auditLogs', auditId), {
+          logId: auditId,
+          actorUid: managerUid,
+          actorRole: 'management',
+          action: 'LEGACY_STAFF_DEACTIVATED',
+          targetType: 'role',
+          targetId: targetUid,
+          ticketNumber: '',
+          details: `Deactivated legacy ${newRole} record for ${targetEmail}.`,
+          createdAt: serverTimestamp(),
+        });
+        await batch.commit();
+        return;
+      }
+
+      const slotSnap = await getDoc(doc(db, 'roleSlots', newRole));
+      if (slotSnap.exists()) {
+        throw new Error(
+          `${newRole === 'admin1' ? 'Admin 1' : 'Admin 2'} is already assigned to ${slotSnap.data().activeEmail}. Multiple accounts cannot hold the same privileged role.`
+        );
+      }
+
+      const batch = writeBatch(db);
+      if (hasExistingRoleDoc) {
+        batch.update(doc(db, 'userRoles', targetUid), {
+          role: newRole,
+          displayName: cleanName,
+          isActive: true,
+          assignedBy: managerUid,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        batch.set(doc(db, 'userRoles', targetUid), {
+          uid: targetUid,
+          role: newRole,
+          email: targetEmail,
+          displayName: cleanName,
+          isActive: true,
+          assignedBy: managerUid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      batch.set(doc(db, 'roleSlots', newRole), {
         role: newRole,
+        activeUid: targetUid,
+        activeEmail: targetEmail,
+        activeDisplayName: cleanName,
+        transferVersion: 1,
+        previousUid: '',
+        previousEmail: '',
+        lastTransferAuditId: auditId,
+        assignedByUid: managerUid,
+        assignedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(doc(db, 'auditLogs', auditId), {
+        logId: auditId,
+        actorUid: managerUid,
+        actorRole: 'management',
+        action: 'SINGLETON_ROLE_BOUND',
+        targetType: 'role',
+        targetId: newRole,
+        ticketNumber: '',
+        details: `Bound ${targetEmail} (UID: ${targetUid}) as the authorized ${newRole} account.`,
+        createdAt: serverTimestamp(),
+      });
+      await batch.commit();
+
+      await updateDoc(doc(db, 'users', targetUid), {
+        role: newRole,
+        updatedAt: serverTimestamp(),
+      }).catch(() => {});
+      return;
+    }
+
+    if (newRole === 'management') {
+      throw new Error(
+        'Management is strictly limited to one authorized account. Additional Management accounts cannot be assigned here.'
+      );
+    }
+
+    // Student status toggle only
+    const batch = writeBatch(db);
+    if (hasExistingRoleDoc) {
+      batch.update(doc(db, 'userRoles', targetUid), {
+        role: 'student',
         displayName: cleanName,
         isActive,
         assignedBy: managerUid,
         updatedAt: serverTimestamp(),
       });
     } else {
-      await setDoc(doc(db, 'userRoles', targetUid), {
+      batch.set(doc(db, 'userRoles', targetUid), {
         uid: targetUid,
-        role: newRole,
+        role: 'student',
         email: targetEmail,
         displayName: cleanName,
         isActive,
@@ -1133,26 +1255,22 @@ export async function updateUserRoleByManagement(
         updatedAt: serverTimestamp(),
       });
     }
-
-    await updateDoc(doc(db, 'users', targetUid), {
-      role: newRole,
-      updatedAt: serverTimestamp(),
-    }).catch(() => {
-      // Profile doc may not exist if role was assigned before profile creation
-    });
-
-    await setDoc(doc(db, 'auditLogs', auditId), {
+    batch.set(doc(db, 'auditLogs', auditId), {
       logId: auditId,
       actorUid: managerUid,
       actorRole: 'management',
-      action: 'USER_ROLE_UPDATED',
+      action: 'STUDENT_STATUS_UPDATED',
       targetType: 'role',
       targetId: targetUid,
       ticketNumber: '',
-      details: `Set role of ${targetEmail} to ${newRole} (active: ${isActive}).`,
+      details: `Set student account ${targetEmail} active status to ${isActive}.`,
       createdAt: serverTimestamp(),
     });
+    await batch.commit();
   } catch (error) {
+    if (error instanceof Error && !error.message.startsWith('{')) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.UPDATE, `userRoles/${targetUid}`);
   }
 }

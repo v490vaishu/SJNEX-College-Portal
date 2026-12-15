@@ -38,6 +38,8 @@ import {
   DEPARTMENTS,
   EmailLogRecord,
   NotificationRecord,
+  PrivilegedRoleType,
+  RoleSlotRecord,
   UserProfile,
   UserRoleRecord,
   UserRoleType,
@@ -114,6 +116,7 @@ export const ManagementDashboard: React.FC = () => {
   const [approvals, setApprovals] = useState<ApprovalRequestRecord[]>([]);
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
   const [rolesList, setRolesList] = useState<UserRoleRecord[]>([]);
+  const [roleSlots, setRoleSlots] = useState<Partial<Record<PrivilegedRoleType, RoleSlotRecord>>>({});
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
   const [emailLogs, setEmailLogs] = useState<EmailLogRecord[]>([]);
@@ -133,11 +136,11 @@ export const ManagementDashboard: React.FC = () => {
   const [removalReason, setRemovalReason] = useState('');
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
 
-  // Staff provisioning form state
+  // Staff provisioning form state (strictly Admin 1 or Admin 2 when slot is unassigned)
   const [staffName, setStaffName] = useState('');
   const [staffEmail, setStaffEmail] = useState('');
   const [staffPassword, setStaffPassword] = useState('');
-  const [staffRole, setStaffRole] = useState<'admin1' | 'admin2' | 'management'>('admin1');
+  const [staffRole, setStaffRole] = useState<'admin1' | 'admin2'>('admin1');
   const [staffDepartment, setStaffDepartment] = useState('Administration & Campus Operations');
   const [staffDesignation, setStaffDesignation] = useState('Campus Operations Officer');
 
@@ -199,6 +202,20 @@ export const ManagementDashboard: React.FC = () => {
           );
         },
         (err) => handleFirestoreError(err, OperationType.LIST, 'userRoles')
+      ),
+      onSnapshot(
+        collection(db, 'roleSlots'),
+        (snap) => {
+          const nextSlots: Partial<Record<PrivilegedRoleType, RoleSlotRecord>> = {};
+          snap.docs.forEach((d) => {
+            const slot = d.data() as RoleSlotRecord;
+            if (slot.role === 'admin1' || slot.role === 'admin2' || slot.role === 'management') {
+              nextSlots[slot.role] = slot;
+            }
+          });
+          setRoleSlots(nextSlots);
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'roleSlots')
       ),
       onSnapshot(
         query(
@@ -1186,14 +1203,72 @@ export const ManagementDashboard: React.FC = () => {
         <div className="space-y-6">
           <div className="rounded-2xl bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1E3A8A] p-6 text-white shadow-md border border-[#FEF3C7]/20">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#FEF3C7]">
-              Institutional Access Administration
+              Strict Single-Account Governance
             </p>
             <h2 className="text-2xl font-extrabold tracking-tight mt-1">
-              Staff Provisioning &amp; Role Control
+              Authorized Role Slots &amp; Staff Control
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-1">
-              Securely create Admin 1, Admin 2, and Management accounts or manage existing institutional role assignments.
+              Only ONE verified Firebase UID can hold Admin 1, Admin 2, or Management at any time. Admin 1 and Admin 2 are 100% independent.
             </p>
+          </div>
+
+          {/* Live Singleton Role Slots Status */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {(
+              [
+                {
+                  id: 'admin1',
+                  title: 'Admin 1 Slot',
+                  route: '/admin1-login',
+                  bg: 'from-[#064E3B] via-[#065F46] to-[#047857] border-emerald-400/35',
+                },
+                {
+                  id: 'admin2',
+                  title: 'Admin 2 Slot',
+                  route: '/admin2-login',
+                  bg: 'from-[#831843] via-[#9D174D] to-[#BE185D] border-pink-400/35',
+                },
+                {
+                  id: 'management',
+                  title: 'Management Slot',
+                  route: '/management-login',
+                  bg: 'from-[#7C2D12] via-[#9A3412] to-[#C2410C] border-amber-300/40',
+                },
+              ] as const
+            ).map((item) => {
+              const slot = roleSlots[item.id];
+              return (
+                <div
+                  key={item.id}
+                  className={`rounded-2xl bg-gradient-to-br ${item.bg} border p-5 text-white shadow-md`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-white/90">
+                      {item.title}
+                    </p>
+                    <span className="text-[10px] font-mono bg-black/25 px-2 py-0.5 rounded-md">
+                      {slot ? 'LOCKED (1/1)' : 'VACANT (0/1)'}
+                    </span>
+                  </div>
+                  {slot ? (
+                    <div className="mt-3 space-y-1 text-xs">
+                      <p className="font-bold text-white text-sm truncate">{slot.activeDisplayName}</p>
+                      <p className="font-mono text-[#FEF3C7] break-all">{slot.activeEmail}</p>
+                      <p className="font-mono text-[10px] text-white/75 truncate">
+                        UID: {slot.activeUid}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mt-3 text-xs text-white/90 leading-relaxed">
+                      Not yet claimed. The first verified email registered on{' '}
+                      <span className="font-mono font-bold text-[#FEF3C7]">{item.route}</span>{' '}
+                      (or provisioned below) will permanently lock this role.
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           {errorMsg && (
@@ -1210,16 +1285,16 @@ export const ManagementDashboard: React.FC = () => {
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Provision New Staff Account */}
+            {/* Provision Initial Vacant Admin 1 or Admin 2 Account */}
             <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-[#172554] text-[#FEF3C7] flex items-center justify-center shrink-0">
                   <UserPlus className="w-4 h-4" />
                 </div>
-                <h3 className="text-base font-bold text-[#172554]">Provision Staff Account</h3>
+                <h3 className="text-base font-bold text-[#172554]">Initialize Vacant Admin Slot</h3>
               </div>
-              <p className="text-xs text-slate-500">
-                Creates a Firebase Auth account without signing you out, assigns the selected role in `userRoles`, and logs an immutable audit entry.
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Optional Management provisioning for an <strong>unassigned</strong> Admin 1 or Admin 2 slot. Once a slot is locked, duplicate Admin accounts are strictly blocked by Firestore Security Rules.
               </p>
 
               <form onSubmit={handleProvisionStaff} className="space-y-3.5">
@@ -1235,18 +1310,18 @@ export const ManagementDashboard: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172554] mb-1">Institutional Email</label>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">Admin Email</label>
                   <input
                     type="email"
                     required
                     value={staffEmail}
                     onChange={(e) => setStaffEmail(e.target.value)}
-                    placeholder="admin1@sjcet.edu.in"
+                    placeholder="admin1@gmail.com"
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172554] mb-1">Temporary Password</label>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">Initial Password</label>
                   <input
                     type="password"
                     required
@@ -1259,17 +1334,18 @@ export const ManagementDashboard: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#172554] mb-1">Role</label>
+                    <label className="block text-xs font-semibold text-[#172554] mb-1">Vacant Role Slot</label>
                     <select
                       value={staffRole}
-                      onChange={(e) =>
-                        setStaffRole(e.target.value as 'admin1' | 'admin2' | 'management')
-                      }
+                      onChange={(e) => setStaffRole(e.target.value as 'admin1' | 'admin2')}
                       className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
                     >
-                      <option value="admin1">Admin 1</option>
-                      <option value="admin2">Admin 2</option>
-                      <option value="management">Management</option>
+                      <option value="admin1">
+                        Admin 1 {roleSlots.admin1 ? '(Locked)' : '(Vacant)'}
+                      </option>
+                      <option value="admin2">
+                        Admin 2 {roleSlots.admin2 ? '(Locked)' : '(Vacant)'}
+                      </option>
                     </select>
                   </div>
                   <div>
@@ -1298,12 +1374,23 @@ export const ManagementDashboard: React.FC = () => {
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
                   />
                 </div>
+                {roleSlots[staffRole] && (
+                  <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                    {roleLabel(staffRole)} is already locked to{' '}
+                    <span className="font-mono font-bold">{roleSlots[staffRole]?.activeEmail}</span>.
+                    Multiple accounts cannot be created for this role.
+                  </p>
+                )}
                 <button
                   type="submit"
-                  disabled={busy}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#172554] text-[#FEF3C7] text-sm font-bold hover:bg-[#2563EB] hover:text-white shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+                  disabled={busy || Boolean(roleSlots[staffRole])}
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#172554] text-[#FEF3C7] text-sm font-bold hover:bg-[#2563EB] hover:text-white shadow-sm transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {busy ? 'Provisioning Account...' : 'Create Authorized Staff Account'}
+                  {busy
+                    ? 'Initializing Slot...'
+                    : roleSlots[staffRole]
+                      ? `${roleLabel(staffRole)} Slot Already Locked`
+                      : `Initialize ${roleLabel(staffRole)} Account`}
                 </button>
               </form>
             </div>
@@ -1321,48 +1408,53 @@ export const ManagementDashboard: React.FC = () => {
                     <thead>
                       <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/80 text-xs font-semibold text-slate-500">
                         <th className="py-3.5 px-4">User</th>
-                        <th className="py-3.5 px-4">Role</th>
+                        <th className="py-3.5 px-4">Assigned Role</th>
                         <th className="py-3.5 px-4">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-xs">
-                      {rolesList.map((r) => (
-                        <tr key={r.uid} className="hover:bg-[#F1F5F9]/40">
-                          <td className="py-3 px-4">
-                            <p className="font-semibold text-[#172554]">{r.displayName}</p>
-                            <p className="font-mono text-slate-500">{r.email}</p>
-                          </td>
-                          <td className="py-3 px-4">
-                            <select
-                              disabled={busy}
-                              value={r.role}
-                              onChange={(e) =>
-                                void handleRoleUpdate(r, e.target.value as UserRoleType, r.isActive)
-                              }
-                              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-[#172554]"
-                            >
-                              <option value="student">Student</option>
-                              <option value="admin1">Admin 1</option>
-                              <option value="admin2">Admin 2</option>
-                              <option value="management">Management</option>
-                            </select>
-                          </td>
-                          <td className="py-3 px-4">
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => void handleRoleUpdate(r, r.role, !r.isActive)}
-                              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                                r.isActive
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : 'bg-rose-50 text-rose-700 border border-rose-200'
-                              }`}
-                            >
-                              {r.isActive ? 'Active' : 'Disabled'}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      {rolesList.map((r) => {
+                        const isActiveSlotOwner =
+                          r.role !== 'student' && roleSlots[r.role]?.activeUid === r.uid;
+                        return (
+                          <tr key={r.uid} className="hover:bg-[#F1F5F9]/40">
+                            <td className="py-3 px-4">
+                              <p className="font-semibold text-[#172554]">{r.displayName}</p>
+                              <p className="font-mono text-slate-500">{r.email}</p>
+                            </td>
+                            <td className="py-3 px-4">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 font-bold text-[#172554]">
+                                {roleLabel(r.role)}
+                                {isActiveSlotOwner && (
+                                  <span className="text-[10px] font-mono text-emerald-700">
+                                    · Slot Owner
+                                  </span>
+                                )}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4">
+                              {isActiveSlotOwner && r.role === 'management' ? (
+                                <span className="px-3 py-1.5 rounded-lg font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                  Protected Active
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => void handleRoleUpdate(r, r.role, !r.isActive)}
+                                  className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                                    r.isActive
+                                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                      : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                  }`}
+                                >
+                                  {r.isActive ? 'Active' : 'Disabled'}
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

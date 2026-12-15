@@ -50,12 +50,14 @@ service cloud.firestore {
       return roleId in ['admin1', 'admin2', 'management'];
     }
 
-    // Bootstrap Management applies ONLY before /roleSlots/management is initialized.
-    // Once /roleSlots/management exists, ONLY its single activeUid holds Management power.
-    function isBootstrappedManagement() {
+    // Legacy compatibility without hardcoding any email:
+    // Before /roleSlots/management is initialized, an existing verified userRoles/{uid}
+    // with role == 'management' && isActive == true retains Management access so they can
+    // atomically bind /roleSlots/management on next sign-in without data loss.
+    function isLegacyUnboundManagement() {
       return isVerified()
-        && request.auth.token.email == 'v490vaishu@gmail.com'
-        && !exists(/databases/$(database)/documents/roleSlots/management);
+        && !exists(/databases/$(database)/documents/roleSlots/management)
+        && hasActiveUserRole('management');
     }
 
     function hasActiveUserRole(roleName) {
@@ -83,7 +85,7 @@ service cloud.firestore {
     }
 
     function isManagement() {
-      return isBootstrappedManagement() || isSingletonRoleHolder('management');
+      return isSingletonRoleHolder('management') || isLegacyUnboundManagement();
     }
 
     function isAdmin1() {
@@ -409,22 +411,25 @@ service cloud.firestore {
     // =========================================================================
     match /roleSlots/{roleId} {
       // Never leak privileged account details to students or unauthorized accounts.
-      // Only the current slot holder (or Management) may read a populated slot.
+      // - If slot does not exist yet (resource == null), verified users can check vacancy (zero PII).
+      // - Once claimed (resource != null), ONLY the activeUid holder or Management may read it.
       allow get: if isVerified()
         && isValidId(roleId)
         && isPrivilegedRoleId(roleId)
         && (
           isManagement() ||
-          (resource != null && existing().activeUid == request.auth.uid) ||
-          (resource == null && hasActiveUserRole(roleId))
+          resource == null ||
+          existing().activeUid == request.auth.uid
         );
 
       allow list: if isManagement();
 
-      // One-time initialization of an unassigned singleton slot:
-      // 1) Bootstrapped Management initializes /roleSlots/management once.
-      // 2) Management initializes empty /roleSlots/admin1 or /roleSlots/admin2 once.
-      // 3) Pre-existing verified legacy admin1/admin2 claims empty slot once on login.
+      // Atomic one-time initialization of an unassigned singleton role slot:
+      // 1) First verified non-student account registering an unassigned admin1/admin2/management slot
+      //    (or an existing legacy userRoles/{uid} binding its own matching role slot).
+      // 2) Existing Management provisioning an unassigned admin1 or admin2 slot for a non-student UID.
+      // Firestore guarantees strict serializable atomicity on document create: once created,
+      // no second email can ever overwrite or claim this role slot.
       allow create: if isVerified()
         && isValidId(roleId)
         && isPrivilegedRoleId(roleId)
@@ -442,9 +447,19 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid)).data.isActive == true
         && existsAfter(/databases/$(database)/documents/auditLogs/$(incoming().lastTransferAuditId))
         && (
-          (roleId == 'management' && isBootstrappedManagement() && incoming().activeUid == request.auth.uid) ||
-          (roleId in ['admin1', 'admin2'] && isManagement()) ||
-          (roleId in ['admin1', 'admin2'] && incoming().activeUid == request.auth.uid && hasActiveUserRole(roleId))
+          (incoming().activeUid == request.auth.uid
+            && incoming().activeEmail == request.auth.token.email
+            && (
+              !exists(/databases/$(database)/documents/userRoles/$(request.auth.uid)) ||
+              (get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.role == roleId
+                && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.isActive == true)
+            )) ||
+          (roleId in ['admin1', 'admin2']
+            && isManagement()
+            && (
+              !exists(/databases/$(database)/documents/userRoles/$(incoming().activeUid)) ||
+              get(/databases/$(database)/documents/userRoles/$(incoming().activeUid)).data.role != 'student'
+            ))
         );
 
       // Atomic Credential-Verified Role Transfer:
@@ -507,7 +522,14 @@ service cloud.firestore {
             && incoming().policyAcceptedAt == request.time
             && incoming().policyVersion is string
             && incoming().policyVersion.size() >= 1) ||
-          // Action 2: Management creating profile during bootstrap or initial empty slot setup
+          // Action 2: First-time verified privileged slot claimant creating own profile atomically
+          (isOwner(uid)
+            && isPrivilegedRoleId(incoming().role)
+            && incoming().email == request.auth.token.email
+            && !exists(/databases/$(database)/documents/roleSlots/$(incoming().role))
+            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid) ||
+          // Action 3: Management creating profile during initial empty slot setup
           (isManagement()
             && (
               incoming().role == 'student' ||
@@ -515,7 +537,7 @@ service cloud.firestore {
                 && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
                 && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid)
             )) ||
-          // Action 3: Current privileged role holder creating staff profile for verified transferee in atomic transfer
+          // Action 4: Current privileged role holder creating staff profile for verified transferee in atomic transfer
           (isPrivilegedRoleId(incoming().role)
             && isSingletonRoleHolder(incoming().role)
             && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
@@ -585,14 +607,16 @@ service cloud.firestore {
             && incoming().isActive == true
             && incoming().assignedBy == request.auth.uid
             && incoming().email == request.auth.token.email) ||
-          // Action 2: Bootstrapped Management creating own role atomically with /roleSlots/management
-          (isBootstrappedManagement()
-            && isOwner(uid)
-            && incoming().role == 'management'
+          // Action 2: First-time verified privileged account atomically registering an unassigned role slot
+          (isOwner(uid)
+            && isPrivilegedRoleId(incoming().role)
             && incoming().isActive == true
             && incoming().assignedBy == request.auth.uid
-            && existsAfter(/databases/$(database)/documents/roleSlots/management)
-            && getAfter(/databases/$(database)/documents/roleSlots/management).data.activeUid == uid) ||
+            && incoming().email == request.auth.token.email
+            && !exists(/databases/$(database)/documents/roleSlots/$(incoming().role))
+            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid
+            && uidHoldsNoOtherPrivilegedSlot(uid, incoming().role)) ||
           // Action 3: Management initializing empty admin1/admin2 slot atomically
           (isManagement()
             && incoming().assignedBy == request.auth.uid
@@ -1008,10 +1032,9 @@ service cloud.firestore {
           (isAdmin1() && incoming().actorRole == 'admin1') ||
           (isAdmin2() && incoming().actorRole == 'admin2') ||
           (isManagement() && incoming().actorRole == 'management') ||
-          // Allows one-time legacy admin1/admin2 slot claim audit log inside the atomic init batch
-          (incoming().actorRole in ['admin1', 'admin2']
+          // Allows atomic initial role slot registration audit log inside the same transaction
+          (isPrivilegedRoleId(incoming().actorRole)
             && incoming().targetType == 'role'
-            && hasActiveUserRole(incoming().actorRole)
             && !exists(/databases/$(database)/documents/roleSlots/$(incoming().actorRole))
             && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().actorRole))
             && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().actorRole)).data.activeUid == request.auth.uid

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SJNEX – Redirecting…</title>
+    <script>
+      // Preserve deep links on GitHub Pages (e.g., /SJNEX-College-Portal/admin1-login)
+      (function () {
+        var path = window.location.pathname;
+        var repoPrefix = '/SJNEX-College-Portal';
+        var isSubpath = path.indexOf(repoPrefix) === 0;
+        var base = isSubpath ? repoPrefix : '';
+        var sub = isSubpath ? path.slice(repoPrefix.length) : path;
+        var target = base + '/?p=' + encodeURIComponent(sub || '/');
+        window.location.replace(target);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

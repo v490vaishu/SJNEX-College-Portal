@@ -1,7 +1,22 @@
 import { Timestamp } from 'firebase/firestore';
 
 export type UserRoleType = 'student' | 'admin1' | 'admin2' | 'management';
+export type PrivilegedRoleType = 'admin1' | 'admin2' | 'management';
 export type LoginPortalType = UserRoleType;
+
+export interface RoleSlotRecord {
+  role: PrivilegedRoleType;
+  activeUid: string;
+  activeEmail: string;
+  activeDisplayName: string;
+  transferVersion: number;
+  previousUid: string;
+  previousEmail: string;
+  lastTransferAuditId: string;
+  assignedByUid: string;
+  assignedAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
 
 export type ComplaintCategory =
   | 'Classroom'
