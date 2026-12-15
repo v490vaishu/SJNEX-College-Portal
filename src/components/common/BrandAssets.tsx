@@ -99,11 +99,12 @@ export const StatusBadge: React.FC<{ status: ComplaintStatus | 'Pending' | 'Appr
   status,
 }) => {
   switch (status) {
+    case 'Resolved':
     case 'Solved':
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/90 whitespace-nowrap">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          Solved
+          {status === 'Solved' ? 'Resolved' : 'Resolved'}
         </span>
       );
     case 'In Process':
@@ -111,6 +112,13 @@ export const StatusBadge: React.FC<{ status: ComplaintStatus | 'Pending' | 'Appr
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-[#2563EB] border border-blue-200/90 whitespace-nowrap">
           <RefreshCw className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
           In Process
+        </span>
+      );
+    case 'Pending':
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200/90 whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+          Pending
         </span>
       );
     case 'Approved':
@@ -143,22 +151,22 @@ export const StatusBadge: React.FC<{ status: ComplaintStatus | 'Pending' | 'Appr
       );
     case 'Pending Management Approval':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#FEF3C7] text-amber-900 border border-amber-300/80 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-          Pending Approval
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-300/80 whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+          Pending Management
         </span>
       );
     case 'Assigned to Admin 1':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200/90 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />
-          Assigned to Admin 1
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200/90 whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+          Pending (Admin 1)
         </span>
       );
     default:
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/90 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200/90 whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 text-orange-600 shrink-0" />
           {status}
         </span>
       );
@@ -202,17 +210,23 @@ export const WorkflowTimeline: React.FC<{
       {events.map((ev, index) => {
         const isLast = index === events.length - 1;
         const dotColor =
-          ev.stage === 'Solved'
+          ev.stage === 'Resolved' || ev.stage === 'Solved'
             ? 'bg-emerald-600 ring-emerald-100'
             : ev.stage === 'Removed' || ev.stage === 'Management Rejected'
               ? 'bg-rose-600 ring-rose-100'
-              : ev.stage === 'In Process'
-                ? 'bg-[#2563EB] ring-blue-100'
-                : ev.stage === 'Forwarded to Admin 2' || ev.stage === 'Admin 2 Review'
-                  ? 'bg-[#7C3AED] ring-purple-100'
-                  : ev.stage === 'Management Approved'
-                    ? 'bg-amber-500 ring-[#FEF3C7]'
-                    : 'bg-[#0F766E] ring-teal-100';
+              : ev.stage === 'Automatic Escalation'
+                ? 'bg-orange-600 ring-orange-100'
+                : ev.stage === 'In Process'
+                  ? 'bg-[#2563EB] ring-blue-100'
+                  : ev.stage === 'Status Changed to Pending'
+                    ? 'bg-orange-500 ring-orange-100'
+                    : ev.stage === 'Forwarded to Admin 2' ||
+                        ev.stage === 'Admin 2 Review' ||
+                        ev.stage === 'Admin 2 Acknowledged'
+                      ? 'bg-[#7C3AED] ring-purple-100'
+                      : ev.stage === 'Forwarded to Management' || ev.stage === 'Management Approved'
+                        ? 'bg-amber-500 ring-[#FEF3C7]'
+                        : 'bg-[#0F766E] ring-teal-100';
 
         return (
           <li key={ev.historyId} className="ml-6">
@@ -230,9 +244,33 @@ export const WorkflowTimeline: React.FC<{
             <p className="text-xs text-slate-500 mt-0.5">
               Action by <span className="font-semibold text-slate-700">{roleLabel(ev.actorRole)}</span>
             </p>
+            {(ev.previousValue || ev.newValue) && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                {ev.previousValue && (
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+                    {ev.previousValue}
+                  </span>
+                )}
+                {ev.previousValue && ev.newValue && (
+                  <span className="text-slate-400" aria-hidden="true">
+                    →
+                  </span>
+                )}
+                {ev.newValue && (
+                  <span className="px-2 py-0.5 rounded-md bg-blue-50 text-[#1D4ED8] border border-blue-200">
+                    {ev.newValue}
+                  </span>
+                )}
+              </div>
+            )}
             {ev.note && (
               <p className="text-sm text-slate-700 mt-2 bg-[#F1F5F9] border border-slate-200/80 rounded-xl px-4 py-2.5 leading-relaxed">
                 {ev.note}
+              </p>
+            )}
+            {ev.remarks && ev.remarks !== ev.note && !ev.note.includes(ev.remarks) && (
+              <p className="text-xs text-slate-600 mt-1.5 px-3 py-2 rounded-lg bg-amber-50/70 border border-amber-200/70">
+                <strong className="text-[#172554]">Remarks:</strong> {ev.remarks}
               </p>
             )}
           </li>

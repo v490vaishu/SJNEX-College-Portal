@@ -36,11 +36,14 @@ import {
   DEPARTMENTS,
   NotificationRecord,
   SECTIONS,
+  assignedLevelLabel,
   formatShortDate,
   formatTimestamp,
   isPendingStatus,
+  isResolvedStatus,
   isValidCollegeEmail,
   normalizeCollegeEmail,
+  roleLabel,
   tsToMillis,
 } from '../../types/sjnex';
 import {
@@ -219,7 +222,7 @@ export const StudentDashboard: React.FC = () => {
 
   const counts = useMemo(() => {
     const total = complaints.length;
-    const solved = complaints.filter((c) => c.status === 'Solved').length;
+    const solved = complaints.filter((c) => isResolvedStatus(c.status)).length;
     const inProcess = complaints.filter((c) => c.status === 'In Process').length;
     const pending = complaints.filter((c) => isPendingStatus(c.status)).length;
     return { total, solved, inProcess, pending };
@@ -232,7 +235,7 @@ export const StudentDashboard: React.FC = () => {
 
   const filteredComplaints = useMemo(() => {
     return complaints.filter((c) => {
-      if (statusFilter === 'solved' && c.status !== 'Solved') return false;
+      if (statusFilter === 'solved' && !isResolvedStatus(c.status)) return false;
       if (statusFilter === 'in_process' && c.status !== 'In Process') return false;
       if (statusFilter === 'pending' && !isPendingStatus(c.status)) return false;
       if (listSearch.trim()) {
@@ -1033,72 +1036,197 @@ export const StudentDashboard: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
-                <div className="flex items-start justify-between gap-3">
+            <div className="space-y-6">
+              {/* Prominent Latest Update & Live Status Overview Card */}
+              <div className="bg-white border-2 border-[#2563EB]/20 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-mono text-sm font-bold text-[#2563EB]">
                       {activeTrackedComplaint.ticketNumber}
                     </p>
-                    <h3 className="text-lg font-bold text-[#172554] mt-1">
+                    <h3 className="text-xl font-extrabold text-[#172554] mt-0.5">
                       {activeTrackedComplaint.title}
                     </h3>
                   </div>
                   <StatusBadge status={activeTrackedComplaint.status} />
                 </div>
 
-                <div className="text-xs text-slate-500 flex flex-wrap gap-2">
-                  <span>{activeTrackedComplaint.category}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{activeTrackedComplaint.location}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono tabular-nums">
-                    {formatTimestamp(activeTrackedComplaint.createdAt)}
-                  </span>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100">
-                  <p className="text-xs font-semibold text-slate-500 mb-1">Complaint Description</p>
-                  <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
-                    {activeTrackedComplaint.description}
-                  </p>
-                </div>
-
-                {activeTrackedComplaint.evidenceNotes && (
-                  <div className="pt-3 border-t border-slate-100">
-                    <p className="text-xs font-semibold text-slate-500 mb-1">Evidence Notes</p>
-                    <p className="text-sm text-slate-700 leading-relaxed">
-                      {activeTrackedComplaint.evidenceNotes}
+                {/* Live Tracking Telemetry Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      Assigned Level
+                    </p>
+                    <p className="text-sm font-extrabold text-[#172554] mt-1">
+                      {assignedLevelLabel(activeTrackedComplaint)}
                     </p>
                   </div>
-                )}
 
-                <ComplaintPhotoCard
-                  complaintId={activeTrackedComplaint.complaintId}
-                  canManage={
-                    activeTrackedComplaint.status !== 'Solved' &&
-                    activeTrackedComplaint.status !== 'Removed'
-                  }
-                />
+                  <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      Admin 1 Acknowledgement
+                    </p>
+                    <p
+                      className={`text-sm font-extrabold mt-1 ${
+                        activeTrackedComplaint.adminAcknowledged
+                          ? 'text-emerald-700'
+                          : 'text-orange-600'
+                      }`}
+                    >
+                      {activeTrackedComplaint.adminAcknowledged ? 'Acknowledged' : 'Pending Review'}
+                    </p>
+                    {activeTrackedComplaint.adminAcknowledgedAt && (
+                      <p className="text-[10px] font-mono text-slate-500 mt-0.5">
+                        {formatShortDate(activeTrackedComplaint.adminAcknowledgedAt)}
+                      </p>
+                    )}
+                  </div>
 
-                {activeTrackedComplaint.resolutionDetails && (
-                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
-                    <p className="text-xs font-bold text-emerald-700 mb-1">Resolution Details</p>
-                    <p className="text-sm text-slate-700 leading-relaxed">
-                      {activeTrackedComplaint.resolutionDetails}
+                  <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      Escalation Status
+                    </p>
+                    <p
+                      className={`text-sm font-extrabold mt-1 ${
+                        activeTrackedComplaint.escalationStatus === 'Escalated'
+                          ? 'text-orange-700'
+                          : 'text-slate-700'
+                      }`}
+                    >
+                      {activeTrackedComplaint.escalationStatus === 'Escalated'
+                        ? 'Auto-Escalated (72h)'
+                        : activeTrackedComplaint.forwardedToManagement
+                          ? 'At Management'
+                          : activeTrackedComplaint.forwardedToAdmin2
+                            ? 'Forwarded to Admin 2'
+                            : 'Not Escalated'}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      Submitted On
+                    </p>
+                    <p className="text-xs font-mono font-bold text-[#172554] mt-1.5">
+                      {formatTimestamp(activeTrackedComplaint.createdAt)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Latest Update / Remarks Highlight */}
+                {(activeTrackedComplaint.latestRemarks ||
+                  activeTrackedComplaint.resolutionDetails ||
+                  activeTimeline.length > 0) && (
+                  <div className="rounded-xl bg-gradient-to-r from-[#EFF6FF] to-[#F0F9FF] border border-blue-200/90 p-4">
+                    <p className="text-xs font-extrabold uppercase tracking-wide text-[#1D4ED8]">
+                      Latest Update / Remarks
+                    </p>
+                    <p className="text-sm font-medium text-[#172554] mt-1 leading-relaxed">
+                      {activeTrackedComplaint.resolutionDetails ||
+                        activeTrackedComplaint.latestRemarks ||
+                        activeTimeline[activeTimeline.length - 1]?.note}
                     </p>
                   </div>
                 )}
               </div>
 
-              <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
-                <h3 className="text-base font-bold text-[#172554] mb-1">
-                  Actual Workflow Timeline
-                </h3>
-                <p className="text-xs text-slate-500 mb-5">
-                  Only stages actually executed on this ticket are displayed below.
-                </p>
-                <WorkflowTimeline events={activeTimeline} />
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
+                  <div className="text-xs text-slate-500 flex flex-wrap gap-2">
+                    <span className="font-semibold text-[#172554]">
+                      {activeTrackedComplaint.category}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{activeTrackedComplaint.location}</span>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100">
+                    <p className="text-xs font-semibold text-slate-500 mb-1">Complaint Description</p>
+                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                      {activeTrackedComplaint.description}
+                    </p>
+                  </div>
+
+                  {activeTrackedComplaint.evidenceNotes && (
+                    <div className="pt-3 border-t border-slate-100">
+                      <p className="text-xs font-semibold text-slate-500 mb-1">Evidence Notes</p>
+                      <p className="text-sm text-slate-700 leading-relaxed">
+                        {activeTrackedComplaint.evidenceNotes}
+                      </p>
+                    </div>
+                  )}
+
+                  <ComplaintPhotoCard
+                    complaintId={activeTrackedComplaint.complaintId}
+                    canManage={
+                      !isResolvedStatus(activeTrackedComplaint.status) &&
+                      activeTrackedComplaint.status !== 'Removed'
+                    }
+                  />
+
+                  {/* Forwarding & Escalation History Summary */}
+                  {(activeTrackedComplaint.escalationStatus === 'Escalated' ||
+                    activeTrackedComplaint.forwardedToAdmin2 ||
+                    activeTrackedComplaint.forwardedToManagement) && (
+                    <div className="p-4 rounded-xl bg-purple-50/70 border border-purple-200/80 space-y-2">
+                      <p className="text-xs font-bold text-[#7C3AED]">
+                        Forwarding &amp; Escalation Summary
+                      </p>
+                      {activeTrackedComplaint.escalationStatus === 'Escalated' && (
+                        <p className="text-xs text-slate-700 leading-relaxed">
+                          <strong>Auto-Escalated to Admin 2 (72h):</strong>{' '}
+                          {activeTrackedComplaint.escalationReason ||
+                            'Not reviewed and acknowledged within 72 hours.'}
+                        </p>
+                      )}
+                      {activeTrackedComplaint.forwardedToAdmin2 && (
+                        <p className="text-xs text-slate-700 leading-relaxed">
+                          <strong>Admin 1 → Admin 2:</strong>{' '}
+                          {activeTrackedComplaint.forwardingReason ||
+                            activeTrackedComplaint.forwardingNote}
+                        </p>
+                      )}
+                      {activeTrackedComplaint.forwardedToManagement && (
+                        <p className="text-xs text-slate-700 leading-relaxed">
+                          <strong>Admin 2 → Management:</strong>{' '}
+                          {activeTrackedComplaint.managementForwardReason ||
+                            activeTrackedComplaint.managementForwardRemarks}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {activeTrackedComplaint.resolutionDetails && (
+                    <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-bold text-emerald-700">Resolution Details</p>
+                        {activeTrackedComplaint.resolvedByRole && (
+                          <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">
+                            Resolved by {roleLabel(activeTrackedComplaint.resolvedByRole)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-slate-700 leading-relaxed">
+                        {activeTrackedComplaint.resolutionDetails}
+                      </p>
+                      {activeTrackedComplaint.resolvedAt && (
+                        <p className="text-[11px] font-mono text-emerald-700/80">
+                          Resolved on {formatTimestamp(activeTrackedComplaint.resolvedAt)}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
+                  <h3 className="text-base font-bold text-[#172554] mb-1">
+                    Complete Activity Timeline
+                  </h3>
+                  <p className="text-xs text-slate-500 mb-5">
+                    Chronological, tamper-proof record of every stage executed on this ticket.
+                  </p>
+                  <WorkflowTimeline events={activeTimeline} />
+                </div>
               </div>
             </div>
           )}

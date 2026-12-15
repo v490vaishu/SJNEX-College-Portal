@@ -139,6 +139,7 @@ export function compressComplaintPhoto(file: File): Promise<PreparedPhoto> {
 export async function fetchUserPhoto(uid: string): Promise<UserPhotoRecord | null> {
   if (!uid) return null;
   try {
+    await auth.authStateReady();
     const snap = await getDoc(doc(db, 'userPhotos', uid));
     return snap.exists() ? (snap.data() as UserPhotoRecord) : null;
   } catch (error) {
@@ -152,9 +153,10 @@ export async function saveUserPhoto(
   uid: string,
   prepared: PreparedPhoto
 ): Promise<UserPhotoRecord> {
+  await auth.authStateReady();
   const currentUid = auth.currentUser?.uid;
   if (!currentUid || currentUid !== uid) {
-    throw new Error('You can only update your own profile picture.');
+    throw new Error('Your login session expired. Please sign in again to update your profile picture.');
   }
   const photoRef = doc(db, 'userPhotos', uid);
   const cleanName = sanitizeFileName(prepared.fileName);
@@ -192,9 +194,10 @@ export async function saveUserPhoto(
 }
 
 export async function removeUserPhoto(uid: string): Promise<void> {
+  await auth.authStateReady();
   const currentUid = auth.currentUser?.uid;
   if (!currentUid || currentUid !== uid) {
-    throw new Error('You can only remove your own profile picture.');
+    throw new Error('Your login session expired. Please sign in again to remove your profile picture.');
   }
   try {
     await deleteDoc(doc(db, 'userPhotos', uid));
@@ -212,6 +215,7 @@ export async function fetchComplaintPhoto(
 ): Promise<ComplaintPhotoRecord | null> {
   if (!complaintId) return null;
   try {
+    await auth.authStateReady();
     const snap = await getDoc(doc(db, 'complaintPhotos', complaintId));
     return snap.exists() ? (snap.data() as ComplaintPhotoRecord) : null;
   } catch (error) {
@@ -224,9 +228,10 @@ export async function saveComplaintPhoto(
   complaintId: string,
   prepared: PreparedPhoto
 ): Promise<ComplaintPhotoRecord> {
+  await auth.authStateReady();
   const uid = auth.currentUser?.uid;
   if (!uid) {
-    throw new Error('Authentication required to upload a complaint photo.');
+    throw new Error('Your login session expired. Please sign in again to upload a complaint photo.');
   }
   const photoRef = doc(db, 'complaintPhotos', complaintId);
   const cleanName = sanitizeFileName(prepared.fileName);
@@ -266,9 +271,10 @@ export async function saveComplaintPhoto(
 }
 
 export async function removeComplaintPhoto(complaintId: string): Promise<void> {
+  await auth.authStateReady();
   const uid = auth.currentUser?.uid;
   if (!uid) {
-    throw new Error('Authentication required to remove a complaint photo.');
+    throw new Error('Your login session expired. Please sign in again to remove a complaint photo.');
   }
   try {
     await deleteDoc(doc(db, 'complaintPhotos', complaintId));

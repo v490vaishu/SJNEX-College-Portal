@@ -219,6 +219,7 @@
         "status": {
           "type": "string",
           "enum": [
+            "Pending",
             "Submitted",
             "Assigned to Admin 1",
             "Forwarded to Admin 2",
@@ -226,6 +227,7 @@
             "Approved",
             "Rejected",
             "In Process",
+            "Resolved",
             "Solved",
             "Removed"
           ]
@@ -234,13 +236,126 @@
           "type": "string",
           "enum": ["admin1", "admin2", "management", "resolved", "removed"]
         },
+        "assignedAdmin": {
+          "type": "string",
+          "enum": ["admin1", "admin2", "management", "resolved", "removed"]
+        },
+        "assignedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "admin1Viewed": {
+          "type": "boolean"
+        },
+        "admin1ViewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "admin1ViewedByUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "admin1ViewedByEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180
+        },
+        "adminAcknowledged": {
+          "type": "boolean"
+        },
+        "adminAcknowledgedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "adminAcknowledgedByUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "adminAcknowledgedByEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180
+        },
+        "admin1Remarks": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "admin2Acknowledged": {
+          "type": "boolean"
+        },
+        "admin2AcknowledgedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "admin2AcknowledgedByUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "admin2Remarks": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "escalationStatus": {
+          "type": "string",
+          "enum": ["Not Escalated", "Escalated"]
+        },
+        "escalatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "escalationReason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "escalationEventId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
         "forwardedToAdmin2": {
           "type": "boolean"
+        },
+        "forwardingReason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
         },
         "forwardingNote": {
           "type": "string",
           "minLength": 0,
           "maxLength": 1000
+        },
+        "forwardedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "forwardedToManagement": {
+          "type": "boolean"
+        },
+        "managementForwardReason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "managementForwardRemarks": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "managementForwardedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "latestRemarks": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
         },
         "approvalRequestId": {
           "type": "string",
@@ -267,6 +382,20 @@
         "resolvedByRole": {
           "type": "string",
           "enum": ["", "admin1", "admin2", "management"]
+        },
+        "resolvedByUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "resolvedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resolutionEventId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
         },
         "isRemoved": {
           "type": "boolean"
@@ -429,21 +558,51 @@
           "type": "string",
           "enum": [
             "Complaint Submitted",
+            "Assigned to Admin 1",
+            "Admin 1 Viewed",
+            "Admin 1 Acknowledged",
             "Admin 1 Review",
+            "Automatic Escalation",
             "Forwarded to Admin 2",
+            "Admin 2 Acknowledged",
             "Admin 2 Review",
+            "Forwarded to Management",
             "Management Approval Requested",
+            "Management Reviewed",
             "Management Approved",
             "Management Rejected",
             "Approval Forwarded to Admin 1",
+            "Status Changed to Pending",
             "In Process",
+            "Resolved",
             "Solved",
+            "Email Notification Queued",
             "Removed"
           ]
         },
+        "eventId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "eventType": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "previousValue": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "newValue": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
         "actorRole": {
           "type": "string",
-          "enum": ["student", "admin1", "admin2", "management"]
+          "enum": ["student", "admin1", "admin2", "management", "system"]
         },
         "actorUid": {
           "type": "string",
@@ -452,6 +611,11 @@
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
         "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1500
+        },
+        "remarks": {
           "type": "string",
           "minLength": 0,
           "maxLength": 1500
@@ -676,7 +840,7 @@
         },
         "actorRole": {
           "type": "string",
-          "enum": ["student", "admin1", "admin2", "management"]
+          "enum": ["student", "admin1", "admin2", "management", "system"]
         },
         "action": {
           "type": "string",
@@ -685,7 +849,7 @@
         },
         "targetType": {
           "type": "string",
-          "enum": ["complaint", "approval", "role", "system"]
+          "enum": ["complaint", "approval", "role", "email", "system"]
         },
         "targetId": {
           "type": "string",
@@ -766,7 +930,20 @@
         },
         "deliveryStatus": {
           "type": "string",
-          "enum": ["pending_free_tier"]
+          "enum": ["Queued", "Sent", "Delivered", "Failed", "pending_free_tier"]
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "retryCount": {
+          "type": "number"
+        },
+        "providerMessageId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
         },
         "reason": {
           "type": "string",
@@ -780,6 +957,10 @@
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
         "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
           "type": "string",
           "format": "date-time"
         }
@@ -797,6 +978,126 @@
         "reason",
         "createdByUid",
         "createdAt"
+      ]
+    },
+    "EmailQueueJob": {
+      "title": "EmailQueueJob",
+      "description": "Idempotent server-processed email queue record with deterministic jobId preventing duplicate deliveries. Recipient email addresses are resolved exclusively server-side by Firebase Cloud Functions.",
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "complaintId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketNumber": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 20,
+          "pattern": "^SJNEX-[0-9]{4}-[0-9]{4}$"
+        },
+        "recipientRole": {
+          "type": "string",
+          "enum": ["student", "admin1", "admin2", "management"]
+        },
+        "recipientLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "templateName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "bodyText": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 4000
+        },
+        "deliveryStatus": {
+          "type": "string",
+          "enum": ["Queued", "Sent", "Delivered", "Failed"]
+        },
+        "retryCount": {
+          "type": "number"
+        },
+        "maxRetries": {
+          "type": "number"
+        },
+        "providerName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "providerMessageId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "lastError": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "jobId",
+        "eventId",
+        "eventType",
+        "complaintId",
+        "ticketNumber",
+        "recipientRole",
+        "recipientLabel",
+        "templateName",
+        "subject",
+        "bodyText",
+        "deliveryStatus",
+        "retryCount",
+        "maxRetries",
+        "providerName",
+        "providerMessageId",
+        "lastError",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
       ]
     },
     "UserPhoto": {
@@ -997,7 +1298,11 @@
     },
     "/emailLogs/{emailLogId}": {
       "schema": { "$ref": "#/entities/EmailLog" },
-      "description": "Email template event records documenting pending free-tier delivery."
+      "description": "Append-only email delivery ledger mirroring real server-side delivery statuses (Queued, Sent, Delivered, Failed)."
+    },
+    "/emailQueue/{jobId}": {
+      "schema": { "$ref": "#/entities/EmailQueueJob" },
+      "description": "Idempotent server-side email queue processed exclusively by Firebase Cloud Functions. Clients may only enqueue Queued jobs without raw recipient emails; Admin SDK updates delivery state."
     }
   }
 }

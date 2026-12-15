@@ -507,6 +507,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [user?.uid, user?.emailVerified, roleRecord?.role]);
 
+  // Mobile/iframe session sync watcher:
+  // If another tab/portal signed out or the mobile browser cleared the auth session while paused,
+  // immediately clear stale React dashboard state and redirect to the role's login page.
+  useEffect(() => {
+    if (!user) return;
+    const currentRole = roleRecord?.role ?? null;
+
+    const verifyActiveSession = async () => {
+      if (portalCheckInFlightRef.current) return;
+      if (document.visibilityState === 'hidden') return;
+      await auth.authStateReady();
+      if (!auth.currentUser) {
+        setUser(null);
+        setProfile(null);
+        setRoleRecord(null);
+        setRoleSlot(null);
+        setNeedsProfileCompletion(false);
+        setAuthError(
+          'Your login session expired or was signed out in another tab. Please sign in again.'
+        );
+        if (currentRole) {
+          navigateToRoute(getRoleLoginRoute(currentRole), { replace: true });
+        }
+      }
+    };
+
+    const handleVisibilityOrFocus = () => {
+      void verifyActiveSession();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+    };
+  }, [user, roleRecord?.role]);
+
   const formatAuthError = useCallback((err: unknown, fallback: string): string => {
     const code = (err as { code?: string })?.code || '';
     const msg = err instanceof Error ? err.message : '';
@@ -831,7 +869,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const completeStudentProfile = useCallback(
     async (details: PendingStudentDetails) => {
-      if (!auth.currentUser) throw new Error('Authentication required.');
+      await auth.authStateReady();
+      if (!auth.currentUser) {
+        throw new Error('Your login session expired. Please sign in again.');
+      }
       await createStudentDocs(auth.currentUser, details);
       const resolvedRole = await loadUserIdentity(auth.currentUser);
       if (resolvedRole) {
@@ -842,12 +883,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const refreshProfile = useCallback(async () => {
+    await auth.authStateReady();
     if (auth.currentUser) {
       await loadUserIdentity(auth.currentUser);
     }
   }, [loadUserIdentity]);
 
   const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    await auth.authStateReady();
     const currentUser = auth.currentUser;
     if (!currentUser || !currentUser.email) {
       throw new Error('You must be signed in to change your password.');
@@ -891,6 +934,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const setPasswordForGoogleAccount = useCallback(async (newPassword: string) => {
+    await auth.authStateReady();
     const currentUser = auth.currentUser;
     if (!currentUser || !currentUser.email) {
       throw new Error('You must be signed in to set a portal password.');

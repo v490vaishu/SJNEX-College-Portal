@@ -2,6 +2,7 @@ import { Timestamp } from 'firebase/firestore';
 
 export type UserRoleType = 'student' | 'admin1' | 'admin2' | 'management';
 export type PrivilegedRoleType = 'admin1' | 'admin2' | 'management';
+export type ActorRoleType = UserRoleType | 'system';
 export type LoginPortalType = UserRoleType;
 
 export interface RoleSlotRecord {
@@ -60,6 +61,7 @@ export const ACADEMIC_YEARS = ['I Year', 'II Year', 'III Year', 'IV Year', 'PG /
 export const SECTIONS = ['A', 'B', 'C', 'D', 'NA'];
 
 export type ComplaintStatus =
+  | 'Pending'
   | 'Submitted'
   | 'Assigned to Admin 1'
   | 'Forwarded to Admin 2'
@@ -67,24 +69,47 @@ export type ComplaintStatus =
   | 'Approved'
   | 'Rejected'
   | 'In Process'
+  | 'Resolved'
   | 'Solved'
   | 'Removed';
+
+export type ManagedStatusValue = 'Pending' | 'In Process' | 'Resolved';
 
 export type HandlerRole = 'admin1' | 'admin2' | 'management' | 'resolved' | 'removed';
 export type ApprovalStatus = 'None' | 'Pending' | 'Approved' | 'Rejected';
+export type EscalationStatus = 'Not Escalated' | 'Escalated';
+export type EmailDeliveryStatus =
+  | 'Queued'
+  | 'Sent'
+  | 'Delivered'
+  | 'Failed'
+  | 'pending_free_tier';
 
 export type HistoryStage =
   | 'Complaint Submitted'
+  | 'Assigned to Admin 1'
+  | 'Admin 1 Viewed'
+  | 'Admin 1 Acknowledged'
   | 'Admin 1 Review'
+  | 'Automatic Escalation'
   | 'Forwarded to Admin 2'
+  | 'Admin 2 Acknowledged'
   | 'Admin 2 Review'
+  | 'Forwarded to Management'
   | 'Management Approval Requested'
+  | 'Management Reviewed'
   | 'Management Approved'
   | 'Management Rejected'
   | 'Approval Forwarded to Admin 1'
+  | 'Status Changed to Pending'
   | 'In Process'
+  | 'Resolved'
   | 'Solved'
+  | 'Email Notification Queued'
   | 'Removed';
+
+export const ESCALATION_WINDOW_HOURS = 72;
+export const ESCALATION_WINDOW_MS = ESCALATION_WINDOW_HOURS * 60 * 60 * 1000;
 
 export const BLUEPRINT_LIMITS = {
   fullName: { min: 2, max: 120 },
@@ -99,6 +124,8 @@ export const BLUEPRINT_LIMITS = {
   description: { min: 15, max: 3000 },
   evidenceNotes: { min: 0, max: 1500 },
   forwardingNote: { min: 5, max: 1000 },
+  forwardingReason: { min: 5, max: 500 },
+  remarks: { min: 0, max: 1500 },
   resolutionDetails: { min: 10, max: 2000 },
   approvalReason: { min: 10, max: 1500 },
   decisionNotes: { min: 5, max: 1500 },
@@ -183,14 +210,43 @@ export interface ComplaintRecord {
   evidenceNotes: string;
   status: ComplaintStatus;
   currentHandlerRole: HandlerRole;
+  assignedAdmin?: HandlerRole;
+  assignedAt?: Timestamp | null;
+  admin1Viewed?: boolean;
+  admin1ViewedAt?: Timestamp | null;
+  admin1ViewedByUid?: string;
+  admin1ViewedByEmail?: string;
+  adminAcknowledged?: boolean;
+  adminAcknowledgedAt?: Timestamp | null;
+  adminAcknowledgedByUid?: string;
+  adminAcknowledgedByEmail?: string;
+  admin1Remarks?: string;
+  admin2Acknowledged?: boolean;
+  admin2AcknowledgedAt?: Timestamp | null;
+  admin2AcknowledgedByUid?: string;
+  admin2Remarks?: string;
+  escalationStatus?: EscalationStatus;
+  escalatedAt?: Timestamp | null;
+  escalationReason?: string;
+  escalationEventId?: string;
   forwardedToAdmin2: boolean;
+  forwardingReason?: string;
   forwardingNote: string;
+  forwardedAt?: Timestamp | null;
+  forwardedToManagement?: boolean;
+  managementForwardReason?: string;
+  managementForwardRemarks?: string;
+  managementForwardedAt?: Timestamp | null;
+  latestRemarks?: string;
   approvalRequestId: string;
   approvalStatus: ApprovalStatus;
   approvalForwardedToAdmin1: boolean;
   managementDecisionNotes: string;
   resolutionDetails: string;
   resolvedByRole: '' | 'admin1' | 'admin2' | 'management';
+  resolvedByUid?: string;
+  resolvedAt?: Timestamp | null;
+  resolutionEventId?: string;
   isRemoved: boolean;
   removalReason: string;
   removedByUid: string;
@@ -214,13 +270,18 @@ export interface ComplaintPrivateLink {
 
 export interface ComplaintHistoryItem {
   historyId: string;
+  eventId?: string;
   complaintId: string;
   ticketNumber: string;
   studentUid: string;
   stage: HistoryStage;
-  actorRole: UserRoleType;
+  eventType?: string;
+  previousValue?: string;
+  newValue?: string;
+  actorRole: ActorRoleType;
   actorUid: string;
   note: string;
+  remarks?: string;
   createdAt: Timestamp | null;
 }
 
@@ -258,9 +319,9 @@ export interface NotificationRecord {
 export interface AuditLogRecord {
   logId: string;
   actorUid: string;
-  actorRole: UserRoleType;
+  actorRole: ActorRoleType;
   action: string;
-  targetType: 'complaint' | 'approval' | 'role' | 'system';
+  targetType: 'complaint' | 'approval' | 'role' | 'email' | 'system';
   targetId: string;
   ticketNumber: string;
   details: string;
@@ -269,6 +330,7 @@ export interface AuditLogRecord {
 
 export interface EmailLogRecord {
   emailLogId: string;
+  eventId?: string;
   complaintId: string;
   ticketNumber: string;
   recipientRole: UserRoleType;
@@ -276,10 +338,38 @@ export interface EmailLogRecord {
   subject: string;
   templateName: string;
   bodyPreview: string;
-  deliveryStatus: 'pending_free_tier';
+  deliveryStatus: EmailDeliveryStatus;
   reason: string;
+  retryCount?: number;
+  providerMessageId?: string;
   createdByUid: string;
   createdAt: Timestamp | null;
+  updatedAt?: Timestamp | null;
+}
+
+export interface EmailQueueJobRecord {
+  jobId: string;
+  eventId: string;
+  eventType: string;
+  complaintId: string;
+  ticketNumber: string;
+  recipientRole: UserRoleType;
+  recipientLabel: string;
+  templateName: string;
+  subject: string;
+  bodyText: string;
+  deliveryStatus: 'Queued' | 'Sent' | 'Delivered' | 'Failed';
+  retryCount: number;
+  maxRetries: number;
+  providerName: string;
+  providerMessageId: string;
+  lastError: string;
+  createdByUid: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+  sentAt?: Timestamp | null;
+  deliveredAt?: Timestamp | null;
+  nextRetryAt?: Timestamp | null;
 }
 
 export function formatTimestamp(ts: Timestamp | null | undefined): string {
@@ -322,8 +412,17 @@ export function tsToMillis(ts: Timestamp | null | undefined): number {
   }
 }
 
+export function isResolvedStatus(status: ComplaintStatus): boolean {
+  return status === 'Resolved' || status === 'Solved';
+}
+
+export function isTerminalStatus(status: ComplaintStatus): boolean {
+  return isResolvedStatus(status) || status === 'Removed';
+}
+
 export function isPendingStatus(status: ComplaintStatus): boolean {
   return (
+    status === 'Pending' ||
     status === 'Submitted' ||
     status === 'Assigned to Admin 1' ||
     status === 'Forwarded to Admin 2' ||
@@ -333,7 +432,21 @@ export function isPendingStatus(status: ComplaintStatus): boolean {
   );
 }
 
-export function roleLabel(role: UserRoleType | ''): string {
+export function assignedLevelLabel(complaint: Pick<ComplaintRecord, 'currentHandlerRole' | 'assignedAdmin' | 'status'>): string {
+  if (isResolvedStatus(complaint.status) || complaint.currentHandlerRole === 'resolved') {
+    return 'Resolved';
+  }
+  if (complaint.status === 'Removed' || complaint.currentHandlerRole === 'removed') {
+    return 'Removed';
+  }
+  const role = complaint.assignedAdmin || complaint.currentHandlerRole;
+  if (role === 'admin1') return 'Admin 1';
+  if (role === 'admin2') return 'Admin 2';
+  if (role === 'management') return 'Management';
+  return 'Admin 1';
+}
+
+export function roleLabel(role: ActorRoleType | ''): string {
   switch (role) {
     case 'student':
       return 'Student';
@@ -343,6 +456,8 @@ export function roleLabel(role: UserRoleType | ''): string {
       return 'Admin 2';
     case 'management':
       return 'Management';
+    case 'system':
+      return 'SJNEX System';
     default:
       return 'Unassigned';
   }

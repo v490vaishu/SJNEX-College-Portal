@@ -46,6 +46,8 @@ import {
   formatShortDate,
   formatTimestamp,
   isPendingStatus,
+  isResolvedStatus,
+  isTerminalStatus,
   roleLabel,
   tsToMillis,
 } from '../../types/sjnex';
@@ -54,7 +56,9 @@ import {
   markAllNotificationsRead,
   provisionStaffMemberByManagement,
   removeComplaintByManagement,
+  resolveComplaintDirectly,
   toggleNotificationRead,
+  updateComplaintStatus,
   updateUserRoleByManagement,
 } from '../../services/complaintService';
 import {
@@ -127,6 +131,9 @@ export const ManagementDashboard: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [decisionNotesMap, setDecisionNotesMap] = useState<Record<string, string>>({});
+  const [mgmtStatusChoice, setMgmtStatusChoice] = useState<'Pending' | 'In Process'>('In Process');
+  const [mgmtStatusRemarks, setMgmtStatusRemarks] = useState('');
+  const [mgmtResolutionText, setMgmtResolutionText] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -305,7 +312,7 @@ export const ManagementDashboard: React.FC = () => {
 
   const counts = useMemo(() => {
     const total = activeComplaints.length;
-    const solved = activeComplaints.filter((c) => c.status === 'Solved').length;
+    const solved = activeComplaints.filter((c) => isResolvedStatus(c.status)).length;
     const pending = activeComplaints.filter((c) => isPendingStatus(c.status)).length;
     const inProcess = activeComplaints.filter((c) => c.status === 'In Process').length;
     const approvalRequests = pendingApprovals.length;
@@ -354,6 +361,42 @@ export const ManagementDashboard: React.FC = () => {
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to record approval decision.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleManagementStatusUpdate = async (e: React.FormEvent, complaint: ComplaintRecord) => {
+    e.preventDefault();
+    setBusy(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await updateComplaintStatus(complaint, 'management', mgmtStatusChoice, mgmtStatusRemarks);
+      setMgmtStatusRemarks('');
+      setSuccessMsg(
+        `Status updated to ${mgmtStatusChoice}. In-app notification sent to Student (email notification pending backend configuration).`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to update complaint status.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleManagementResolve = async (e: React.FormEvent, complaint: ComplaintRecord) => {
+    e.preventDefault();
+    setBusy(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await resolveComplaintDirectly(complaint, 'management', mgmtResolutionText);
+      setMgmtResolutionText('');
+      setSuccessMsg(
+        'Complaint marked as Resolved by Management. In-app notifications sent to Student, Admin 1, and Admin 2 (email notifications pending backend configuration).'
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to resolve complaint.');
     } finally {
       setBusy(false);
     }
@@ -466,7 +509,7 @@ export const ManagementDashboard: React.FC = () => {
 
   const getFilteredComplaints = (mode: 'all' | 'solved' | 'pending' | 'in-process') => {
     let base = activeComplaints;
-    if (mode === 'solved') base = activeComplaints.filter((c) => c.status === 'Solved');
+    if (mode === 'solved') base = activeComplaints.filter((c) => isResolvedStatus(c.status));
     if (mode === 'pending') base = activeComplaints.filter((c) => isPendingStatus(c.status));
     if (mode === 'in-process') base = activeComplaints.filter((c) => c.status === 'In Process');
 
@@ -740,6 +783,93 @@ export const ManagementDashboard: React.FC = () => {
                   </button>
                 </div>
               </div>
+            )}
+
+            {/* Management Executive Status Update & Direct Resolution (Universal 3-Party Emails) */}
+            {!isTerminalStatus(c.status) && (
+              <>
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
+                  <div>
+                    <h3 className="text-base font-bold text-[#172554]">
+                      Update Status &amp; Remarks
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Set ticket to Pending or In Process with remarks and email the student automatically.
+                    </p>
+                  </div>
+                  <form
+                    onSubmit={(e) => void handleManagementStatusUpdate(e, c)}
+                    className="space-y-3"
+                  >
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['Pending', 'In Process'] as const).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setMgmtStatusChoice(st)}
+                          className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                            mgmtStatusChoice === st
+                              ? st === 'In Process'
+                                ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                                : 'bg-orange-600 text-white border-orange-600'
+                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={mgmtStatusRemarks}
+                      onChange={(e) => setMgmtStatusRemarks(e.target.value)}
+                      placeholder="Enter Management status update remarks..."
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] shadow-xs cursor-pointer disabled:opacity-60"
+                    >
+                      {busy ? 'Updating...' : `Save Status as ${mgmtStatusChoice}`}
+                    </button>
+                  </form>
+                </div>
+
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
+                  <div>
+                    <h3 className="text-base font-bold text-[#172554]">
+                      Direct Executive Resolution
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Mark as Resolved and send in-app notifications to Student, Admin 1, and Admin 2 (email notifications pending backend configuration).
+                    </p>
+                  </div>
+                  <form
+                    onSubmit={(e) => void handleManagementResolve(e, c)}
+                    className="space-y-3"
+                  >
+                    <textarea
+                      required
+                      rows={3}
+                      minLength={BLUEPRINT_LIMITS.resolutionDetails.min}
+                      maxLength={BLUEPRINT_LIMITS.resolutionDetails.max}
+                      value={mgmtResolutionText}
+                      onChange={(e) => setMgmtResolutionText(e.target.value)}
+                      placeholder="Enter final Management resolution remarks..."
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm cursor-pointer disabled:opacity-60"
+                    >
+                      {busy ? 'Resolving...' : 'Mark as Resolved & Notify All 3 Parties'}
+                    </button>
+                  </form>
+                </div>
+              </>
             )}
 
             {/* Quick link to Remove Complaint */}

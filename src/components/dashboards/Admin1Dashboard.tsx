@@ -26,14 +26,18 @@ import {
   formatShortDate,
   formatTimestamp,
   isPendingStatus,
+  isResolvedStatus,
+  isTerminalStatus,
   tsToMillis,
 } from '../../types/sjnex';
 import {
+  acknowledgeComplaintByAdmin1,
   forwardComplaintToAdmin2,
   markAllNotificationsRead,
-  markComplaintInProcess,
+  recordAdmin1Viewed,
   resolveComplaintDirectly,
   toggleNotificationRead,
+  updateComplaintStatus,
 } from '../../services/complaintService';
 import {
   DashboardShell,
@@ -66,8 +70,11 @@ export const Admin1Dashboard: React.FC = () => {
   const [loadingTimeline, setLoadingTimeline] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [ackRemarks, setAckRemarks] = useState('');
+  const [statusChoice, setStatusChoice] = useState<'Pending' | 'In Process'>('In Process');
+  const [statusRemarks, setStatusRemarks] = useState('');
   const [resolutionText, setResolutionText] = useState('');
-  const [inProcessNote, setInProcessNote] = useState('');
+  const [forwardReason, setForwardReason] = useState('');
   const [forwardNote, setForwardNote] = useState('');
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -137,7 +144,10 @@ export const Admin1Dashboard: React.FC = () => {
       },
       (err) => {
         setLoadingTimeline(false);
-        handleFirestoreError(err, OperationType.LIST, 'complaintHistory');
+        console.warn('Unable to load complaint timeline:', err);
+        setActionError(
+          'Unable to load workflow timeline. If your session expired or was signed out in another tab, please sign in again.'
+        );
       }
     );
     return unsub;
@@ -146,11 +156,15 @@ export const Admin1Dashboard: React.FC = () => {
   const counts = useMemo(() => {
     const total = complaints.length;
     const newCount = complaints.filter(
-      (c) => c.status === 'Assigned to Admin 1' || c.status === 'Submitted'
+      (c) =>
+        c.currentHandlerRole === 'admin1' &&
+        !isTerminalStatus(c.status) &&
+        !c.adminAcknowledged &&
+        c.escalationStatus !== 'Escalated'
     ).length;
     const pending = complaints.filter((c) => isPendingStatus(c.status)).length;
     const inProcess = complaints.filter((c) => c.status === 'In Process').length;
-    const solved = complaints.filter((c) => c.status === 'Solved').length;
+    const solved = complaints.filter((c) => isResolvedStatus(c.status)).length;
     return { total, newCount, pending, inProcess, solved };
   }, [complaints]);
 
@@ -164,10 +178,28 @@ export const Admin1Dashboard: React.FC = () => {
     [complaints, selectedComplaintId]
   );
 
+  // Automatically record Admin 1 view timestamp when Admin 1 opens an unviewed ticket
+  useEffect(() => {
+    if (
+      selectedComplaint &&
+      selectedComplaint.admin1Viewed !== true &&
+      selectedComplaint.currentHandlerRole === 'admin1' &&
+      selectedComplaint.escalationStatus !== 'Escalated' &&
+      !isTerminalStatus(selectedComplaint.status)
+    ) {
+      void recordAdmin1Viewed(selectedComplaint).catch((err) => {
+        console.warn('Unable to record Admin 1 view timestamp:', err);
+      });
+    }
+  }, [selectedComplaint]);
+
   const openComplaintDetail = (complaintId: string) => {
     setSelectedComplaintId(complaintId);
+    setAckRemarks('');
+    setStatusChoice('In Process');
+    setStatusRemarks('');
     setResolutionText('');
-    setInProcessNote('');
+    setForwardReason('');
     setForwardNote('');
     setActionError(null);
     setActionSuccess(null);
@@ -177,21 +209,25 @@ export const Admin1Dashboard: React.FC = () => {
     let base = complaints;
     if (tab === 'new') {
       base = complaints.filter(
-        (c) => c.status === 'Assigned to Admin 1' || c.status === 'Submitted'
+        (c) =>
+          c.currentHandlerRole === 'admin1' &&
+          !isTerminalStatus(c.status) &&
+          !c.adminAcknowledged &&
+          c.escalationStatus !== 'Escalated'
       );
     } else if (tab === 'pending') {
       base = complaints.filter((c) => isPendingStatus(c.status));
     } else if (tab === 'in-process') {
       base = complaints.filter((c) => c.status === 'In Process');
     } else if (tab === 'solved') {
-      base = complaints.filter((c) => c.status === 'Solved');
+      base = complaints.filter((c) => isResolvedStatus(c.status));
     } else if (tab === 'forward') {
       base = complaints.filter(
         (c) =>
-          c.status !== 'Solved' &&
-          c.status !== 'Removed' &&
+          !isTerminalStatus(c.status) &&
           c.currentHandlerRole === 'admin1' &&
-          !c.forwardedToAdmin2
+          !c.forwardedToAdmin2 &&
+          c.escalationStatus !== 'Escalated'
       );
     }
 
@@ -206,15 +242,37 @@ export const Admin1Dashboard: React.FC = () => {
     );
   };
 
-  const handleMarkInProcess = async () => {
+  const handleAcknowledge = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!selectedComplaint) return;
     setActionBusy(true);
     setActionError(null);
     setActionSuccess(null);
     try {
-      await markComplaintInProcess(selectedComplaint, 'admin1', inProcessNote);
-      setInProcessNote('');
-      setActionSuccess('Complaint status updated to In Process.');
+      await acknowledgeComplaintByAdmin1(selectedComplaint, ackRemarks);
+      setAckRemarks('');
+      setActionSuccess(
+        'Complaint acknowledged by Admin 1. In-app notification sent to Student (email notification pending backend configuration).'
+      );
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to acknowledge complaint.');
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleStatusUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedComplaint) return;
+    setActionBusy(true);
+    setActionError(null);
+    setActionSuccess(null);
+    try {
+      await updateComplaintStatus(selectedComplaint, 'admin1', statusChoice, statusRemarks);
+      setStatusRemarks('');
+      setActionSuccess(
+        `Complaint status updated to ${statusChoice}. In-app notification sent to Student (email notification pending backend configuration).`
+      );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to update status.');
     } finally {
@@ -232,7 +290,7 @@ export const Admin1Dashboard: React.FC = () => {
       await resolveComplaintDirectly(selectedComplaint, 'admin1', resolutionText);
       setResolutionText('');
       setActionSuccess(
-        'Complaint marked as Solved. Notifications dispatched to Student, Admin 2, and Management.'
+        'Complaint marked as Resolved. In-app notifications sent to Student, Admin 2, and Management (email notifications pending backend configuration).'
       );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to resolve complaint.');
@@ -248,9 +306,12 @@ export const Admin1Dashboard: React.FC = () => {
     setActionError(null);
     setActionSuccess(null);
     try {
-      await forwardComplaintToAdmin2(selectedComplaint, forwardNote);
+      await forwardComplaintToAdmin2(selectedComplaint, forwardReason, forwardNote);
+      setForwardReason('');
       setForwardNote('');
-      setActionSuccess('Complaint forwarded to Admin 2 with notification logged.');
+      setActionSuccess(
+        'Complaint forwarded to Admin 2. In-app notifications sent (privacy-safe email notifications pending backend configuration).'
+      );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to forward complaint.');
     } finally {
@@ -323,7 +384,22 @@ export const Admin1Dashboard: React.FC = () => {
                     {formatShortDate(c.createdAt)}
                   </td>
                   <td className="py-3.5 px-4">
-                    <StatusBadge status={c.status} />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge status={c.status} />
+                      {c.escalationStatus === 'Escalated' ? (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300">
+                          Auto-Escalated (72h)
+                        </span>
+                      ) : c.adminAcknowledged ? (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Acknowledged
+                        </span>
+                      ) : !isTerminalStatus(c.status) && c.currentHandlerRole === 'admin1' ? (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          Needs Ack
+                        </span>
+                      ) : null}
+                    </div>
                   </td>
                   <td className="py-3.5 px-4 text-right">
                     <button
@@ -345,13 +421,9 @@ export const Admin1Dashboard: React.FC = () => {
 
   // Complaint Details & Workflow Action Workspace
   const renderDetailView = (c: ComplaintRecord) => {
-    const isTerminal = c.status === 'Solved' || c.status === 'Removed';
-    const canAdmin1Act =
-      !isTerminal &&
-      (c.currentHandlerRole === 'admin1' ||
-        c.status === 'Assigned to Admin 1' ||
-        c.status === 'In Process' ||
-        c.approvalForwardedToAdmin1);
+    const isTerminal = isTerminalStatus(c.status);
+    const isEscalatedAway = c.escalationStatus === 'Escalated' || c.currentHandlerRole !== 'admin1';
+    const canAdmin1Act = !isTerminal && !isEscalatedAway;
 
     return (
       <div className="space-y-6">
@@ -370,7 +442,7 @@ export const Admin1Dashboard: React.FC = () => {
             <ShieldCheck className="w-5 h-5" />
           </div>
           <p className="text-xs text-teal-50 leading-relaxed">
-            <strong className="text-[#FEF3C7]">Privacy-Enforced Admin 1 View:</strong> Student personal identity (name, roll number, email) is strictly isolated by Firestore Security Rules and never loaded on this console.
+            <strong className="text-[#FEF3C7]">Privacy-Enforced Admin 1 View:</strong> Student personal identity (name, roll number, email) is strictly isolated by Firestore Security Rules and never loaded on this console or included in Admin emails.
           </p>
         </div>
 
@@ -405,6 +477,48 @@ export const Admin1Dashboard: React.FC = () => {
                 <span>Location: <strong className="text-[#172554]">{c.location}</strong></span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums">{formatTimestamp(c.createdAt)}</span>
+              </div>
+
+              {/* SLA / View / Acknowledgement Indicators */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+                <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    Admin 1 Viewed
+                  </p>
+                  <p className="text-xs font-bold text-[#172554] mt-1">
+                    {c.admin1Viewed ? `Yes · ${formatShortDate(c.admin1ViewedAt)}` : 'Recording View...'}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    Acknowledgement
+                  </p>
+                  <p
+                    className={`text-xs font-bold mt-1 ${
+                      c.adminAcknowledged ? 'text-emerald-700' : 'text-orange-600'
+                    }`}
+                  >
+                    {c.adminAcknowledged
+                      ? `Acknowledged · ${formatShortDate(c.adminAcknowledgedAt)}`
+                      : 'Pending Admin 1 Acknowledgement'}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                    Escalation Mode
+                  </p>
+                  <p
+                    className={`text-xs font-bold mt-1 ${
+                      c.escalationStatus === 'Escalated' ? 'text-orange-700' : 'text-slate-700'
+                    }`}
+                  >
+                    {c.escalationStatus === 'Escalated'
+                      ? 'Escalated to Admin 2'
+                      : c.adminAcknowledged
+                        ? 'Acknowledged by Admin 1'
+                        : 'Manual Escalation (Spark Free Plan)'}
+                  </p>
+                </div>
               </div>
 
               <div className="pt-3 border-t border-slate-100">
@@ -454,50 +568,110 @@ export const Admin1Dashboard: React.FC = () => {
                 </p>
               </div>
             ) : !canAdmin1Act ? (
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
-                <h3 className="text-base font-bold text-[#172554]">Currently With {c.currentHandlerRole.toUpperCase()}</h3>
-                <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
-                  This ticket has been forwarded to Admin 2 / Management. Once Management approves and Admin 2 forwards the decision back, Admin 1 execution actions will re-activate automatically.
+              <div className="bg-white border-2 border-orange-200 rounded-2xl p-6 shadow-sm space-y-2">
+                <h3 className="text-base font-bold text-[#172554]">
+                  {c.escalationStatus === 'Escalated'
+                    ? 'Transferred — Auto-Escalated to Admin 2 (72h)'
+                    : `Transferred — Currently With ${c.currentHandlerRole.toUpperCase()}`}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {c.escalationStatus === 'Escalated'
+                    ? 'This complaint was automatically transferred to Admin 2 because it was not both viewed and acknowledged within 72 hours. Admin 1 edit actions are locked.'
+                    : 'This ticket has been forwarded to Admin 2 / Management. Once Management approves and Admin 2 forwards the directive back, Admin 1 execution actions will re-activate automatically.'}
                 </p>
               </div>
             ) : (
               <>
-                {/* Action 1: Direct Resolution */}
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
-                  <div>
-                    <h3 className="text-base font-bold text-[#172554]">Action 1: Directly Solve</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Move to In Process while working, then record resolution details to mark as Solved and notify Student, Admin 2, and Management.
-                    </p>
-                  </div>
-
-                  {c.status !== 'In Process' && (
-                    <div className="pb-4 border-b border-slate-100 space-y-2.5">
+                {/* Step 1: Approve / Acknowledge Complaint (Cancels 72h Escalation) */}
+                {!c.adminAcknowledged && (
+                  <div className="bg-gradient-to-br from-teal-50/80 to-white border-2 border-[#0F766E]/40 rounded-2xl p-6 shadow-sm space-y-3">
+                    <div>
+                      <h3 className="text-base font-bold text-[#172554]">
+                        Step 1: Approve / Acknowledge Complaint
+                      </h3>
+                      <p className="text-xs text-slate-600 mt-1">
+                        Explicitly acknowledges receipt and sends an in-app update to the student (email notification pending backend configuration). Does <strong>not</strong> mark the complaint as Resolved.
+                      </p>
+                    </div>
+                    <form onSubmit={handleAcknowledge} className="space-y-3">
                       <input
                         type="text"
-                        value={inProcessNote}
-                        onChange={(e) => setInProcessNote(e.target.value)}
-                        placeholder="Optional progress note (e.g., Electrician assigned to Block B)"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 focus:border-[#0F766E]"
+                        value={ackRemarks}
+                        onChange={(e) => setAckRemarks(e.target.value)}
+                        placeholder="Optional acknowledgement remarks (e.g., Scheduled site inspection)"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-teal-200 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 focus:border-[#0F766E]"
                       />
                       <button
-                        type="button"
+                        type="submit"
                         disabled={actionBusy}
-                        onClick={() => void handleMarkInProcess()}
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                        className="w-full py-2.5 px-4 rounded-xl bg-[#0F766E] text-white text-sm font-bold hover:bg-[#115E59] shadow-sm transition-colors cursor-pointer disabled:opacity-60"
                       >
-                        Mark as In Process
+                        {actionBusy ? 'Acknowledging...' : 'Approve / Acknowledge Complaint'}
                       </button>
-                    </div>
-                  )}
+                    </form>
+                  </div>
+                )}
 
+                {/* Step 2: Status Management (Pending / In Process + Remarks) */}
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
+                  <div>
+                    <h3 className="text-base font-bold text-[#172554]">Update Status &amp; Remarks</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Update status to Pending or In Process with remarks and notify the student automatically.
+                    </p>
+                  </div>
+                  <form onSubmit={handleStatusUpdate} className="space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['Pending', 'In Process'] as const).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setStatusChoice(st)}
+                          className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                            statusChoice === st
+                              ? st === 'In Process'
+                                ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                                : 'bg-orange-600 text-white border-orange-600'
+                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={statusRemarks}
+                      onChange={(e) => setStatusRemarks(e.target.value)}
+                      placeholder="Enter remarks explaining current progress..."
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={actionBusy}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      {actionBusy ? 'Updating...' : `Save Status as ${statusChoice}`}
+                    </button>
+                  </form>
+                </div>
+
+                {/* Step 3: Direct Resolution (Universal 3-Party Resolution Emails) */}
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
+                  <div>
+                    <h3 className="text-base font-bold text-[#172554]">Mark as Resolved</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Closes the complaint and sends in-app notifications to Student, Admin 2, and Management (email notifications pending backend configuration).
+                    </p>
+                  </div>
                   <form onSubmit={handleDirectSolve} className="space-y-3">
                     <label className="block text-xs font-semibold text-[#172554]">
-                      Resolution Details <span className="text-rose-600">*</span>
+                      Resolution Remarks <span className="text-rose-600">*</span>
                     </label>
                     <textarea
                       required
-                      rows={4}
+                      rows={3}
                       minLength={BLUEPRINT_LIMITS.resolutionDetails.min}
                       maxLength={BLUEPRINT_LIMITS.resolutionDetails.max}
                       value={resolutionText}
@@ -510,34 +684,51 @@ export const Admin1Dashboard: React.FC = () => {
                       disabled={actionBusy}
                       className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
                     >
-                      {actionBusy ? 'Saving...' : 'Mark as Solved & Notify All'}
+                      {actionBusy ? 'Saving...' : 'Mark as Resolved & Notify All 3 Parties'}
                     </button>
                   </form>
                 </div>
 
-                {/* Action 2: Forward to Admin 2 */}
+                {/* Step 4: Forward to Admin 2 */}
                 {!c.forwardedToAdmin2 && (
                   <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
                     <div>
-                      <h3 className="text-base font-bold text-[#172554]">Action 2: Forward to Admin 2</h3>
+                      <h3 className="text-base font-bold text-[#172554]">Forward to Admin 2</h3>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Escalate when higher departmental authority or Management approval is required.
+                        Manually transfer to Admin 2 with reason and remarks. Sends privacy-safe alerts to Admin 2, Student, and Admin 1.
                       </p>
                     </div>
                     <form onSubmit={handleForwardToAdmin2} className="space-y-3">
-                      <label className="block text-xs font-semibold text-[#172554]">
-                        Forwarding Note <span className="text-rose-600">*</span>
-                      </label>
-                      <textarea
-                        required
-                        rows={3}
-                        minLength={BLUEPRINT_LIMITS.forwardingNote.min}
-                        maxLength={BLUEPRINT_LIMITS.forwardingNote.max}
-                        value={forwardNote}
-                        onChange={(e) => setForwardNote(e.target.value)}
-                        placeholder="Explain why this ticket requires Admin 2 review..."
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 focus:border-[#0F766E]"
-                      />
+                      <div>
+                        <label className="block text-xs font-semibold text-[#172554] mb-1">
+                          Forwarding Reason <span className="text-rose-600">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          minLength={BLUEPRINT_LIMITS.forwardingReason.min}
+                          maxLength={BLUEPRINT_LIMITS.forwardingReason.max}
+                          value={forwardReason}
+                          onChange={(e) => setForwardReason(e.target.value)}
+                          placeholder="e.g., Requires departmental approval or maintenance vendor"
+                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 focus:border-[#0F766E]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#172554] mb-1">
+                          Forwarding Remarks <span className="text-rose-600">*</span>
+                        </label>
+                        <textarea
+                          required
+                          rows={3}
+                          minLength={BLUEPRINT_LIMITS.forwardingNote.min}
+                          maxLength={BLUEPRINT_LIMITS.forwardingNote.max}
+                          value={forwardNote}
+                          onChange={(e) => setForwardNote(e.target.value)}
+                          placeholder="Add context and observations for Admin 2 (do not include student personal details)..."
+                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 focus:border-[#0F766E]"
+                        />
+                      </div>
                       <button
                         type="submit"
                         disabled={actionBusy}

@@ -8,12 +8,15 @@
    - `userRoles/{oldUid}.isActive` becomes `false` in the same atomic batch.
    - `userRoles/{newUid}` is set to `role == roleId && isActive == true` in the same atomic batch (and cannot convert an active `student` account).
    - An immutable `auditLogs/{lastTransferAuditId}` record is created in the same atomic batch.
-4. **Post-Transfer Bootstrap Lockdown:** `isBootstrappedManagement()` ONLY applies while `/roleSlots/management` does not exist. The instant `/roleSlots/management` is initialized, even the original bootstrap email has zero privileges once the role is transferred to another account.
-5. **No Privileged Account Detail Leakage:** `/roleSlots/{roleId}` `allow get` is restricted strictly to the current active slot holder (`existing().activeUid == request.auth.uid`) or Management. Students and unauthorized accounts receive `PERMISSION_DENIED` and never learn who holds any privileged role.
-6. **Strict Role Privacy (Zero PII Leakage):** `complaints/{complaintId}` and `complaintHistory/{historyId}` contain zero student identity fields (`studentName`, `rollNumber`, `collegeEmail`, phone). Student PII is isolated in `users/{uid}`, `userPhotos/{uid}`, and `complaintPrivateLinks/{complaintId}` (Management read-only; Admin 1 & Admin 2 blocked).
-7. **Verified Identity Enforcement:** All authenticated writes, singleton role checks, and bootstrapped Management checks require `request.auth.token.email_verified == true`.
-8. **Immutable Audit Trail & Soft Delete Only:** Complaints, history entries, private links, audit logs, email logs, and role slots cannot be deleted from client SDKs (`allow delete: if false`).
-9. **Institution-Controlled Recovery (Zero Public Backdoor):** No public recovery or self-claim UI exists. Permanent loss of an active privileged account is recovered strictly by an institutional Firebase Project Owner via Firebase Console (`sjnex-1a8b9`).
+4. **Strict Role Privacy (Zero PII Leakage):** `complaints/{complaintId}`, `complaintHistory/{historyId}`, and Admin 1 / Admin 2 `emailQueue/{jobId}` & `emailLogs/{emailLogId}` payloads contain zero student identity fields (`studentName`, `rollNumber`, `collegeEmail`, phone, address). Student PII is isolated in `users/{uid}`, `userPhotos/{uid}`, and `complaintPrivateLinks/{complaintId}` (Management read-only; Admin 1 & Admin 2 blocked).
+5. **Verified Identity Enforcement:** All authenticated writes and singleton role checks require `request.auth.token.email_verified == true`.
+6. **Immutable Audit Trail & Soft Delete Only:** Complaints, history entries, private links, audit logs, email logs, email queue jobs, and role slots cannot be deleted from client SDKs (`allow delete: if false`).
+7. **Server-Side-Only Escalation & Email Delivery (`/emailQueue/{jobId}`):**
+   - Clients can ONLY create `emailQueue/{jobId}` records with `deliveryStatus == 'Queued'`, `retryCount == 0`, `providerMessageId == ''`, and zero raw recipient emails.
+   - Client SDKs can NEVER update `emailQueue` or `emailLogs` to `Sent`, `Delivered`, or `Failed` (`allow update: if false`). Only server-side Firebase Cloud Functions (Admin SDK) resolve recipient emails from `/roleSlots/{role}` and `/complaintPrivateLinks/{complaintId}`, dispatch via provider, and update delivery status.
+   - Students can NEVER modify complaint status, acknowledgement flags, escalation status, or resolution fields (`allow update` blocks students entirely).
+   - Terminal complaints (`Resolved`, `Solved`, `Removed`) cannot be modified by Admin 1, Admin 2, or Management (`isNotTerminal(existing())`).
+   - Escalated complaints (`escalationStatus == 'Escalated'`) cannot be modified by Admin 1; they are strictly handled by Admin 2 or Management.
 
 ## 2. Adversarial Payloads Matrix (Must Return PERMISSION_DENIED)
 
@@ -23,15 +26,19 @@
 4. **Admin 1 Soft-Removing a Complaint (`complaints/c1`):** Admin 1 updates `isRemoved: true`. -> `PERMISSION_DENIED`.
 5. **Orphan Complaint Without Private Identity Link (`complaints/c_orphan`):** Student creates complaint without atomic `complaintPrivateLinks`. -> `PERMISSION_DENIED`.
 6. **Shadow Field Injection (`complaints/c1`):** Extra ghost field in payload. -> `PERMISSION_DENIED`.
-7. **Email Verification Spoofing (Unverified Bootstrapped Email):** `email == 'v490vaishu@gmail.com'`, `email_verified == false`. -> `PERMISSION_DENIED`.
+7. **Email Verification Spoofing:** Unverified user attempts privileged write. -> `PERMISSION_DENIED`.
 8. **Student Reading Another Student's Complaint (`complaints/c_other`):** Wrong `studentUid`. -> `PERMISSION_DENIED`.
-9. **Modifying Terminal Solved Complaint (`complaints/c_solved`):** Admin 1 mutates `Solved` ticket. -> `PERMISSION_DENIED`.
-10. **Tampering with Audit Logs (`auditLogs/log1`):** Any user updates or deletes `auditLogs`. -> `PERMISSION_DENIED`.
-11. **Counter Jump Attack (`counters/tickets_2026`):** `lastNumber` incremented by > 1. -> `PERMISSION_DENIED`.
-12. **Client Timestamp Forgery & Resource Poisoning:** Invalid path characters or forged timestamp. -> `PERMISSION_DENIED`.
-13. **Duplicate Active Admin 1 Creation (`userRoles/admin1_second`):** Management or any user attempts to create/activate a second `admin1` when `/roleSlots/admin1` already exists. -> `PERMISSION_DENIED`.
-14. **Unauthorized Role Transfer Hijack (`roleSlots/admin1`):** Management, Admin 2, or Student attempts to update `/roleSlots/admin1` while `activeUid` is Admin 1. -> `PERMISSION_DENIED`.
-15. **Non-Atomic Transfer Skipping Revocation (`roleSlots/admin1`):** Current Admin 1 tries to update `/roleSlots/admin1` without setting own `userRoles/{oldUid}.isActive = false` or without writing `auditLogs/{lastTransferAuditId}` in the same batch. -> `PERMISSION_DENIED`.
-16. **Revoked Old Role Holder Accessing Protected Data (`complaints` / `auditLogs`):** Previous Admin 1 / Admin 2 / Management attempts to read or write protected collections after transfer. -> `PERMISSION_DENIED`.
-17. **Unauthorized Role Slot Discovery (`roleSlots/admin1`):** Student or unauthorized second account calls `get` on `/roleSlots/admin1` to inspect privileged email/UID. -> `PERMISSION_DENIED`.
-18. **Cross-Role Stacking (`roleSlots/admin2`):** Active Admin 1 tries to hold `/roleSlots/admin2` simultaneously. -> `PERMISSION_DENIED`.
+9. **Student Mutating Own Complaint Status (`complaints/c1`):** Student attempts to set `status: 'Resolved'` or `adminAcknowledged: true`. -> `PERMISSION_DENIED`.
+10. **Modifying Terminal Resolved/Solved Complaint (`complaints/c_resolved`):** Admin 1, Admin 2, or Management mutates `Resolved`/`Solved` ticket. -> `PERMISSION_DENIED`.
+11. **Admin 1 Mutating Escalated Complaint (`complaints/c_escalated`):** Admin 1 attempts to acknowledge or change status after 72-hour automatic escalation to Admin 2. -> `PERMISSION_DENIED`.
+12. **Tampering with Audit Logs (`auditLogs/log1`):** Any user updates or deletes `auditLogs`. -> `PERMISSION_DENIED`.
+13. **Counter Jump Attack (`counters/tickets_2026`):** `lastNumber` incremented by > 1. -> `PERMISSION_DENIED`.
+14. **Client Timestamp Forgery & Resource Poisoning:** Invalid path characters or forged timestamp. -> `PERMISSION_DENIED`.
+15. **Duplicate Active Admin 1 Creation (`userRoles/admin1_second`):** Management or any user attempts to create/activate a second `admin1` when `/roleSlots/admin1` already exists. -> `PERMISSION_DENIED`.
+16. **Unauthorized Role Transfer Hijack (`roleSlots/admin1`):** Management, Admin 2, or Student attempts to update `/roleSlots/admin1` while `activeUid` is Admin 1. -> `PERMISSION_DENIED`.
+17. **Non-Atomic Transfer Skipping Revocation (`roleSlots/admin1`):** Current Admin 1 tries to update `/roleSlots/admin1` without setting own `userRoles/{oldUid}.isActive = false` or without writing `auditLogs/{lastTransferAuditId}` in the same batch. -> `PERMISSION_DENIED`.
+18. **Revoked Old Role Holder Accessing Protected Data (`complaints` / `auditLogs`):** Previous Admin 1 / Admin 2 / Management attempts to read or write protected collections after transfer. -> `PERMISSION_DENIED`.
+19. **Unauthorized Role Slot Discovery (`roleSlots/admin1`):** Student or unauthorized second account calls `get` on `/roleSlots/admin1`. -> `PERMISSION_DENIED`.
+20. **Cross-Role Stacking (`roleSlots/admin2`):** Active Admin 1 tries to hold `/roleSlots/admin2` simultaneously. -> `PERMISSION_DENIED`.
+21. **Email Queue Delivery Spoofing (`emailQueue/job1`):** Client creates `emailQueue/job1` with `deliveryStatus: 'Delivered'` or attempts to update `emailQueue/job1`. -> `PERMISSION_DENIED`.
+22. **Admin 1/2 Reading Email Queue (`emailQueue/job1`):** Admin 1, Admin 2, or Student reads `/emailQueue` (Management read-only). -> `PERMISSION_DENIED`.

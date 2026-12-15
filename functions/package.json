@@ -1,0 +1,25 @@
+{
+  "name": "sjnex-functions",
+  "description": "SJNEX Server-Side 72-Hour Automatic Escalation & Privacy-Enforced Email Notification Cloud Functions (Firebase Functions v2)",
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "serve": "npm run build && firebase emulators:start --only functions",
+    "deploy": "firebase deploy --only functions --project sjnex-1a8b9"
+  },
+  "engines": {
+    "node": "20"
+  },
+  "main": "lib/index.js",
+  "dependencies": {
+    "firebase-admin": "^12.6.0",
+    "firebase-functions": "^6.0.1",
+    "nodemailer": "^6.9.15"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/nodemailer": "^6.4.16",
+    "typescript": "^5.7.2"
+  },
+  "private": true
+}
