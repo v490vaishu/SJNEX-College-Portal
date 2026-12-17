@@ -1,4 +1,9 @@
-import { UserRoleType } from '../types/sjnex';
+import {
+  ActivePrivilegedRoleType,
+  UserRoleType,
+  isHodRole,
+  roleLabel,
+} from '../types/sjnex';
 
 export interface EmailTemplatePayload {
   templateName: string;
@@ -19,7 +24,7 @@ const PROHIBITED_ADMIN_PATTERNS: RegExp[] = [
 ];
 
 /**
- * Hard runtime PII barrier: guarantees Admin 1 and Admin 2 email payloads
+ * Hard runtime PII barrier: guarantees HOD/Coordinator and Principal email payloads
  * NEVER contain student personal identity information.
  */
 export function assertPrivacySafeAdminEmail(
@@ -27,7 +32,7 @@ export function assertPrivacySafeAdminEmail(
   subject: string,
   bodyText: string
 ): void {
-  if (recipientRole !== 'admin1' && recipientRole !== 'admin2') {
+  if (recipientRole === 'student' || recipientRole === 'management') {
     return;
   }
   const combined = `${subject}\n${bodyText}`;
@@ -53,42 +58,45 @@ export function formatEmailDateTime(date: Date = new Date()): string {
 }
 
 // =============================================================================
-// 1. COMPLAINT REGISTRATION (Student Email 1 + Admin 1 Privacy-Safe Alert)
+// 1. COMPLAINT SUBMISSION (Student + Respective Branch HOD/Coordinator)
 // =============================================================================
 
 export function buildStudentRegistrationEmail(params: {
   ticketId: string;
   subject: string;
+  category: string;
+  assignedAuthorityLabel: string;
 }): EmailTemplatePayload {
   return {
-    templateName: 'STUDENT_EMAIL_1_REGISTRATION',
+    templateName: 'STUDENT_COMPLAINT_REGISTERED',
     recipientRole: 'student',
     recipientLabel: `Registered Student (${params.ticketId})`,
-    subject: 'SJNEX – Your Complaint Has Been Registered Successfully',
+    subject: 'BrightMove – Your Complaint Has Been Registered Successfully',
     bodyText: `Dear Student,
 
-Thank you for approaching SJNEX – Smart College Complaint Management and Resolution System.
+Thank you for approaching BrightMove – Smart College Grievance Management & Resolution System.
 
 Your complaint has been successfully registered.
 
 Ticket ID: ${params.ticketId}
 
+Category / Branch: ${params.category}
+
 Complaint Subject: ${params.subject}
 
 Current Status: Pending
 
-Your complaint has been forwarded to Admin 1 for initial review.
+Your complaint has been routed to ${params.assignedAuthorityLabel} for review.
 
-You can track your complaint through your SJNEX Student Dashboard.
-
-Thank you for trusting SJNEX.
+You can track your complaint through your BrightMove Student Dashboard.
 
 Regards,
-SJNEX Administration Team.`,
+BrightMove Administration Team`,
   };
 }
 
-export function buildAdmin1NewComplaintEmail(params: {
+export function buildHodNewComplaintEmail(params: {
+  recipientRole: ActivePrivilegedRoleType;
   ticketId: string;
   subject: string;
   category: string;
@@ -96,20 +104,21 @@ export function buildAdmin1NewComplaintEmail(params: {
   description: string;
   dateTime?: string;
 }): EmailTemplatePayload {
+  const authority = roleLabel(params.recipientRole);
   const payload: EmailTemplatePayload = {
-    templateName: 'ADMIN1_NEW_COMPLAINT_ASSIGNED',
-    recipientRole: 'admin1',
-    recipientLabel: 'Registered Admin 1',
-    subject: `SJNEX – New Complaint Ticket Assigned (${params.ticketId})`,
-    bodyText: `Dear Admin 1,
+    templateName: 'HOD_NEW_COMPLAINT_ASSIGNED',
+    recipientRole: params.recipientRole,
+    recipientLabel: `Registered ${authority}`,
+    subject: `BrightMove – New ${params.category} Complaint Assigned (${params.ticketId})`,
+    bodyText: `Dear ${authority},
 
-A new complaint ticket has been assigned to you for initial review and acknowledgement within 72 hours.
+A new complaint ticket under the ${params.category} category has been assigned to you for review.
 
 Ticket ID: ${params.ticketId}
 
 Complaint Subject: ${params.subject}
 
-Category: ${params.category}
+Category / Branch: ${params.category}
 
 Location: ${params.location}
 
@@ -119,258 +128,173 @@ Current Status: Pending
 
 Assigned Date: ${params.dateTime || formatEmailDateTime()}
 
-Action Required: Please view and acknowledge this ticket in your Admin 1 Dashboard within 72 hours.
+Action Required: Please review and acknowledge this ticket in your BrightMove ${authority} Dashboard.
 
 Regards,
-SJNEX Administration System.`,
+BrightMove Grievance Management System`,
   };
   assertPrivacySafeAdminEmail(payload.recipientRole, payload.subject, payload.bodyText);
   return payload;
 }
 
 // =============================================================================
-// 2. ADMIN 1 ACKNOWLEDGEMENT (Student Email 2)
+// 2. ACKNOWLEDGEMENT & STATUS CHANGE
 // =============================================================================
 
 export function buildStudentAcknowledgementEmail(params: {
   ticketId: string;
+  authorityLabel: string;
 }): EmailTemplatePayload {
   return {
-    templateName: 'STUDENT_EMAIL_2_ACKNOWLEDGEMENT',
+    templateName: 'STUDENT_COMPLAINT_ACKNOWLEDGED',
     recipientRole: 'student',
     recipientLabel: `Registered Student (${params.ticketId})`,
-    subject: 'SJNEX – Your Complaint Has Been Approved',
+    subject: `BrightMove – Your Complaint Has Been Acknowledged (${params.ticketId})`,
     bodyText: `Dear Student,
 
-Your complaint has been reviewed and acknowledged by Admin 1.
+Your complaint has been reviewed and acknowledged by ${params.authorityLabel}.
 
 Ticket ID: ${params.ticketId}
 
 Your complaint has been accepted for further processing.
 
-You will receive further updates through your registered email.
+You can track updates directly inside your BrightMove Student Dashboard.
 
 Regards,
-SJNEX Administration Team.`,
+BrightMove Administration Team`,
   };
 }
 
-// =============================================================================
-// 3. AUTOMATIC 72-HOUR ESCALATION (Admin 2 Email 1 + Student Email 3 + Admin 1 Notice)
-// =============================================================================
-
-export function buildAdmin2AutoEscalationEmail(params: {
+export function buildStudentStatusUpdateEmail(params: {
   ticketId: string;
-  subject: string;
   status: string;
-  escalationDate?: string;
-}): EmailTemplatePayload {
-  const payload: EmailTemplatePayload = {
-    templateName: 'ADMIN2_EMAIL_1_AUTO_ESCALATION',
-    recipientRole: 'admin2',
-    recipientLabel: 'Registered Admin 2',
-    subject: 'SJNEX – Automatic Ticket Escalation',
-    bodyText: `Dear Admin 2,
-
-A complaint ticket has been automatically escalated from Admin 1 because it was not both viewed and acknowledged within 72 hours.
-
-Ticket ID: ${params.ticketId}
-
-Complaint Subject: ${params.subject}
-
-Complaint Update: Automatically forwarded for further review.
-
-Current Status: ${params.status}
-
-Escalation Reason: Not reviewed and acknowledged within 72 hours.
-
-Escalation Date: ${params.escalationDate || formatEmailDateTime()}
-
-Action Required: Please review this ticket.
-
-Regards,
-SJNEX Administration System.`,
-  };
-  assertPrivacySafeAdminEmail(payload.recipientRole, payload.subject, payload.bodyText);
-  return payload;
-}
-
-export function buildStudentEscalationEmail(params: {
-  ticketId: string;
+  authorityLabel: string;
+  remarks: string;
 }): EmailTemplatePayload {
   return {
-    templateName: 'STUDENT_EMAIL_3_AUTO_ESCALATION',
+    templateName: 'STUDENT_STATUS_UPDATED',
     recipientRole: 'student',
     recipientLabel: `Registered Student (${params.ticketId})`,
-    subject: 'SJNEX – Your Complaint Has Been Forwarded for Further Review',
+    subject: `BrightMove – Complaint Status Updated to ${params.status} (${params.ticketId})`,
     bodyText: `Dear Student,
 
-Your complaint has been forwarded to Admin 2 for further review because it was not acknowledged within the initial review period.
+The status of your complaint has been updated by ${params.authorityLabel}.
 
 Ticket ID: ${params.ticketId}
-
-Your complaint remains active.
-
-You will receive further updates through your registered email.
-
-Regards,
-SJNEX Administration Team.`,
-  };
-}
-
-export function buildAdmin1EscalationNoticeEmail(params: {
-  ticketId: string;
-  subject: string;
-  status: string;
-  escalationDate?: string;
-}): EmailTemplatePayload {
-  const payload: EmailTemplatePayload = {
-    templateName: 'ADMIN1_AUTO_ESCALATION_NOTICE',
-    recipientRole: 'admin1',
-    recipientLabel: 'Registered Admin 1',
-    subject: 'SJNEX – Automatic Ticket Escalation Notice',
-    bodyText: `Dear Admin 1,
-
-A complaint ticket previously assigned to Admin 1 has been automatically escalated to Admin 2 because it was not both viewed and acknowledged within 72 hours.
-
-Ticket ID: ${params.ticketId}
-
-Complaint Subject: ${params.subject}
 
 Current Status: ${params.status}
 
-Escalation Reason: Not reviewed and acknowledged within 72 hours.
+Remarks: ${params.remarks}
 
-Escalation Date: ${params.escalationDate || formatEmailDateTime()}
+Thank you for your patience.
 
 Regards,
-SJNEX Administration System.`,
+BrightMove Administration Team`,
   };
-  assertPrivacySafeAdminEmail(payload.recipientRole, payload.subject, payload.bodyText);
-  return payload;
 }
 
 // =============================================================================
-// 4. ADMIN 1 MANUAL FORWARDING TO ADMIN 2 (Admin 2 Email 2 + Student Email 4 + Admin 1 Copy)
+// 3. HOD FORWARD TO PRINCIPAL & PRINCIPAL REPLY TO HOD
 // =============================================================================
 
-export function buildAdmin2ManualForwardEmail(params: {
+export function buildPrincipalForwardEmail(params: {
   ticketId: string;
   subject: string;
-  complaintUpdate: string;
+  category: string;
+  forwardedByLabel: string;
   status: string;
+  reason: string;
   remarks: string;
   forwardedDate?: string;
 }): EmailTemplatePayload {
   const payload: EmailTemplatePayload = {
-    templateName: 'ADMIN2_EMAIL_2_MANUAL_FORWARD',
-    recipientRole: 'admin2',
-    recipientLabel: 'Registered Admin 2',
-    subject: 'SJNEX – Ticket Forwarded by Admin 1',
-    bodyText: `Dear Admin 2,
+    templateName: 'PRINCIPAL_COMPLAINT_FORWARDED',
+    recipientRole: 'principal',
+    recipientLabel: 'Registered Principal',
+    subject: `BrightMove – Ticket Forwarded to Principal (${params.ticketId})`,
+    bodyText: `Dear Principal,
 
-A complaint ticket has been forwarded to you for further review.
+A complaint ticket has been forwarded by ${params.forwardedByLabel} for your review and instructions.
 
 Ticket ID: ${params.ticketId}
+
+Category / Branch: ${params.category}
 
 Complaint Subject: ${params.subject}
 
-Complaint Update: ${params.complaintUpdate}
-
 Current Status: ${params.status}
-
-Forwarding Remarks: ${params.remarks}
-
-Forwarded Date: ${params.forwardedDate || formatEmailDateTime()}
-
-Action Required: Please review and take necessary action.
-
-Regards,
-SJNEX Administration System.`,
-  };
-  assertPrivacySafeAdminEmail(payload.recipientRole, payload.subject, payload.bodyText);
-  return payload;
-}
-
-export function buildStudentAdmin2ForwardEmail(params: {
-  ticketId: string;
-  reason: string;
-}): EmailTemplatePayload {
-  return {
-    templateName: 'STUDENT_EMAIL_4_ADMIN2_FORWARD',
-    recipientRole: 'student',
-    recipientLabel: `Registered Student (${params.ticketId})`,
-    subject: 'SJNEX – Your Complaint Has Been Forwarded to Admin 2',
-    bodyText: `Dear Student,
-
-Your complaint has been forwarded to Admin 2 for further review.
-
-Ticket ID: ${params.ticketId}
 
 Forwarding Reason: ${params.reason}
 
-Your complaint remains active and will continue to be tracked.
+Additional Remarks: ${params.remarks}
+
+Forwarded Date: ${params.forwardedDate || formatEmailDateTime()}
+
+Action Required: Please review and respond in your BrightMove Principal Dashboard.
 
 Regards,
-SJNEX Administration Team.`,
+BrightMove Grievance Management System`,
   };
+  assertPrivacySafeAdminEmail(payload.recipientRole, payload.subject, payload.bodyText);
+  return payload;
 }
 
-export function buildAdmin1ForwardConfirmationEmail(params: {
+export function buildPrincipalInstructionToHodEmail(params: {
+  hodRole: ActivePrivilegedRoleType;
   ticketId: string;
   subject: string;
-  status: string;
-  remarks: string;
-  forwardedDate?: string;
+  instruction: string;
 }): EmailTemplatePayload {
+  const hodName = roleLabel(params.hodRole);
   const payload: EmailTemplatePayload = {
-    templateName: 'ADMIN1_FORWARD_CONFIRMATION',
-    recipientRole: 'admin1',
-    recipientLabel: 'Registered Admin 1',
-    subject: 'SJNEX – Ticket Forwarded to Admin 2',
-    bodyText: `Dear Admin 1,
+    templateName: 'HOD_PRINCIPAL_INSTRUCTION',
+    recipientRole: params.hodRole,
+    recipientLabel: `Registered ${hodName}`,
+    subject: `BrightMove – Principal Instructions Received (${params.ticketId})`,
+    bodyText: `Dear ${hodName},
 
-The following complaint ticket has been manually forwarded to Admin 2.
+The Principal has added a reply and instructions for the forwarded complaint below.
 
 Ticket ID: ${params.ticketId}
 
 Complaint Subject: ${params.subject}
 
-Current Status: ${params.status}
+Principal Instructions: ${params.instruction}
 
-Forwarding Remarks: ${params.remarks}
-
-Forwarded Date: ${params.forwardedDate || formatEmailDateTime()}
+Please take the necessary follow-up action in your BrightMove ${hodName} Dashboard.
 
 Regards,
-SJNEX Administration System.`,
+BrightMove Grievance Management System`,
   };
   assertPrivacySafeAdminEmail(payload.recipientRole, payload.subject, payload.bodyText);
   return payload;
 }
 
 // =============================================================================
-// 5. ADMIN 2 TO MANAGEMENT FORWARDING (Management Email + Student Email 5 + Admin 1/2 Updates)
+// 4. PRINCIPAL TO MANAGEMENT FORWARDING & MANAGEMENT RESPONSE
 // =============================================================================
 
 export function buildManagementForwardEmail(params: {
   ticketId: string;
   subject: string;
+  category: string;
   description: string;
   status: string;
   remarks: string;
   forwardingDate?: string;
 }): EmailTemplatePayload {
   return {
-    templateName: 'MANAGEMENT_EMAIL_FORWARDING',
+    templateName: 'MANAGEMENT_COMPLAINT_FORWARDED',
     recipientRole: 'management',
     recipientLabel: 'Registered Management',
-    subject: 'SJNEX – Ticket Forwarded for Management Review',
+    subject: `BrightMove – Matter Forwarded by Principal (${params.ticketId})`,
     bodyText: `Dear Management Team,
 
-A complaint ticket has been forwarded by Admin 2 for your review and necessary action.
+A grievance has been escalated by the Principal for Management review and decision.
 
 Ticket ID: ${params.ticketId}
+
+Category / Branch: ${params.category}
 
 Complaint Subject: ${params.subject}
 
@@ -378,160 +302,110 @@ Complaint Details: ${params.description}
 
 Current Status: ${params.status}
 
-Forwarded By: Admin 2
+Forwarded By: Principal
 
 Forwarding Date: ${params.forwardingDate || formatEmailDateTime()}
 
 Forwarding Remarks: ${params.remarks}
 
-Action Required: Please review and take the necessary decision.
+Action Required: Please review, respond, or issue an approval decision in your BrightMove Management Dashboard.
 
 Regards,
-SJNEX Administration System.`,
+BrightMove Grievance Management System`,
   };
 }
 
-export function buildStudentManagementForwardEmail(params: {
-  ticketId: string;
-}): EmailTemplatePayload {
-  return {
-    templateName: 'STUDENT_EMAIL_5_MANAGEMENT_FORWARD',
-    recipientRole: 'student',
-    recipientLabel: `Registered Student (${params.ticketId})`,
-    subject: 'SJNEX – Your Complaint Has Been Forwarded to Management',
-    bodyText: `Dear Student,
-
-Your complaint has been forwarded to the Management team for further review.
-
-Ticket ID: ${params.ticketId}
-
-Your complaint is still under review.
-
-You will receive further updates through your registered email.
-
-Regards,
-SJNEX Administration Team.`,
-  };
-}
-
-export function buildAdminManagementForwardNoticeEmail(params: {
-  recipientRole: 'admin1' | 'admin2';
+export function buildPrincipalManagementResponseEmail(params: {
   ticketId: string;
   subject: string;
-  status: string;
-  remarks: string;
-  forwardingDate?: string;
+  decisionOrReply: string;
+  notes: string;
 }): EmailTemplatePayload {
-  const title = params.recipientRole === 'admin1' ? 'Admin 1' : 'Admin 2';
   const payload: EmailTemplatePayload = {
-    templateName: `${params.recipientRole.toUpperCase()}_MANAGEMENT_FORWARD_NOTICE`,
-    recipientRole: params.recipientRole,
-    recipientLabel: `Registered ${title}`,
-    subject: 'SJNEX – Ticket Forwarded to Management',
-    bodyText: `Dear ${title},
+    templateName: 'PRINCIPAL_MANAGEMENT_RESPONSE',
+    recipientRole: 'principal',
+    recipientLabel: 'Registered Principal',
+    subject: `BrightMove – Management Response Recorded (${params.ticketId})`,
+    bodyText: `Dear Principal,
 
-A complaint ticket has been forwarded by Admin 2 to Management for executive review.
+Management has responded to the escalated grievance below.
 
 Ticket ID: ${params.ticketId}
 
 Complaint Subject: ${params.subject}
 
-Current Status: ${params.status}
+Management Action: ${params.decisionOrReply}
 
-Forwarding Remarks: ${params.remarks}
-
-Forwarding Date: ${params.forwardingDate || formatEmailDateTime()}
+Response Details: ${params.notes}
 
 Regards,
-SJNEX Administration System.`,
+BrightMove Grievance Management System`,
   };
   assertPrivacySafeAdminEmail(payload.recipientRole, payload.subject, payload.bodyText);
   return payload;
 }
 
 // =============================================================================
-// 6. STATUS UPDATES (Student In Process & Pending)
+// 5. MARKED SOLVED & STUDENT CONFIRMATION / REOPENING TEMPLATES
 // =============================================================================
 
-export function buildStudentInProcessEmail(params: {
-  ticketId: string;
-  remarks: string;
-}): EmailTemplatePayload {
-  return {
-    templateName: 'STUDENT_EMAIL_STATUS_IN_PROCESS',
-    recipientRole: 'student',
-    recipientLabel: `Registered Student (${params.ticketId})`,
-    subject: 'SJNEX – Your Complaint Is Now In Process',
-    bodyText: `Dear Student,
-
-Your complaint is now being processed by our administration team.
-
-Ticket ID: ${params.ticketId}
-
-Current Status: In Process
-
-Remarks: ${params.remarks}
-
-Thank you for your patience.
-
-Regards,
-SJNEX Administration Team.`,
-  };
-}
-
-export function buildStudentPendingEmail(params: {
-  ticketId: string;
-  remarks: string;
-}): EmailTemplatePayload {
-  return {
-    templateName: 'STUDENT_EMAIL_STATUS_PENDING',
-    recipientRole: 'student',
-    recipientLabel: `Registered Student (${params.ticketId})`,
-    subject: 'SJNEX – Your Complaint Status Has Been Updated',
-    bodyText: `Dear Student,
-
-Your complaint is currently marked as Pending.
-
-Ticket ID: ${params.ticketId}
-
-Current Status: Pending
-
-Remarks: ${params.remarks}
-
-Our administration team will provide further updates.
-
-Regards,
-SJNEX Administration Team.`,
-  };
-}
-
-// =============================================================================
-// 7. UNIVERSAL COMPLAINT RESOLUTION EMAILS (ALWAYS Student + Admin 1 + Admin 2)
-// =============================================================================
-
-export function buildUniversalResolutionEmails(params: {
+export function buildSolvedNotificationEmails(params: {
   ticketId: string;
   subject: string;
-  resolverRoleLabel: 'Admin 1' | 'Admin 2' | 'Management';
+  resolverRoleLabel: string;
+  responsibleHodRole: ActivePrivilegedRoleType;
   remarks: string;
   resolutionDate?: string;
-}): [EmailTemplatePayload, EmailTemplatePayload, EmailTemplatePayload] {
+}): {
+  studentEmail: EmailTemplatePayload;
+  hodEmail: EmailTemplatePayload;
+} {
   const dateStr = params.resolutionDate || formatEmailDateTime();
 
   const studentEmail: EmailTemplatePayload = {
-    templateName: 'STUDENT_RESOLUTION_EMAIL',
+    templateName: 'STUDENT_COMPLAINT_SOLVED',
     recipientRole: 'student',
     recipientLabel: `Registered Student (${params.ticketId})`,
-    subject: 'SJNEX – Your Complaint Has Been Resolved Successfully',
+    subject: `BrightMove – Complaint Marked Solved: Please Confirm Resolution (${params.ticketId})`,
     bodyText: `Dear Student,
 
-We are pleased to inform you that your complaint has been marked as Resolved.
+Your complaint has been marked as Solved by ${params.resolverRoleLabel}.
 
 Ticket ID: ${params.ticketId}
 
 Complaint Subject: ${params.subject}
 
-Final Status: Resolved
+Current Status: Solved
+
+Resolution Remarks: ${params.remarks}
+
+Resolution Date: ${dateStr}
+
+Next Step Required:
+Please sign in to your BrightMove Student Dashboard and confirm:
+- "Complaint successfully resolved." OR
+- "Complaint still not yet resolved. Please look into it."
+
+Regards,
+BrightMove Administration Team`,
+  };
+
+  const hodLabel = isHodRole(params.responsibleHodRole)
+    ? roleLabel(params.responsibleHodRole)
+    : 'Branch HOD / Coordinator';
+
+  const hodEmail: EmailTemplatePayload = {
+    templateName: 'HOD_COMPLAINT_SOLVED_NOTICE',
+    recipientRole: params.responsibleHodRole,
+    recipientLabel: `Registered ${hodLabel}`,
+    subject: `BrightMove – Ticket Marked Solved (${params.ticketId})`,
+    bodyText: `Dear ${hodLabel},
+
+The complaint ticket below has been marked as Solved and is awaiting Student Resolution Confirmation.
+
+Ticket ID: ${params.ticketId}
+
+Complaint Subject: ${params.subject}
 
 Resolved By: ${params.resolverRoleLabel}
 
@@ -539,66 +413,76 @@ Resolution Remarks: ${params.remarks}
 
 Resolution Date: ${dateStr}
 
-Thank you for approaching SJNEX.
-
-You can view your complete complaint history through your Student Dashboard.
-
 Regards,
-SJNEX Administration Team.`,
+BrightMove Grievance Management System`,
   };
+  assertPrivacySafeAdminEmail(hodEmail.recipientRole, hodEmail.subject, hodEmail.bodyText);
 
-  const admin1Email: EmailTemplatePayload = {
-    templateName: 'ADMIN1_RESOLUTION_EMAIL',
-    recipientRole: 'admin1',
-    recipientLabel: 'Registered Admin 1',
-    subject: 'SJNEX – Ticket Resolution Update',
-    bodyText: `Dear Admin 1,
+  return { studentEmail, hodEmail };
+}
 
-A complaint ticket has been successfully resolved.
+export function buildStudentConfirmationEmail(params: {
+  recipientRole: ActivePrivilegedRoleType;
+  ticketId: string;
+  subject: string;
+  confirmedAt?: string;
+}): EmailTemplatePayload {
+  const authority = roleLabel(params.recipientRole);
+  const payload: EmailTemplatePayload = {
+    templateName: 'AUTHORITY_STUDENT_CONFIRMED',
+    recipientRole: params.recipientRole,
+    recipientLabel: `Registered ${authority}`,
+    subject: `BrightMove – Student Confirmed Resolution (${params.ticketId})`,
+    bodyText: `Dear ${authority},
+
+The student has confirmed that the complaint below has been resolved successfully. The ticket is now closed as Student Confirmed.
 
 Ticket ID: ${params.ticketId}
 
 Complaint Subject: ${params.subject}
 
-Final Status: Resolved
-
-Resolution Remarks: ${params.remarks}
-
-Resolved By: ${params.resolverRoleLabel}
-
-Resolution Date: ${dateStr}
+Confirmed Date: ${params.confirmedAt || formatEmailDateTime()}
 
 Regards,
-SJNEX Administration System.`,
+BrightMove Grievance Management System`,
   };
+  assertPrivacySafeAdminEmail(payload.recipientRole, payload.subject, payload.bodyText);
+  return payload;
+}
 
-  const admin2Email: EmailTemplatePayload = {
-    templateName: 'ADMIN2_RESOLUTION_EMAIL',
-    recipientRole: 'admin2',
-    recipientLabel: 'Registered Admin 2',
-    subject: 'SJNEX – Ticket Resolution Update',
-    bodyText: `Dear Admin 2,
+export function buildStudentReopenEmail(params: {
+  recipientRole: ActivePrivilegedRoleType;
+  ticketId: string;
+  subject: string;
+  category: string;
+  studentNote: string;
+  reopenCount: number;
+}): EmailTemplatePayload {
+  const authority = roleLabel(params.recipientRole);
+  const payload: EmailTemplatePayload = {
+    templateName: 'AUTHORITY_COMPLAINT_REOPENED',
+    recipientRole: params.recipientRole,
+    recipientLabel: `Registered ${authority}`,
+    subject: `BrightMove – Complaint Reopened by Student (${params.ticketId})`,
+    bodyText: `Dear ${authority},
 
-A complaint ticket has been successfully resolved.
+The student indicated that the complaint below is still not yet resolved and has reopened the same ticket for further action.
 
-Ticket ID: ${params.ticketId}
+Ticket ID: ${params.ticketId} (Preserved — Reopen #${params.reopenCount})
+
+Category / Branch: ${params.category}
 
 Complaint Subject: ${params.subject}
 
-Final Status: Resolved
+Updated Status: Reopened / Pending
 
-Resolution Remarks: ${params.remarks}
+Student Response: ${params.studentNote}
 
-Resolved By: ${params.resolverRoleLabel}
-
-Resolution Date: ${dateStr}
+Action Required: Please review the full prior history and address this reopened ticket promptly in your BrightMove dashboard.
 
 Regards,
-SJNEX Administration System.`,
+BrightMove Grievance Management System`,
   };
-
-  assertPrivacySafeAdminEmail(admin1Email.recipientRole, admin1Email.subject, admin1Email.bodyText);
-  assertPrivacySafeAdminEmail(admin2Email.recipientRole, admin2Email.subject, admin2Email.bodyText);
-
-  return [studentEmail, admin1Email, admin2Email];
+  assertPrivacySafeAdminEmail(payload.recipientRole, payload.subject, payload.bodyText);
+  return payload;
 }

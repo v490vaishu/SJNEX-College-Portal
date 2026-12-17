@@ -32,10 +32,12 @@ import {
   ApprovalRequestRecord,
   AuditLogRecord,
   BLUEPRINT_LIMITS,
+  COMPLAINT_CATEGORIES,
   ComplaintHistoryItem,
   ComplaintPrivateLink,
   ComplaintRecord,
-  DEPARTMENTS,
+  HOD_ROLES,
+  HOD_ROLE_META,
   NotificationRecord,
   PrivilegedRoleType,
   RoleSlotRecord,
@@ -44,6 +46,9 @@ import {
   UserRoleType,
   formatShortDate,
   formatTimestamp,
+  isActivePrivilegedRole,
+  isCurrentSubmissionCategory,
+  isHodRole,
   isPendingStatus,
   isResolvedStatus,
   isTerminalStatus,
@@ -51,10 +56,12 @@ import {
   tsToMillis,
 } from '../../types/sjnex';
 import {
+  ProvisionableStaffRole,
   decideApprovalRequest,
   markAllNotificationsRead,
   provisionStaffMemberByManagement,
   removeComplaintByManagement,
+  replyToPrincipalByManagement,
   resolveComplaintDirectly,
   toggleNotificationRead,
   updateComplaintStatus,
@@ -128,7 +135,9 @@ export const ManagementDashboard: React.FC = () => {
   const [loadingTimeline, setLoadingTimeline] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [decisionNotesMap, setDecisionNotesMap] = useState<Record<string, string>>({});
+  const [principalReplyText, setPrincipalReplyText] = useState('');
   const [mgmtStatusChoice, setMgmtStatusChoice] = useState<'Pending' | 'In Process'>('In Process');
   const [mgmtStatusRemarks, setMgmtStatusRemarks] = useState('');
   const [mgmtResolutionText, setMgmtResolutionText] = useState('');
@@ -141,13 +150,24 @@ export const ManagementDashboard: React.FC = () => {
   const [removalReason, setRemovalReason] = useState('');
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
 
-  // Staff provisioning form state (strictly Admin 1 or Admin 2 when slot is unassigned)
+  // Staff provisioning form state (8 HOD/Coordinator roles or Principal when slot is unassigned)
   const [staffName, setStaffName] = useState('');
   const [staffEmail, setStaffEmail] = useState('');
   const [staffPassword, setStaffPassword] = useState('');
-  const [staffRole, setStaffRole] = useState<'admin1' | 'admin2'>('admin1');
-  const [staffDepartment, setStaffDepartment] = useState('Administration & Campus Operations');
-  const [staffDesignation, setStaffDesignation] = useState('Campus Operations Officer');
+  const [staffRole, setStaffRole] = useState<ProvisionableStaffRole>('hod_civil');
+  const [staffDepartment, setStaffDepartment] = useState(HOD_ROLE_META.hod_civil.department);
+  const [staffDesignation, setStaffDesignation] = useState(HOD_ROLE_META.hod_civil.designation);
+
+  const handleSelectStaffRole = (nextRole: ProvisionableStaffRole) => {
+    setStaffRole(nextRole);
+    if (isHodRole(nextRole)) {
+      setStaffDepartment(HOD_ROLE_META[nextRole].department);
+      setStaffDesignation(HOD_ROLE_META[nextRole].designation);
+    } else {
+      setStaffDepartment('Office of the Principal');
+      setStaffDesignation('Principal');
+    }
+  };
 
   // Management-authorized real-time Firestore listeners (includes isolated PII collections)
   useEffect(() => {
@@ -214,7 +234,7 @@ export const ManagementDashboard: React.FC = () => {
           const nextSlots: Partial<Record<PrivilegedRoleType, RoleSlotRecord>> = {};
           snap.docs.forEach((d) => {
             const slot = d.data() as RoleSlotRecord;
-            if (slot.role === 'admin1' || slot.role === 'admin2' || slot.role === 'management') {
+            if (isActivePrivilegedRole(slot.role)) {
               nextSlots[slot.role] = slot;
             }
           });
@@ -344,10 +364,30 @@ export const ManagementDashboard: React.FC = () => {
     try {
       await decideApprovalRequest(req.requestId, complaint, decision, notes);
       setSuccessMsg(
-        `Request ${req.approvalCode} marked ${decision}. Admin 2 has been notified to relay the directive to Admin 1 (ticket remains open until resolved).`
+        `Request ${req.approvalCode} marked ${decision}. Principal and the responsible Branch HOD/Coordinator have been notified.`
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to record approval decision.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReplyToPrincipal = async (
+    e: React.FormEvent,
+    complaint: ComplaintRecord,
+    requestId?: string
+  ) => {
+    e.preventDefault();
+    setBusy(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await replyToPrincipalByManagement(complaint, principalReplyText, requestId);
+      setPrincipalReplyText('');
+      setSuccessMsg('Directive / reply sent to Principal and recorded in the audit timeline.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to send reply to Principal.');
     } finally {
       setBusy(false);
     }
@@ -380,7 +420,7 @@ export const ManagementDashboard: React.FC = () => {
       await resolveComplaintDirectly(complaint, 'management', mgmtResolutionText);
       setMgmtResolutionText('');
       setSuccessMsg(
-        'Complaint marked as Resolved by Management. In-app notifications sent to Student, Admin 1, and Admin 2.'
+        'Complaint marked as Solved by Management. Notifications sent to Student (for resolution confirmation), Branch HOD/Coordinator, and Principal.'
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to resolve complaint.');
@@ -499,6 +539,12 @@ export const ManagementDashboard: React.FC = () => {
     if (mode === 'solved') base = activeComplaints.filter((c) => isResolvedStatus(c.status));
     if (mode === 'pending') base = activeComplaints.filter((c) => isPendingStatus(c.status));
     if (mode === 'in-process') base = activeComplaints.filter((c) => c.status === 'In Process');
+
+    if (categoryFilter === 'Historical') {
+      base = base.filter((c) => !isCurrentSubmissionCategory(c.category));
+    } else if (categoryFilter !== 'All') {
+      base = base.filter((c) => c.category === categoryFilter);
+    }
 
     if (!searchQuery.trim()) return base;
     const q = searchQuery.toLowerCase();
@@ -690,7 +736,7 @@ export const ManagementDashboard: React.FC = () => {
                 )}
               </div>
               <p className="text-[11px] text-slate-300">
-                Retrieved via protected `complaintPrivateLinks` collection. Strictly inaccessible to Admin 1 &amp; Admin 2.
+                Retrieved via protected `complaintPrivateLinks` collection. Strictly inaccessible to Branch HODs/Coordinators &amp; Principal.
               </p>
               {identity ? (
                 <dl className="grid grid-cols-2 gap-3 pt-2 text-xs">
@@ -737,7 +783,7 @@ export const ManagementDashboard: React.FC = () => {
                   Pending Approval: {pendingReq.approvalCode}
                 </h3>
                 <p className="text-xs text-slate-600">
-                  <strong>Admin 2 Reason:</strong> {pendingReq.reason}
+                  <strong>Principal Reason:</strong> {pendingReq.reason}
                 </p>
                 <textarea
                   rows={3}
@@ -769,6 +815,50 @@ export const ManagementDashboard: React.FC = () => {
                     Reject Request
                   </button>
                 </div>
+              </div>
+            )}
+
+            {/* Reply to Principal (for tickets forwarded to Principal or Management) */}
+            {(c.forwardedToPrincipal || c.forwardedToManagement) && (
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
+                <div>
+                  <h3 className="text-base font-bold text-[#172554]">
+                    Reply / Directive to Principal
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Send an executive instruction directly to the Principal for tracking and execution.
+                  </p>
+                </div>
+                {c.managementReplyToPrincipal && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-slate-700">
+                    <strong className="text-[#172554]">Latest Management Reply:</strong>{' '}
+                    {c.managementReplyToPrincipal}
+                  </div>
+                )}
+                {!isTerminalStatus(c.status) && (
+                  <form
+                    onSubmit={(e) => void handleReplyToPrincipal(e, c, pendingReq?.requestId)}
+                    className="space-y-3"
+                  >
+                    <textarea
+                      rows={2}
+                      required
+                      minLength={BLUEPRINT_LIMITS.replyNote.min}
+                      maxLength={BLUEPRINT_LIMITS.replyNote.max}
+                      value={principalReplyText}
+                      onChange={(e) => setPrincipalReplyText(e.target.value)}
+                      placeholder="Enter official Management reply or guidance for the Principal..."
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#172554] text-[#FEF3C7] text-xs font-bold hover:bg-[#2563EB] hover:text-white shadow-xs cursor-pointer disabled:opacity-60"
+                    >
+                      {busy ? 'Sending...' : 'Send Reply to Principal'}
+                    </button>
+                  </form>
+                )}
               </div>
             )}
 
@@ -830,7 +920,7 @@ export const ManagementDashboard: React.FC = () => {
                       Direct Executive Resolution
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Mark as Resolved and send in-app notifications to Student, Admin 1, and Admin 2.
+                      Mark as Solved and notify Student (for confirmation), Branch HOD/Coordinator, and Principal.
                     </p>
                   </div>
                   <form
@@ -852,7 +942,7 @@ export const ManagementDashboard: React.FC = () => {
                       disabled={busy}
                       className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm cursor-pointer disabled:opacity-60"
                     >
-                      {busy ? 'Resolving...' : 'Mark as Resolved & Notify All'}
+                      {busy ? 'Resolving...' : 'Mark as Solved & Notify Student'}
                     </button>
                   </form>
                 </div>
@@ -931,7 +1021,7 @@ export const ManagementDashboard: React.FC = () => {
               Management Approval Requests
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-1">
-              Review Admin 2 escalations. Approving authorizes resolution and notifies Admin 2 — it never prematurely marks a complaint as Solved.
+              Review escalations forwarded by the Principal. Approving or rejecting records a directive and notifies the Principal and Branch HOD — complaints remain open until resolved and confirmed by the student.
             </p>
           </div>
 
@@ -979,7 +1069,7 @@ export const ManagementDashboard: React.FC = () => {
                   </div>
 
                   <div className="bg-[#F1F5F9]/80 border border-slate-200/80 rounded-xl p-4">
-                    <p className="text-xs font-semibold text-slate-500">Admin 2 Justification</p>
+                    <p className="text-xs font-semibold text-slate-500">Principal Justification</p>
                     <p className="text-sm text-slate-700 mt-1">{req.reason}</p>
                   </div>
 
@@ -1004,7 +1094,7 @@ export const ManagementDashboard: React.FC = () => {
                           onClick={() => void handleApprovalDecision(req, 'Approved')}
                           className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-xs cursor-pointer disabled:opacity-60"
                         >
-                          Approve &amp; Notify Admin 2
+                          Approve &amp; Notify Principal
                         </button>
                         <button
                           type="button"
@@ -1012,7 +1102,7 @@ export const ManagementDashboard: React.FC = () => {
                           onClick={() => void handleApprovalDecision(req, 'Rejected')}
                           className="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 shadow-xs cursor-pointer disabled:opacity-60"
                         >
-                          Reject &amp; Notify Admin 2
+                          Reject &amp; Notify Principal
                         </button>
                         <button
                           type="button"
@@ -1028,9 +1118,13 @@ export const ManagementDashboard: React.FC = () => {
                       <p className="text-slate-700">
                         <strong>Decision Notes:</strong> {req.managementDecisionNotes}
                       </p>
-                      <span className="font-semibold text-[#2563EB]">
-                        {req.forwardedToAdmin1 ? 'Relayed to Admin 1' : 'Pending Admin 2 relay to Admin 1'}
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedComplaintId(req.complaintId)}
+                        className="font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                      >
+                        Inspect Ticket
+                      </button>
                     </div>
                   )}
                 </div>
@@ -1225,7 +1319,7 @@ export const ManagementDashboard: React.FC = () => {
                 rows={3}
                 value={removalReason}
                 onChange={(e) => setRemovalReason(e.target.value)}
-                placeholder="State the institutional reason for soft-removing this ticket (e.g., Duplicate submission of SJNEX-2026-0004, invalid test ticket)..."
+                placeholder="State the institutional reason for soft-removing this ticket (e.g., Duplicate submission, invalid test ticket)..."
                 className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500"
               />
             </div>
@@ -1290,7 +1384,7 @@ export const ManagementDashboard: React.FC = () => {
                   <h3 className="text-base font-bold text-[#172554]">Confirm Soft-Removal</h3>
                 </div>
                 <p className="text-sm text-slate-600">
-                  You are about to remove <strong className="font-mono text-[#172554]">{removeTarget.ticketNumber}</strong> from active queues. Its audit trail will remain intact, and Admin 1 &amp; Admin 2 will be notified.
+                  You are about to remove <strong className="font-mono text-[#172554]">{removeTarget.ticketNumber}</strong> from active queues. Its audit trail will remain intact, and the responsible Branch HOD/Coordinator &amp; Principal (where forwarded) will be notified.
                 </p>
                 <div className="p-3.5 rounded-xl bg-[#F1F5F9] border border-slate-200 text-xs text-slate-700">
                   <strong>Recorded Reason:</strong> {removalReason}
@@ -1326,61 +1420,57 @@ export const ManagementDashboard: React.FC = () => {
               Authorized Role Slots &amp; Staff Control
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-1">
-              Only ONE verified Firebase UID can hold Admin 1, Admin 2, or Management at any time. Admin 1 and Admin 2 are 100% independent.
+              Only ONE verified Firebase UID can hold each Branch HOD/Coordinator role, Principal, or Management at any time. Every category slot is 100% independent.
             </p>
           </div>
 
-          {/* Live Singleton Role Slots Status */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Live Singleton Role Slots Status (8 HOD/Coordinator + Principal + Management) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
             {(
               [
-                {
-                  id: 'admin1',
-                  title: 'Admin 1 Slot',
-                  route: '/admin1-login',
+                ...HOD_ROLES.map((r) => ({
+                  id: r as PrivilegedRoleType,
+                  title: HOD_ROLE_META[r].label,
+                  route: `/${r === 'coordinator_others' ? 'others-coordinator' : `${HOD_ROLE_META[r].shortLabel.toLowerCase()}-hod`}-login`,
                   bg: 'from-[#064E3B] via-[#065F46] to-[#047857] border-emerald-400/35',
-                },
+                })),
                 {
-                  id: 'admin2',
-                  title: 'Admin 2 Slot',
-                  route: '/admin2-login',
+                  id: 'principal' as PrivilegedRoleType,
+                  title: 'Principal',
+                  route: '/principal-login',
                   bg: 'from-[#831843] via-[#9D174D] to-[#BE185D] border-pink-400/35',
                 },
                 {
-                  id: 'management',
-                  title: 'Management Slot',
+                  id: 'management' as PrivilegedRoleType,
+                  title: 'Management',
                   route: '/management-login',
                   bg: 'from-[#7C2D12] via-[#9A3412] to-[#C2410C] border-amber-300/40',
                 },
-              ] as const
+              ]
             ).map((item) => {
               const slot = roleSlots[item.id];
               return (
                 <div
                   key={item.id}
-                  className={`rounded-2xl bg-gradient-to-br ${item.bg} border p-5 text-white shadow-md`}
+                  className={`rounded-2xl bg-gradient-to-br ${item.bg} border p-4 text-white shadow-sm`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-extrabold uppercase tracking-wider text-white/90">
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-white/95 truncate">
                       {item.title}
                     </p>
-                    <span className="text-[10px] font-mono bg-black/25 px-2 py-0.5 rounded-md">
+                    <span className="text-[10px] font-mono bg-black/25 px-2 py-0.5 rounded-md shrink-0">
                       {slot ? 'LOCKED (1/1)' : 'VACANT (0/1)'}
                     </span>
                   </div>
                   {slot ? (
-                    <div className="mt-3 space-y-1 text-xs">
-                      <p className="font-bold text-white text-sm truncate">{slot.activeDisplayName}</p>
-                      <p className="font-mono text-[#FEF3C7] break-all">{slot.activeEmail}</p>
-                      <p className="font-mono text-[10px] text-white/75 truncate">
-                        UID: {slot.activeUid}
-                      </p>
+                    <div className="mt-2.5 space-y-0.5 text-xs">
+                      <p className="font-bold text-white truncate">{slot.activeDisplayName}</p>
+                      <p className="font-mono text-[11px] text-[#FEF3C7] break-all">{slot.activeEmail}</p>
                     </div>
                   ) : (
-                    <div className="mt-3 text-xs text-white/90 leading-relaxed">
-                      Not yet claimed. The first verified email registered on{' '}
-                      <span className="font-mono font-bold text-[#FEF3C7]">{item.route}</span>{' '}
-                      (or provisioned below) will permanently lock this role.
+                    <div className="mt-2.5 text-[11px] text-white/90 leading-relaxed">
+                      Vacant slot. Claim via{' '}
+                      <span className="font-mono font-bold text-[#FEF3C7]">{item.route}</span> or form below.
                     </div>
                   )}
                 </div>
@@ -1402,16 +1492,16 @@ export const ManagementDashboard: React.FC = () => {
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Provision Initial Vacant Admin 1 or Admin 2 Account */}
+            {/* Provision Initial Vacant Branch HOD/Coordinator or Principal Account */}
             <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-[#172554] text-[#FEF3C7] flex items-center justify-center shrink-0">
                   <UserPlus className="w-4 h-4" />
                 </div>
-                <h3 className="text-base font-bold text-[#172554]">Initialize Vacant Admin Slot</h3>
+                <h3 className="text-base font-bold text-[#172554]">Initialize Vacant Authority Slot</h3>
               </div>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Optional Management provisioning for an <strong>unassigned</strong> Admin 1 or Admin 2 slot. Once a slot is locked, duplicate Admin accounts are strictly blocked by Firestore Security Rules.
+                Provision an <strong>unassigned</strong> Branch HOD/Coordinator or Principal slot. Once a slot is locked, duplicate accounts for that role are strictly blocked by Firestore Security Rules.
               </p>
 
               <form onSubmit={handleProvisionStaff} className="space-y-3.5">
@@ -1427,13 +1517,13 @@ export const ManagementDashboard: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172554] mb-1">Admin Email</label>
+                  <label className="block text-xs font-semibold text-[#172554] mb-1">Authority Email</label>
                   <input
                     type="email"
                     required
                     value={staffEmail}
                     onChange={(e) => setStaffEmail(e.target.value)}
-                    placeholder="admin1@gmail.com"
+                    placeholder="hod.cse@sjcet.ac.in"
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
                   />
                 </div>
@@ -1449,36 +1539,32 @@ export const ManagementDashboard: React.FC = () => {
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#172554] mb-1">Vacant Role Slot</label>
+                    <label className="block text-xs font-semibold text-[#172554] mb-1">Authorized Role Slot</label>
                     <select
                       value={staffRole}
-                      onChange={(e) => setStaffRole(e.target.value as 'admin1' | 'admin2')}
+                      onChange={(e) => handleSelectStaffRole(e.target.value as ProvisionableStaffRole)}
                       className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
                     >
-                      <option value="admin1">
-                        Admin 1 {roleSlots.admin1 ? '(Locked)' : '(Vacant)'}
-                      </option>
-                      <option value="admin2">
-                        Admin 2 {roleSlots.admin2 ? '(Locked)' : '(Vacant)'}
+                      {HOD_ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {HOD_ROLE_META[r].label} {roleSlots[r] ? '(Locked)' : '(Vacant)'}
+                        </option>
+                      ))}
+                      <option value="principal">
+                        Principal {roleSlots.principal ? '(Locked)' : '(Vacant)'}
                       </option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#172554] mb-1">Department</label>
-                    <select
+                    <input
+                      type="text"
                       value={staffDepartment}
                       onChange={(e) => setStaffDepartment(e.target.value)}
                       className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
-                    >
-                      <option value="Administration & Campus Operations">Administration</option>
-                      {DEPARTMENTS.map((d) => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
                 </div>
                 <div>
@@ -1487,7 +1573,7 @@ export const ManagementDashboard: React.FC = () => {
                     type="text"
                     value={staffDesignation}
                     onChange={(e) => setStaffDesignation(e.target.value)}
-                    placeholder="e.g., Facilities Coordinator"
+                    placeholder="e.g., Head of Department"
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
                   />
                 </div>
@@ -1615,15 +1701,31 @@ export const ManagementDashboard: React.FC = () => {
                 St. John&apos;s College of Engineering and Technology · Full Governance Oversight
               </p>
             </div>
-            <div className="relative w-full sm:w-80 shrink-0">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search ticket, student name, roll no..."
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white text-[#172554] placeholder:text-slate-400 rounded-xl border border-white/20 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#FEF3C7]"
-              />
+            <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto shrink-0">
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                aria-label="Filter by category"
+                className="px-3.5 py-2.5 text-sm bg-white text-[#172554] font-semibold rounded-xl border border-white/20 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#FEF3C7]"
+              >
+                <option value="All">All Categories</option>
+                {COMPLAINT_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+                <option value="Historical">Historical Categories</option>
+              </select>
+              <div className="relative w-full sm:w-72">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search ticket, student name, roll no..."
+                  className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white text-[#172554] placeholder:text-slate-400 rounded-xl border border-white/20 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#FEF3C7]"
+                />
+              </div>
             </div>
           </div>
 

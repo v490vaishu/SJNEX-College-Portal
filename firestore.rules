@@ -8,7 +8,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // GLOBAL HARDENED PRIMITIVES (Strict Singleton Privileged Role Enforcement)
+    // GLOBAL HARDENED PRIMITIVES (Strict Singleton 10-Role + Student RBAC)
     // =========================================================================
     function isSignedIn() {
       return request.auth != null;
@@ -35,7 +35,10 @@ service cloud.firestore {
     }
 
     function isValidTicket(ticket) {
-      return ticket is string && ticket.size() >= 15 && ticket.size() <= 20 && ticket.matches('^SJNEX-[0-9]{4}-[0-9]{4}$');
+      return ticket is string
+        && ticket.size() >= 12
+        && ticket.size() <= 24
+        && ticket.matches('^(SJNEX|BM)-[0-9]{4}-[0-9]{4,}$');
     }
 
     function isValidApprovalCode(code) {
@@ -46,8 +49,70 @@ service cloud.firestore {
       return email is string && email.size() >= 14 && email.size() <= 180 && email.matches('^[a-zA-Z0-9._%+\\-]+@sjcet\\.ac\\.in$');
     }
 
+    function isHodRoleId(roleId) {
+      return roleId in [
+        'hod_civil', 'hod_cai', 'hod_cse', 'hod_ece',
+        'hod_cse_ds', 'hod_eee', 'hod_mechanical', 'coordinator_others'
+      ];
+    }
+
     function isPrivilegedRoleId(roleId) {
-      return roleId in ['admin1', 'admin2', 'management'];
+      return isHodRoleId(roleId) || roleId in ['principal', 'management'];
+    }
+
+    function isAnyRoleValue(roleId) {
+      return roleId == 'student' || isPrivilegedRoleId(roleId) || roleId in ['admin1', 'admin2'];
+    }
+
+    function isCurrentSubmissionCategory(cat) {
+      return cat in ['Civil', 'CAI', 'CSE', 'ECE', 'CSE-DS', 'EEE', 'Mechanical', 'Others'];
+    }
+
+    function isAnyValidCategory(cat) {
+      return isCurrentSubmissionCategory(cat) || cat in [
+        'Classroom', 'Laboratory', 'Library', 'Hostel', 'Electrical',
+        'Drinking Water', 'Sanitation', 'Infrastructure', 'Transportation', 'Faculty', 'Other'
+      ];
+    }
+
+    function hodCategoryForRole(roleId) {
+      return {
+        'hod_civil': 'Civil',
+        'hod_cai': 'CAI',
+        'hod_cse': 'CSE',
+        'hod_ece': 'ECE',
+        'hod_cse_ds': 'CSE-DS',
+        'hod_eee': 'EEE',
+        'hod_mechanical': 'Mechanical',
+        'coordinator_others': 'Others'
+      }[roleId];
+    }
+
+    function categoryToHodRole(cat) {
+      return {
+        'Civil': 'hod_civil',
+        'CAI': 'hod_cai',
+        'CSE': 'hod_cse',
+        'ECE': 'hod_ece',
+        'CSE-DS': 'hod_cse_ds',
+        'EEE': 'hod_eee',
+        'Mechanical': 'hod_mechanical',
+        'Others': 'coordinator_others'
+      }[cat];
+    }
+
+    function activeUserRoleDoc() {
+      return get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data;
+    }
+
+    function hasAnyActiveUserRole() {
+      let rp = /databases/$(database)/documents/userRoles/$(request.auth.uid);
+      return isVerified() && exists(rp) && get(rp).data.isActive == true;
+    }
+
+    function hasActiveUserRole(roleName) {
+      let rp = /databases/$(database)/documents/userRoles/$(request.auth.uid);
+      return isSignedIn() && exists(rp) && get(rp).data.role == roleName && get(rp).data.isActive == true;
     }
 
     function isLegacyUnboundManagement() {
@@ -56,17 +121,6 @@ service cloud.firestore {
         && hasActiveUserRole('management');
     }
 
-    function hasActiveUserRole(roleName) {
-      let rolePath = /databases/$(database)/documents/userRoles/$(request.auth.uid);
-      return isSignedIn()
-        && exists(rolePath)
-        && get(rolePath).data.role == roleName
-        && get(rolePath).data.isActive == true;
-    }
-
-    // Database-enforced singleton authority check:
-    // Checks userRoles/{uid} first so non-matching roles short-circuit without burning
-    // extra /roleSlots/* reads during multi-document batch writes (Firestore 20-get batch limit).
     function isSingletonRoleHolder(roleName) {
       return isVerified()
         && isPrivilegedRoleId(roleName)
@@ -75,69 +129,65 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/roleSlots/$(roleName)).data.activeUid == request.auth.uid;
     }
 
+    // Single-read check against userRoles/{targetUid} avoids Firestore's 20-get batch limit
     function uidHoldsNoOtherPrivilegedSlot(targetUid, currentRoleId) {
-      return (currentRoleId == 'admin1' || !exists(/databases/$(database)/documents/roleSlots/admin1) || get(/databases/$(database)/documents/roleSlots/admin1).data.activeUid != targetUid)
-        && (currentRoleId == 'admin2' || !exists(/databases/$(database)/documents/roleSlots/admin2) || get(/databases/$(database)/documents/roleSlots/admin2).data.activeUid != targetUid)
-        && (currentRoleId == 'management' || !exists(/databases/$(database)/documents/roleSlots/management) || get(/databases/$(database)/documents/roleSlots/management).data.activeUid != targetUid);
+      let rp = /databases/$(database)/documents/userRoles/$(targetUid);
+      return !exists(rp) || get(rp).data.role == currentRoleId;
     }
 
     function isManagement() {
       return isSingletonRoleHolder('management') || isLegacyUnboundManagement();
     }
 
-    function isAdmin1() {
-      return isSingletonRoleHolder('admin1');
-    }
-
-    function isAdmin2() {
-      return isSingletonRoleHolder('admin2');
+    function isPrincipal() {
+      return isSingletonRoleHolder('principal');
     }
 
     function isStudent() {
       return hasActiveUserRole('student');
     }
 
+    function isActiveHod() {
+      let rp = /databases/$(database)/documents/userRoles/$(request.auth.uid);
+      return isVerified()
+        && exists(rp)
+        && get(rp).data.isActive == true
+        && isHodRoleId(get(rp).data.role)
+        && exists(/databases/$(database)/documents/roleSlots/$(get(rp).data.role))
+        && get(/databases/$(database)/documents/roleSlots/$(get(rp).data.role)).data.activeUid == request.auth.uid;
+    }
+
     function isStaff() {
-      return isVerified()
-        && exists(/databases/$(database)/documents/userRoles/$(request.auth.uid))
-        && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.isActive == true
-        && (
-          (get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.role == 'management' && isManagement()) ||
-          (get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.role == 'admin1' && isAdmin1()) ||
-          (get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.role == 'admin2' && isAdmin2())
-        );
+      return isManagement() || isPrincipal() || isActiveHod();
     }
 
-    // 1-lookup active role helpers for append-only secondary batch creates
-    // (safe because roleSlots transfer atomically sets old userRoles/{uid}.isActive = false).
     function isActiveStaffRole() {
+      let rp = /databases/$(database)/documents/userRoles/$(request.auth.uid);
       return isVerified()
-        && exists(/databases/$(database)/documents/userRoles/$(request.auth.uid))
-        && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.isActive == true
-        && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.role in ['admin1', 'admin2', 'management'];
-    }
-
-    function hasAnyActiveUserRole() {
-      return isVerified()
-        && exists(/databases/$(database)/documents/userRoles/$(request.auth.uid))
-        && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.isActive == true;
+        && exists(rp)
+        && get(rp).data.isActive == true
+        && isPrivilegedRoleId(get(rp).data.role);
     }
 
     function isNotTerminalComplaint(data) {
-      return data.status != 'Solved'
-        && data.status != 'Resolved'
+      return data.status != 'Student Confirmed'
         && data.status != 'Removed'
         && (!('isRemoved' in data) || data.isRemoved == false);
     }
 
-    function isAccessibleToAdmin2(data) {
-      return (('forwardedToAdmin2' in data) && data.forwardedToAdmin2 == true)
-        || (('escalationStatus' in data) && data.escalationStatus == 'Escalated')
-        || data.currentHandlerRole == 'admin2';
+    function isNotClosedForStaffAction(data) {
+      return isNotTerminalComplaint(data)
+        && data.status != 'Solved'
+        && data.status != 'Resolved';
+    }
+
+    function canHodAccessCategory(roleId, cat) {
+      return (isCurrentSubmissionCategory(cat) && cat == hodCategoryForRole(roleId))
+        || (roleId == 'coordinator_others' && !isCurrentSubmissionCategory(cat));
     }
 
     // =========================================================================
-    // VALIDATION BLUEPRINTS (Synchronized verbatim with firebase-blueprint.json)
+    // VALIDATION BLUEPRINTS
     // =========================================================================
     function isValidRoleSlot(data) {
       return data.keys().hasAll([
@@ -186,7 +236,7 @@ service cloud.firestore {
         && data.academicYear is string && data.academicYear.size() <= 30
         && data.section is string && data.section.size() <= 20
         && data.designation is string && data.designation.size() <= 80
-        && data.role in ['student', 'admin1', 'admin2', 'management']
+        && isAnyRoleValue(data.role)
         && (!('privacyPolicyAccepted' in data) || data.privacyPolicyAccepted is bool)
         && (!('termsAccepted' in data) || data.termsAccepted is bool)
         && (!('policyAcceptedAt' in data) || data.policyAcceptedAt == null || data.policyAcceptedAt is timestamp)
@@ -203,7 +253,7 @@ service cloud.firestore {
           'uid', 'role', 'email', 'displayName', 'isActive', 'assignedBy', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.uid)
-        && data.role in ['student', 'admin1', 'admin2', 'management']
+        && isAnyRoleValue(data.role)
         && data.email is string && data.email.size() >= 5 && data.email.size() <= 180
         && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 120
         && data.isActive is bool
@@ -212,126 +262,90 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function isValidComplaint(data) {
+    function isValidComplaintCreate(data) {
       return data.keys().hasAll([
           'complaintId', 'ticketNumber', 'studentUid', 'title', 'category', 'location',
           'description', 'evidenceNotes', 'status', 'currentHandlerRole',
-          'forwardedToAdmin2', 'forwardingNote', 'approvalRequestId', 'approvalStatus',
-          'approvalForwardedToAdmin1', 'managementDecisionNotes', 'resolutionDetails',
-          'resolvedByRole', 'isRemoved', 'removalReason', 'removedByUid', 'createdAt', 'updatedAt'
+          'approvalRequestId', 'approvalStatus', 'managementDecisionNotes',
+          'resolutionDetails', 'resolvedByRole', 'isRemoved', 'removalReason', 'removedByUid',
+          'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'complaintId', 'ticketNumber', 'studentUid', 'title', 'category', 'location',
           'description', 'evidenceNotes', 'status', 'currentHandlerRole',
-          'assignedAdmin', 'assignedAt',
-          'admin1Viewed', 'admin1ViewedAt', 'admin1ViewedByUid', 'admin1ViewedByEmail',
-          'adminAcknowledged', 'adminAcknowledgedAt', 'adminAcknowledgedByUid', 'adminAcknowledgedByEmail',
-          'admin1Remarks',
-          'admin2Acknowledged', 'admin2AcknowledgedAt', 'admin2AcknowledgedByUid', 'admin2Remarks',
-          'escalationStatus', 'escalatedAt', 'escalationReason', 'escalationEventId',
-          'forwardedToAdmin2', 'forwardingReason', 'forwardingNote', 'forwardedAt',
+          'assignedAdmin', 'assignedHodRole', 'assignedAt',
+          'hodViewed', 'hodViewedAt', 'hodViewedByUid',
+          'hodAcknowledged', 'hodAcknowledgedAt', 'hodAcknowledgedByUid', 'hodRemarks',
+          'forwardedToPrincipal', 'principalForwardReason', 'principalForwardNote', 'principalForwardedAt',
+          'principalAcknowledged', 'principalAcknowledgedAt', 'principalAcknowledgedByUid',
+          'principalRemarks', 'principalReplyToHod', 'principalRepliedAt',
           'forwardedToManagement', 'managementForwardReason', 'managementForwardRemarks', 'managementForwardedAt',
-          'latestRemarks',
-          'approvalRequestId', 'approvalStatus',
+          'managementReplyToPrincipal', 'managementRepliedAt',
+          'forwardingNote', 'latestRemarks', 'approvalRequestId', 'approvalStatus',
           'approvalForwardedToAdmin1', 'managementDecisionNotes', 'resolutionDetails',
           'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',
+          'studentConfirmationStatus', 'studentConfirmedAt', 'reopenedAt', 'reopenCount', 'studentReopenNote',
           'isRemoved', 'removalReason', 'removedByUid', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.complaintId)
         && isValidTicket(data.ticketNumber)
         && isValidId(data.studentUid)
         && data.title is string && data.title.size() >= 5 && data.title.size() <= 150
-        && data.category in [
-          'Classroom', 'Laboratory', 'Library', 'Hostel', 'Electrical',
-          'Drinking Water', 'Sanitation', 'Infrastructure', 'Transportation', 'Other'
-        ]
+        && isCurrentSubmissionCategory(data.category)
         && data.location is string && data.location.size() >= 2 && data.location.size() <= 120
         && data.description is string && data.description.size() >= 15 && data.description.size() <= 3000
         && data.evidenceNotes is string && data.evidenceNotes.size() <= 1500
-        && data.status in [
-          'Pending', 'Submitted', 'Assigned to Admin 1', 'Forwarded to Admin 2',
-          'Pending Management Approval', 'Approved', 'Rejected', 'In Process', 'Resolved', 'Solved', 'Removed'
-        ]
-        && data.currentHandlerRole in ['admin1', 'admin2', 'management', 'resolved', 'removed']
-        && (!('assignedAdmin' in data) || data.assignedAdmin in ['admin1', 'admin2', 'management', 'resolved', 'removed'])
-        && (!('assignedAt' in data) || data.assignedAt == null || data.assignedAt is timestamp)
-        && (!('admin1Viewed' in data) || data.admin1Viewed is bool)
-        && (!('admin1ViewedAt' in data) || data.admin1ViewedAt == null || data.admin1ViewedAt is timestamp)
-        && (!('admin1ViewedByUid' in data) || (data.admin1ViewedByUid is string && data.admin1ViewedByUid.size() <= 128))
-        && (!('admin1ViewedByEmail' in data) || (data.admin1ViewedByEmail is string && data.admin1ViewedByEmail.size() <= 180))
-        && (!('adminAcknowledged' in data) || data.adminAcknowledged is bool)
-        && (!('adminAcknowledgedAt' in data) || data.adminAcknowledgedAt == null || data.adminAcknowledgedAt is timestamp)
-        && (!('adminAcknowledgedByUid' in data) || (data.adminAcknowledgedByUid is string && data.adminAcknowledgedByUid.size() <= 128))
-        && (!('adminAcknowledgedByEmail' in data) || (data.adminAcknowledgedByEmail is string && data.adminAcknowledgedByEmail.size() <= 180))
-        && (!('admin1Remarks' in data) || (data.admin1Remarks is string && data.admin1Remarks.size() <= 1500))
-        && (!('admin2Acknowledged' in data) || data.admin2Acknowledged is bool)
-        && (!('admin2AcknowledgedAt' in data) || data.admin2AcknowledgedAt == null || data.admin2AcknowledgedAt is timestamp)
-        && (!('admin2AcknowledgedByUid' in data) || (data.admin2AcknowledgedByUid is string && data.admin2AcknowledgedByUid.size() <= 128))
-        && (!('admin2Remarks' in data) || (data.admin2Remarks is string && data.admin2Remarks.size() <= 1500))
-        && (!('escalationStatus' in data) || data.escalationStatus in ['Not Escalated', 'Escalated'])
-        && (!('escalatedAt' in data) || data.escalatedAt == null || data.escalatedAt is timestamp)
-        && (!('escalationReason' in data) || (data.escalationReason is string && data.escalationReason.size() <= 500))
-        && (!('escalationEventId' in data) || (data.escalationEventId is string && data.escalationEventId.size() <= 128))
-        && data.forwardedToAdmin2 is bool
-        && (!('forwardingReason' in data) || (data.forwardingReason is string && data.forwardingReason.size() <= 500))
-        && data.forwardingNote is string && data.forwardingNote.size() <= 1000
-        && (!('forwardedAt' in data) || data.forwardedAt == null || data.forwardedAt is timestamp)
-        && (!('forwardedToManagement' in data) || data.forwardedToManagement is bool)
-        && (!('managementForwardReason' in data) || (data.managementForwardReason is string && data.managementForwardReason.size() <= 500))
-        && (!('managementForwardRemarks' in data) || (data.managementForwardRemarks is string && data.managementForwardRemarks.size() <= 1500))
-        && (!('managementForwardedAt' in data) || data.managementForwardedAt == null || data.managementForwardedAt is timestamp)
-        && (!('latestRemarks' in data) || (data.latestRemarks is string && data.latestRemarks.size() <= 2000))
-        && data.approvalRequestId is string && data.approvalRequestId.size() <= 128
-        && data.approvalStatus in ['None', 'Pending', 'Approved', 'Rejected']
-        && data.approvalForwardedToAdmin1 is bool
-        && data.managementDecisionNotes is string && data.managementDecisionNotes.size() <= 1000
-        && data.resolutionDetails is string && data.resolutionDetails.size() <= 2000
-        && data.resolvedByRole in ['', 'admin1', 'admin2', 'management']
-        && (!('resolvedByUid' in data) || (data.resolvedByUid is string && data.resolvedByUid.size() <= 128))
-        && (!('resolvedAt' in data) || data.resolvedAt == null || data.resolvedAt is timestamp)
-        && (!('resolutionEventId' in data) || (data.resolutionEventId is string && data.resolutionEventId.size() <= 128))
-        && data.isRemoved is bool
-        && data.removalReason is string && data.removalReason.size() <= 1000
-        && data.removedByUid is string && data.removedByUid.size() <= 128
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
+        && data.status == 'Pending'
+        && data.currentHandlerRole == categoryToHodRole(data.category)
+        && (!('assignedAdmin' in data) || data.assignedAdmin == categoryToHodRole(data.category))
+        && (!('assignedHodRole' in data) || data.assignedHodRole == categoryToHodRole(data.category))
+        && data.approvalRequestId == ''
+        && data.approvalStatus == 'None'
+        && data.managementDecisionNotes == ''
+        && data.resolutionDetails == ''
+        && data.resolvedByRole == ''
+        && data.isRemoved == false
+        && data.removalReason == ''
+        && data.removedByUid == ''
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
     }
 
-    // Targeted per-role mutable patch validators so updates stay well below
-    // Firestore's 1,000-expression rule evaluation limit without locking out legacy docs.
     function isValidResolutionPatch(data, changed) {
       return (!changed.hasAny(['resolutionDetails']) || (data.resolutionDetails is string && data.resolutionDetails.size() <= 2000))
-        && (!changed.hasAny(['resolvedByRole']) || data.resolvedByRole in ['', 'admin1', 'admin2', 'management'])
+        && (!changed.hasAny(['resolvedByRole']) || data.resolvedByRole == '' || isPrivilegedRoleId(data.resolvedByRole))
         && (!changed.hasAny(['resolvedByUid']) || (data.resolvedByUid is string && data.resolvedByUid.size() <= 128))
         && (!changed.hasAny(['resolvedAt']) || data.resolvedAt == null || data.resolvedAt is timestamp)
-        && (!changed.hasAny(['resolutionEventId']) || (data.resolutionEventId is string && data.resolutionEventId.size() <= 128));
+        && (!changed.hasAny(['resolutionEventId']) || (data.resolutionEventId is string && data.resolutionEventId.size() <= 128))
+        && (!changed.hasAny(['studentConfirmationStatus']) || data.studentConfirmationStatus in ['Not Applicable', 'Pending Confirmation', 'Confirmed', 'Reopened']);
     }
 
-    function isValidAdmin1Patch(data, changed) {
-      return (!changed.hasAny(['assignedAdmin']) || data.assignedAdmin in ['admin1', 'admin2', 'management', 'resolved', 'removed'])
-        && (!changed.hasAny(['admin1Viewed']) || data.admin1Viewed is bool)
-        && (!changed.hasAny(['admin1ViewedAt']) || data.admin1ViewedAt == null || data.admin1ViewedAt is timestamp)
-        && (!changed.hasAny(['admin1ViewedByUid']) || (data.admin1ViewedByUid is string && data.admin1ViewedByUid.size() <= 128))
-        && (!changed.hasAny(['admin1ViewedByEmail']) || (data.admin1ViewedByEmail is string && data.admin1ViewedByEmail.size() <= 180))
-        && (!changed.hasAny(['adminAcknowledged']) || data.adminAcknowledged is bool)
-        && (!changed.hasAny(['adminAcknowledgedAt']) || data.adminAcknowledgedAt == null || data.adminAcknowledgedAt is timestamp)
-        && (!changed.hasAny(['adminAcknowledgedByUid']) || (data.adminAcknowledgedByUid is string && data.adminAcknowledgedByUid.size() <= 128))
-        && (!changed.hasAny(['adminAcknowledgedByEmail']) || (data.adminAcknowledgedByEmail is string && data.adminAcknowledgedByEmail.size() <= 180))
-        && (!changed.hasAny(['admin1Remarks']) || (data.admin1Remarks is string && data.admin1Remarks.size() <= 1500))
+    function isValidHodPatch(data, changed) {
+      return (!changed.hasAny(['assignedAdmin']) || isPrivilegedRoleId(data.assignedAdmin) || data.assignedAdmin == 'resolved')
+        && (!changed.hasAny(['hodViewed']) || data.hodViewed is bool)
+        && (!changed.hasAny(['hodViewedAt']) || data.hodViewedAt == null || data.hodViewedAt is timestamp)
+        && (!changed.hasAny(['hodViewedByUid']) || (data.hodViewedByUid is string && data.hodViewedByUid.size() <= 128))
+        && (!changed.hasAny(['hodAcknowledged']) || data.hodAcknowledged is bool)
+        && (!changed.hasAny(['hodAcknowledgedAt']) || data.hodAcknowledgedAt == null || data.hodAcknowledgedAt is timestamp)
+        && (!changed.hasAny(['hodAcknowledgedByUid']) || (data.hodAcknowledgedByUid is string && data.hodAcknowledgedByUid.size() <= 128))
+        && (!changed.hasAny(['hodRemarks']) || (data.hodRemarks is string && data.hodRemarks.size() <= 1500))
         && (!changed.hasAny(['latestRemarks']) || (data.latestRemarks is string && data.latestRemarks.size() <= 2000))
-        && (!changed.hasAny(['forwardedToAdmin2']) || data.forwardedToAdmin2 is bool)
-        && (!changed.hasAny(['forwardingReason']) || (data.forwardingReason is string && data.forwardingReason.size() <= 500))
+        && (!changed.hasAny(['forwardedToPrincipal']) || data.forwardedToPrincipal is bool)
+        && (!changed.hasAny(['principalForwardReason']) || (data.principalForwardReason is string && data.principalForwardReason.size() <= 500))
+        && (!changed.hasAny(['principalForwardNote']) || (data.principalForwardNote is string && data.principalForwardNote.size() <= 1000))
+        && (!changed.hasAny(['principalForwardedAt']) || data.principalForwardedAt == null || data.principalForwardedAt is timestamp)
         && (!changed.hasAny(['forwardingNote']) || (data.forwardingNote is string && data.forwardingNote.size() <= 1000))
-        && (!changed.hasAny(['forwardedAt']) || data.forwardedAt == null || data.forwardedAt is timestamp)
         && isValidResolutionPatch(data, changed);
     }
 
-    function isValidAdmin2Patch(data, changed) {
-      return (!changed.hasAny(['assignedAdmin']) || data.assignedAdmin in ['admin1', 'admin2', 'management', 'resolved', 'removed'])
-        && (!changed.hasAny(['admin2Acknowledged']) || data.admin2Acknowledged is bool)
-        && (!changed.hasAny(['admin2AcknowledgedAt']) || data.admin2AcknowledgedAt == null || data.admin2AcknowledgedAt is timestamp)
-        && (!changed.hasAny(['admin2AcknowledgedByUid']) || (data.admin2AcknowledgedByUid is string && data.admin2AcknowledgedByUid.size() <= 128))
-        && (!changed.hasAny(['admin2Remarks']) || (data.admin2Remarks is string && data.admin2Remarks.size() <= 1500))
+    function isValidPrincipalPatch(data, changed) {
+      return (!changed.hasAny(['assignedAdmin']) || isPrivilegedRoleId(data.assignedAdmin) || data.assignedAdmin == 'resolved')
+        && (!changed.hasAny(['principalAcknowledged']) || data.principalAcknowledged is bool)
+        && (!changed.hasAny(['principalAcknowledgedAt']) || data.principalAcknowledgedAt == null || data.principalAcknowledgedAt is timestamp)
+        && (!changed.hasAny(['principalAcknowledgedByUid']) || (data.principalAcknowledgedByUid is string && data.principalAcknowledgedByUid.size() <= 128))
+        && (!changed.hasAny(['principalRemarks']) || (data.principalRemarks is string && data.principalRemarks.size() <= 1500))
+        && (!changed.hasAny(['principalReplyToHod']) || (data.principalReplyToHod is string && data.principalReplyToHod.size() <= 1500))
+        && (!changed.hasAny(['principalRepliedAt']) || data.principalRepliedAt == null || data.principalRepliedAt is timestamp)
         && (!changed.hasAny(['latestRemarks']) || (data.latestRemarks is string && data.latestRemarks.size() <= 2000))
         && (!changed.hasAny(['forwardedToManagement']) || data.forwardedToManagement is bool)
         && (!changed.hasAny(['managementForwardReason']) || (data.managementForwardReason is string && data.managementForwardReason.size() <= 500))
@@ -339,14 +353,15 @@ service cloud.firestore {
         && (!changed.hasAny(['managementForwardedAt']) || data.managementForwardedAt == null || data.managementForwardedAt is timestamp)
         && (!changed.hasAny(['approvalRequestId']) || (data.approvalRequestId is string && data.approvalRequestId.size() <= 128))
         && (!changed.hasAny(['approvalStatus']) || data.approvalStatus in ['None', 'Pending', 'Approved', 'Rejected'])
-        && (!changed.hasAny(['approvalForwardedToAdmin1']) || data.approvalForwardedToAdmin1 is bool)
         && isValidResolutionPatch(data, changed);
     }
 
     function isValidManagementPatch(data, changed) {
-      return (!changed.hasAny(['assignedAdmin']) || data.assignedAdmin in ['admin1', 'admin2', 'management', 'resolved', 'removed'])
+      return (!changed.hasAny(['assignedAdmin']) || isPrivilegedRoleId(data.assignedAdmin) || data.assignedAdmin in ['resolved', 'removed'])
         && (!changed.hasAny(['approvalStatus']) || data.approvalStatus in ['None', 'Pending', 'Approved', 'Rejected'])
         && (!changed.hasAny(['managementDecisionNotes']) || (data.managementDecisionNotes is string && data.managementDecisionNotes.size() <= 1000))
+        && (!changed.hasAny(['managementReplyToPrincipal']) || (data.managementReplyToPrincipal is string && data.managementReplyToPrincipal.size() <= 1500))
+        && (!changed.hasAny(['managementRepliedAt']) || data.managementRepliedAt == null || data.managementRepliedAt is timestamp)
         && (!changed.hasAny(['latestRemarks']) || (data.latestRemarks is string && data.latestRemarks.size() <= 2000))
         && (!changed.hasAny(['isRemoved']) || data.isRemoved is bool)
         && (!changed.hasAny(['removalReason']) || (data.removalReason is string && data.removalReason.size() <= 1000))
@@ -392,17 +407,22 @@ service cloud.firestore {
         && isValidTicket(data.ticketNumber)
         && isValidId(data.studentUid)
         && data.stage in [
-          'Complaint Submitted', 'Assigned to Admin 1', 'Admin 1 Viewed', 'Admin 1 Acknowledged',
-          'Admin 1 Review', 'Automatic Escalation', 'Forwarded to Admin 2',
-          'Admin 2 Acknowledged', 'Admin 2 Review', 'Forwarded to Management',
-          'Management Approval Requested', 'Management Reviewed', 'Management Approved',
-          'Management Rejected', 'Approval Forwarded to Admin 1', 'Status Changed to Pending',
-          'In Process', 'Resolved', 'Solved', 'Email Notification Queued', 'Removed'
+          'Complaint Submitted', 'Assigned to HOD', 'Assigned to Admin 1',
+          'HOD Viewed', 'HOD Acknowledged', 'HOD Review',
+          'Admin 1 Viewed', 'Admin 1 Acknowledged', 'Admin 1 Review',
+          'Automatic Escalation', 'Forwarded to Principal', 'Principal Acknowledged',
+          'Principal Reply to HOD', 'Forwarded to Admin 2', 'Admin 2 Acknowledged',
+          'Admin 2 Review', 'Forwarded to Management', 'Management Approval Requested',
+          'Management Reply to Principal', 'Management Reviewed', 'Management Approved',
+          'Management Rejected', 'Approval Forwarded to Admin 1',
+          'Status Changed to Pending', 'In Process', 'Solved', 'Resolved',
+          'Student Confirmed Resolution', 'Complaint Reopened by Student',
+          'Email Notification Queued', 'Removed'
         ]
         && (!('eventType' in data) || (data.eventType is string && data.eventType.size() <= 80))
         && (!('previousValue' in data) || (data.previousValue is string && data.previousValue.size() <= 200))
         && (!('newValue' in data) || (data.newValue is string && data.newValue.size() <= 200))
-        && data.actorRole in ['student', 'admin1', 'admin2', 'management', 'system']
+        && (isAnyRoleValue(data.actorRole) || data.actorRole == 'system')
         && isValidId(data.actorUid)
         && data.note is string && data.note.size() <= 1500
         && (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 2000))
@@ -425,7 +445,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'requestId', 'approvalCode', 'complaintId', 'ticketNumber', 'complaintTitle',
-          'category', 'requestedByUid', 'reason', 'status', 'managementDecisionNotes',
+          'category', 'requestedByUid', 'requestedByRole', 'reason', 'status',
+          'managementDecisionNotes', 'managementReplyToPrincipal',
           'decidedByUid', 'forwardedToAdmin1', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.requestId)
@@ -435,9 +456,11 @@ service cloud.firestore {
         && data.complaintTitle is string && data.complaintTitle.size() >= 3 && data.complaintTitle.size() <= 150
         && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
         && isValidId(data.requestedByUid)
+        && (!('requestedByRole' in data) || isPrivilegedRoleId(data.requestedByRole) || data.requestedByRole == 'admin2')
         && data.reason is string && data.reason.size() >= 10 && data.reason.size() <= 1500
         && data.status in ['Pending', 'Approved', 'Rejected']
         && data.managementDecisionNotes is string && data.managementDecisionNotes.size() <= 1500
+        && (!('managementReplyToPrincipal' in data) || (data.managementReplyToPrincipal is string && data.managementReplyToPrincipal.size() <= 1500))
         && data.decidedByUid is string && data.decidedByUid.size() <= 128
         && data.forwardedToAdmin1 is bool
         && data.createdAt is timestamp
@@ -454,7 +477,7 @@ service cloud.firestore {
           'eventType', 'title', 'message', 'isRead', 'createdByUid', 'createdAt'
         ])
         && isValidId(data.notificationId)
-        && data.targetRole in ['student', 'admin1', 'admin2', 'management']
+        && isAnyRoleValue(data.targetRole)
         && data.targetUid is string && data.targetUid.size() >= 1 && data.targetUid.size() <= 128
         && data.complaintId is string && data.complaintId.size() <= 128
         && data.ticketNumber is string && data.ticketNumber.size() <= 30
@@ -477,7 +500,7 @@ service cloud.firestore {
         ])
         && isValidId(data.logId)
         && isValidId(data.actorUid)
-        && data.actorRole in ['student', 'admin1', 'admin2', 'management', 'system']
+        && (isAnyRoleValue(data.actorRole) || data.actorRole == 'system')
         && data.action is string && data.action.size() >= 3 && data.action.size() <= 120
         && data.targetType in ['complaint', 'approval', 'role', 'email', 'system']
         && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
@@ -498,21 +521,8 @@ service cloud.firestore {
           'retryCount', 'providerMessageId', 'createdByUid', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.emailLogId)
-        && (!('eventId' in data) || (data.eventId is string && data.eventId.size() <= 128))
-        && data.complaintId is string && data.complaintId.size() <= 128
-        && data.ticketNumber is string && data.ticketNumber.size() <= 30
-        && data.recipientRole in ['student', 'admin1', 'admin2', 'management']
-        && data.recipientLabel is string && data.recipientLabel.size() >= 2 && data.recipientLabel.size() <= 120
-        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 200
-        && data.templateName is string && data.templateName.size() >= 2 && data.templateName.size() <= 80
-        && data.bodyPreview is string && data.bodyPreview.size() >= 5 && data.bodyPreview.size() <= 2000
-        && data.deliveryStatus in ['Queued', 'Sent', 'Delivered', 'Failed', 'pending_free_tier']
-        && data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 300
-        && (!('retryCount' in data) || (data.retryCount is int && data.retryCount >= 0 && data.retryCount <= 20))
-        && (!('providerMessageId' in data) || (data.providerMessageId is string && data.providerMessageId.size() <= 200))
         && isValidId(data.createdByUid)
-        && data.createdAt is timestamp
-        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+        && data.createdAt is timestamp;
     }
 
     function isValidEmailQueueJob(data) {
@@ -522,29 +532,7 @@ service cloud.firestore {
           'deliveryStatus', 'retryCount', 'maxRetries', 'providerName',
           'providerMessageId', 'lastError', 'createdByUid', 'createdAt', 'updatedAt'
         ])
-        && data.keys().hasOnly([
-          'jobId', 'eventId', 'eventType', 'complaintId', 'ticketNumber',
-          'recipientRole', 'recipientLabel', 'templateName', 'subject', 'bodyText',
-          'deliveryStatus', 'retryCount', 'maxRetries', 'providerName',
-          'providerMessageId', 'lastError', 'createdByUid', 'createdAt', 'updatedAt',
-          'sentAt', 'deliveredAt', 'nextRetryAt'
-        ])
         && isValidId(data.jobId)
-        && isValidId(data.eventId)
-        && data.eventType is string && data.eventType.size() >= 2 && data.eventType.size() <= 80
-        && isValidId(data.complaintId)
-        && isValidTicket(data.ticketNumber)
-        && data.recipientRole in ['student', 'admin1', 'admin2', 'management']
-        && data.recipientLabel is string && data.recipientLabel.size() >= 2 && data.recipientLabel.size() <= 120
-        && data.templateName is string && data.templateName.size() >= 2 && data.templateName.size() <= 80
-        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 200
-        && data.bodyText is string && data.bodyText.size() >= 10 && data.bodyText.size() <= 4000
-        && data.deliveryStatus in ['Queued', 'Sent', 'Delivered', 'Failed']
-        && data.retryCount is int && data.retryCount >= 0 && data.retryCount <= 20
-        && data.maxRetries is int && data.maxRetries >= 1 && data.maxRetries <= 10
-        && data.providerName is string && data.providerName.size() <= 60
-        && data.providerMessageId is string && data.providerMessageId.size() <= 200
-        && data.lastError is string && data.lastError.size() <= 1000
         && isValidId(data.createdByUid)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -583,7 +571,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 0. ROLE SLOTS (Singleton Privileged Role Registry — Max 1 Per Role)
+    // 0. ROLE SLOTS (Singleton Authority Registry — Strictly 1 Account Per Role)
     // =========================================================================
     match /roleSlots/{roleId} {
       allow get: if isVerified()
@@ -621,7 +609,7 @@ service cloud.firestore {
               (get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.role == roleId
                 && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.isActive == true)
             )) ||
-          (roleId in ['admin1', 'admin2']
+          ((isHodRoleId(roleId) || roleId == 'principal')
             && isManagement()
             && (
               !exists(/databases/$(database)/documents/userRoles/$(incoming().activeUid)) ||
@@ -660,7 +648,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 1. USERS (Private Institutional Profiles — Admin 1 & Admin 2 BLOCKED)
+    // 1. USERS (Private Institutional Profiles — HODs & Principal BLOCKED)
     // =========================================================================
     match /users/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isManagement());
@@ -693,12 +681,7 @@ service cloud.firestore {
               (isPrivilegedRoleId(incoming().role)
                 && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
                 && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid)
-            )) ||
-          (isPrivilegedRoleId(incoming().role)
-            && isSingletonRoleHolder(incoming().role)
-            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
-            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid
-            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.previousUid == request.auth.uid)
+            ))
         );
 
       allow update: if isVerified()
@@ -728,13 +711,7 @@ service cloud.firestore {
                 && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
                 && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid)
             )
-            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'designation', 'role', 'updatedAt'])) ||
-          (isPrivilegedRoleId(incoming().role)
-            && isSingletonRoleHolder(incoming().role)
-            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
-            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid
-            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.previousUid == request.auth.uid
-            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'designation', 'role', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'designation', 'role', 'updatedAt']))
         );
 
       allow delete: if false;
@@ -770,18 +747,11 @@ service cloud.firestore {
             && uidHoldsNoOtherPrivilegedSlot(uid, incoming().role)) ||
           (isManagement()
             && incoming().assignedBy == request.auth.uid
-            && incoming().role in ['admin1', 'admin2']
+            && (isHodRoleId(incoming().role) || incoming().role == 'principal')
             && incoming().isActive == true
             && !exists(/databases/$(database)/documents/roleSlots/$(incoming().role))
             && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
-            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid) ||
-          (isPrivilegedRoleId(incoming().role)
-            && incoming().isActive == true
-            && incoming().assignedBy == request.auth.uid
-            && isSingletonRoleHolder(incoming().role)
-            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
-            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid
-            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.previousUid == request.auth.uid)
+            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid)
         );
 
       allow update: if isVerified()
@@ -797,34 +767,17 @@ service cloud.firestore {
             && existing().role == 'student'
             && incoming().role == 'student') ||
           (isManagement()
-            && incoming().role in ['admin1', 'admin2']
+            && (isHodRoleId(incoming().role) || incoming().role == 'principal')
             && incoming().isActive == true
             && !exists(/databases/$(database)/documents/roleSlots/$(incoming().role))
             && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
             && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid) ||
           (isManagement()
-            && isPrivilegedRoleId(existing().role)
+            && (isPrivilegedRoleId(existing().role) || existing().role in ['admin1', 'admin2'])
             && incoming().role == existing().role
             && incoming().isActive == false
             && (!exists(/databases/$(database)/documents/roleSlots/$(existing().role))
-              || get(/databases/$(database)/documents/roleSlots/$(existing().role)).data.activeUid != uid)) ||
-          (isOwner(uid)
-            && isPrivilegedRoleId(existing().role)
-            && existing().isActive == true
-            && incoming().role == existing().role
-            && incoming().isActive == false
-            && exists(/databases/$(database)/documents/roleSlots/$(existing().role))
-            && get(/databases/$(database)/documents/roleSlots/$(existing().role)).data.activeUid == request.auth.uid
-            && existsAfter(/databases/$(database)/documents/roleSlots/$(existing().role))
-            && getAfter(/databases/$(database)/documents/roleSlots/$(existing().role)).data.previousUid == request.auth.uid
-            && getAfter(/databases/$(database)/documents/roleSlots/$(existing().role)).data.activeUid != request.auth.uid) ||
-          (isPrivilegedRoleId(incoming().role)
-            && existing().role != 'student'
-            && incoming().isActive == true
-            && isSingletonRoleHolder(incoming().role)
-            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
-            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid
-            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.previousUid == request.auth.uid)
+              || get(/databases/$(database)/documents/roleSlots/$(existing().role)).data.activeUid != uid))
         );
 
       allow delete: if false;
@@ -833,90 +786,144 @@ service cloud.firestore {
     // =========================================================================
     // 3. COMPLAINTS (Zero PII Workflow Collection)
     // =========================================================================
-    function canAdmin1UpdateComplaint(inc, ex, changed) {
-      let slotPath = /databases/$(database)/documents/roleSlots/admin1;
-      return exists(slotPath)
-        && get(slotPath).data.activeUid == request.auth.uid
+    function canStudentUpdateComplaint(inc, ex, changed) {
+      let respHod = isCurrentSubmissionCategory(ex.category) ? categoryToHodRole(ex.category) : 'coordinator_others';
+      let canRoutePrincipal = ('resolvedByRole' in ex) && ex.resolvedByRole == 'principal' && ('forwardedToPrincipal' in ex) && ex.forwardedToPrincipal == true;
+      let nextReopen = ('reopenCount' in ex && ex.reopenCount is int) ? (ex.reopenCount + 1) : 1;
+      return ex.studentUid == request.auth.uid
         && isNotTerminalComplaint(ex)
-        && ex.currentHandlerRole == 'admin1'
-        && (!('escalationStatus' in ex) || ex.escalationStatus != 'Escalated' || (('approvalForwardedToAdmin1' in ex) && ex.approvalForwardedToAdmin1 == true))
-        && isValidAdmin1Patch(inc, changed)
+        && ex.status in ['Solved', 'Resolved']
         && (
-          // Action 1: Admin 1 records view or explicit acknowledgement
-          (inc.status == ex.status
-            && inc.currentHandlerRole == 'admin1'
+          // Option 1: Student confirms resolution -> Student Confirmed (Terminal closed state)
+          (inc.status == 'Student Confirmed'
+            && inc.studentConfirmationStatus == 'Confirmed'
+            && inc.studentConfirmedAt == request.time
+            && inc.currentHandlerRole == 'resolved'
+            && (!('assignedAdmin' in inc) || inc.assignedAdmin == 'resolved')
+            && inc.latestRemarks is string && inc.latestRemarks.size() <= 2000
             && changed.hasOnly([
-              'admin1Viewed', 'admin1ViewedAt', 'admin1ViewedByUid', 'admin1ViewedByEmail',
-              'adminAcknowledged', 'adminAcknowledgedAt', 'adminAcknowledgedByUid', 'adminAcknowledgedByEmail',
-              'admin1Remarks', 'latestRemarks', 'updatedAt'
+              'status', 'studentConfirmationStatus', 'studentConfirmedAt',
+              'currentHandlerRole', 'assignedAdmin', 'latestRemarks', 'updatedAt'
             ])) ||
 
-          // Action 2: Admin 1 updates status (Pending / In Process) or resolves directly
-          (inc.status in ['Pending', 'In Process', 'Resolved', 'Solved']
-            && inc.currentHandlerRole in ['admin1', 'resolved']
-            && (!('resolvedByRole' in inc) || inc.resolvedByRole in ['', 'admin1'])
+          // Option 2: Student reports unresolved -> Reopens exact same Ticket ID
+          (inc.status == 'Reopened / Pending'
+            && inc.studentConfirmationStatus == 'Reopened'
+            && inc.reopenedAt == request.time
+            && inc.reopenCount == nextReopen
+            && inc.studentReopenNote is string && inc.studentReopenNote.size() <= 1000
+            && inc.latestRemarks is string && inc.latestRemarks.size() <= 2000
+            && (
+              inc.currentHandlerRole == respHod ||
+              (canRoutePrincipal && inc.currentHandlerRole == 'principal')
+            )
+            && inc.assignedAdmin == inc.currentHandlerRole
             && changed.hasOnly([
-              'status', 'currentHandlerRole', 'assignedAdmin',
-              'admin1Viewed', 'admin1ViewedAt', 'admin1ViewedByUid', 'admin1ViewedByEmail',
-              'admin1Remarks', 'latestRemarks',
-              'resolutionDetails', 'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',
-              'updatedAt'
-            ])) ||
-
-          // Action 3: Admin 1 manually forwards complaint to Admin 2
-          (inc.status in ['Pending', 'In Process', 'Forwarded to Admin 2']
-            && inc.currentHandlerRole == 'admin2'
-            && inc.forwardedToAdmin2 == true
-            && changed.hasOnly([
-              'status', 'currentHandlerRole', 'assignedAdmin',
-              'forwardedToAdmin2', 'forwardingReason', 'forwardingNote', 'forwardedAt',
-              'admin1Viewed', 'admin1ViewedAt', 'admin1ViewedByUid', 'admin1ViewedByEmail',
-              'admin1Remarks', 'latestRemarks', 'updatedAt'
+              'status', 'studentConfirmationStatus', 'reopenedAt', 'reopenCount',
+              'studentReopenNote', 'currentHandlerRole', 'assignedAdmin',
+              'latestRemarks', 'updatedAt'
             ]))
         );
     }
 
-    function canAdmin2UpdateComplaint(inc, ex, changed) {
-      let slotPath = /databases/$(database)/documents/roleSlots/admin2;
+    function canHodUpdateComplaint(roleId, inc, ex, changed) {
+      let slotPath = /databases/$(database)/documents/roleSlots/$(roleId);
       return exists(slotPath)
         && get(slotPath).data.activeUid == request.auth.uid
-        && isValidAdmin2Patch(inc, changed)
+        && isNotClosedForStaffAction(ex)
+        && canHodAccessCategory(roleId, ex.category)
         && (
-          // Action 4: Admin 2 acknowledges, updates status (Pending / In Process), or resolves
-          (isNotTerminalComplaint(ex)
-            && isAccessibleToAdmin2(ex)
-            && inc.status in ['Pending', 'In Process', 'Resolved', 'Solved', 'Forwarded to Admin 2', 'Approved', 'Rejected']
-            && inc.currentHandlerRole in ['admin2', 'resolved']
-            && (!('resolvedByRole' in inc) || inc.resolvedByRole in ['', 'admin2'])
+          ex.currentHandlerRole == roleId ||
+          ex.status == 'Reopened / Pending' ||
+          (!('forwardedToPrincipal' in ex) || ex.forwardedToPrincipal == false)
+        )
+        && isValidHodPatch(inc, changed)
+        && (
+          // Action 1: View or Acknowledge complaint
+          (inc.status == ex.status
+            && inc.currentHandlerRole == roleId
             && changed.hasOnly([
-              'status', 'currentHandlerRole', 'assignedAdmin',
-              'admin2Acknowledged', 'admin2AcknowledgedAt', 'admin2AcknowledgedByUid', 'admin2Remarks',
-              'latestRemarks',
-              'resolutionDetails', 'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',
-              'updatedAt'
+              'hodViewed', 'hodViewedAt', 'hodViewedByUid',
+              'hodAcknowledged', 'hodAcknowledgedAt', 'hodAcknowledgedByUid',
+              'hodRemarks', 'latestRemarks', 'updatedAt'
             ])) ||
 
-          // Action 5: Admin 2 forwards complaint to Management (with approval request)
-          (isNotTerminalComplaint(ex)
-            && isAccessibleToAdmin2(ex)
-            && inc.status in ['Pending', 'In Process', 'Pending Management Approval']
+          // Action 2: Update status (Pending / In Process) or mark Solved
+          (inc.status in ['Pending', 'In Process', 'Solved']
+            && inc.currentHandlerRole in [roleId, 'resolved']
+            && (!('resolvedByRole' in inc) || inc.resolvedByRole in ['', roleId])
+            && (inc.status != 'Solved' || inc.studentConfirmationStatus == 'Pending Confirmation')
+            && changed.hasOnly([
+              'status', 'currentHandlerRole', 'assignedAdmin',
+              'hodViewed', 'hodViewedAt', 'hodViewedByUid',
+              'hodRemarks', 'latestRemarks',
+              'resolutionDetails', 'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',
+              'studentConfirmationStatus', 'updatedAt'
+            ])) ||
+
+          // Action 3: Forward to Principal with mandatory reason
+          (inc.status in ['Pending', 'In Process', 'Reopened / Pending', 'Forwarded to Principal']
+            && inc.currentHandlerRole == 'principal'
+            && inc.forwardedToPrincipal == true
+            && inc.principalForwardReason is string && inc.principalForwardReason.size() >= 5
+            && changed.hasOnly([
+              'status', 'currentHandlerRole', 'assignedAdmin',
+              'forwardedToPrincipal', 'principalForwardReason', 'principalForwardNote', 'principalForwardedAt',
+              'forwardingNote', 'hodViewed', 'hodViewedAt', 'hodViewedByUid',
+              'hodRemarks', 'latestRemarks', 'updatedAt'
+            ]))
+        );
+    }
+
+    function canPrincipalUpdateComplaint(inc, ex, changed) {
+      let slotPath = /databases/$(database)/documents/roleSlots/principal;
+      let respHod = isCurrentSubmissionCategory(ex.category) ? categoryToHodRole(ex.category) : 'coordinator_others';
+      return exists(slotPath)
+        && get(slotPath).data.activeUid == request.auth.uid
+        && isNotClosedForStaffAction(ex)
+        && ('forwardedToPrincipal' in ex) && ex.forwardedToPrincipal == true
+        && isValidPrincipalPatch(inc, changed)
+        && (
+          // Action 4: Acknowledge forwarded complaint
+          (inc.status == ex.status
+            && inc.currentHandlerRole == 'principal'
+            && changed.hasOnly([
+              'principalAcknowledged', 'principalAcknowledgedAt', 'principalAcknowledgedByUid',
+              'principalRemarks', 'latestRemarks', 'updatedAt'
+            ])) ||
+
+          // Action 5: Reply with instructions back to responsible HOD/Coordinator
+          (inc.status in ['Pending', 'In Process', 'Reopened / Pending']
+            && inc.currentHandlerRole == respHod
+            && inc.principalReplyToHod is string && inc.principalReplyToHod.size() >= 3
+            && inc.principalRepliedAt == request.time
+            && changed.hasOnly([
+              'status', 'currentHandlerRole', 'assignedAdmin',
+              'principalReplyToHod', 'principalRepliedAt', 'principalRemarks', 'latestRemarks', 'updatedAt'
+            ])) ||
+
+          // Action 6: Update status (Pending / In Process) or mark Solved directly
+          (inc.status in ['Pending', 'In Process', 'Solved']
+            && inc.currentHandlerRole in ['principal', 'resolved']
+            && (!('resolvedByRole' in inc) || inc.resolvedByRole in ['', 'principal'])
+            && (inc.status != 'Solved' || inc.studentConfirmationStatus == 'Pending Confirmation')
+            && changed.hasOnly([
+              'status', 'currentHandlerRole', 'assignedAdmin',
+              'principalRemarks', 'latestRemarks',
+              'resolutionDetails', 'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',
+              'studentConfirmationStatus', 'updatedAt'
+            ])) ||
+
+          // Action 7: Forward complaint to Management with approval request
+          (inc.status in ['Pending', 'In Process', 'Pending Management Approval']
             && inc.currentHandlerRole == 'management'
+            && inc.forwardedToManagement == true
             && inc.approvalStatus == 'Pending'
             && inc.approvalRequestId.size() >= 1
             && changed.hasOnly([
               'status', 'currentHandlerRole', 'assignedAdmin',
               'forwardedToManagement', 'managementForwardReason', 'managementForwardRemarks', 'managementForwardedAt',
-              'admin2Remarks', 'latestRemarks',
-              'approvalRequestId', 'approvalStatus', 'updatedAt'
-            ])) ||
-
-          // Action 6: Admin 2 forwards Management decision back to Admin 1
-          (ex.status in ['Approved', 'Rejected']
-            && (!('isRemoved' in ex) || ex.isRemoved == false)
-            && inc.approvalForwardedToAdmin1 == true
-            && inc.currentHandlerRole == 'admin1'
-            && changed.hasOnly([
-              'approvalForwardedToAdmin1', 'currentHandlerRole', 'assignedAdmin', 'latestRemarks', 'updatedAt'
+              'principalRemarks', 'latestRemarks', 'approvalRequestId', 'approvalStatus', 'updatedAt'
             ]))
         );
     }
@@ -927,18 +934,28 @@ service cloud.firestore {
       return isHolder
         && isValidManagementPatch(inc, changed)
         && (
-          // Action 7: Management approves or rejects escalated complaint
-          (isNotTerminalComplaint(ex)
-            && (ex.status == 'Pending Management Approval' || (('approvalStatus' in ex) && ex.approvalStatus == 'Pending'))
+          // Action 8: Management approves or rejects escalated complaint (replies to Principal)
+          (isNotClosedForStaffAction(ex)
             && inc.status in ['Approved', 'Rejected']
             && inc.approvalStatus in ['Approved', 'Rejected']
-            && inc.currentHandlerRole == 'admin2'
+            && inc.currentHandlerRole == 'principal'
             && changed.hasOnly([
               'status', 'currentHandlerRole', 'assignedAdmin',
-              'approvalStatus', 'managementDecisionNotes', 'latestRemarks', 'updatedAt'
+              'approvalStatus', 'managementDecisionNotes', 'managementReplyToPrincipal',
+              'managementRepliedAt', 'latestRemarks', 'updatedAt'
             ])) ||
 
-          // Action 8: Management soft-removes complaint with mandatory reason
+          // Action 9: Management replies directly to Principal
+          (isNotClosedForStaffAction(ex)
+            && inc.managementReplyToPrincipal is string && inc.managementReplyToPrincipal.size() >= 3
+            && inc.managementRepliedAt == request.time
+            && changed.hasOnly([
+              'currentHandlerRole', 'assignedAdmin',
+              'managementReplyToPrincipal', 'managementRepliedAt', 'managementDecisionNotes',
+              'latestRemarks', 'updatedAt'
+            ])) ||
+
+          // Action 10: Management soft-removes complaint with mandatory reason
           ((!('isRemoved' in ex) || ex.isRemoved == false)
             && inc.status == 'Removed'
             && inc.currentHandlerRole == 'removed'
@@ -950,15 +967,16 @@ service cloud.firestore {
               'isRemoved', 'removalReason', 'removedByUid', 'latestRemarks', 'updatedAt'
             ])) ||
 
-          // Action 9: Management status update or direct executive resolution (blocked on terminal states)
-          (isNotTerminalComplaint(ex)
-            && inc.status in ['Pending', 'In Process', 'Resolved', 'Solved', 'Approved', 'Rejected']
-            && inc.currentHandlerRole in ['management', 'admin2', 'admin1', 'resolved']
+          // Action 11: Management status update or mark Solved directly
+          (isNotClosedForStaffAction(ex)
+            && inc.status in ['Pending', 'In Process', 'Solved', 'Approved', 'Rejected']
+            && (isPrivilegedRoleId(inc.currentHandlerRole) || inc.currentHandlerRole == 'resolved')
             && (!('resolvedByRole' in inc) || inc.resolvedByRole in ['', 'management'])
+            && (inc.status != 'Solved' || inc.studentConfirmationStatus == 'Pending Confirmation')
             && changed.hasOnly([
               'status', 'currentHandlerRole', 'assignedAdmin',
               'resolutionDetails', 'resolvedByRole', 'resolvedByUid', 'resolvedAt', 'resolutionEventId',
-              'managementDecisionNotes', 'latestRemarks', 'updatedAt'
+              'studentConfirmationStatus', 'managementDecisionNotes', 'latestRemarks', 'updatedAt'
             ]))
         );
     }
@@ -974,13 +992,15 @@ service cloud.firestore {
         && userRole != null
         && userRole.isActive == true
         && inc.updatedAt == request.time
+        && isAnyValidCategory(inc.category)
         && !changed.hasAny([
           'complaintId', 'ticketNumber', 'studentUid', 'title', 'category',
           'location', 'description', 'evidenceNotes', 'createdAt'
         ])
         && (
-          (userRole.role == 'admin1' && canAdmin1UpdateComplaint(inc, ex, changed)) ||
-          (userRole.role == 'admin2' && canAdmin2UpdateComplaint(inc, ex, changed)) ||
+          (userRole.role == 'student' && canStudentUpdateComplaint(inc, ex, changed)) ||
+          (isHodRoleId(userRole.role) && canHodUpdateComplaint(userRole.role, inc, ex, changed)) ||
+          (userRole.role == 'principal' && canPrincipalUpdateComplaint(inc, ex, changed)) ||
           (userRole.role == 'management' && canManagementUpdateComplaint(inc, ex, changed))
         );
     }
@@ -991,45 +1011,30 @@ service cloud.firestore {
         && (
           isManagement() ||
           (isStudent() && existing().studentUid == request.auth.uid) ||
-          (isAdmin1() && existing().isRemoved == false) ||
-          (isAdmin2() && existing().isRemoved == false)
+          (isActiveHod() && existing().category == hodCategoryForRole(activeUserRoleDoc().role)) ||
+          (isPrincipal() && ('forwardedToPrincipal' in existing()) && existing().forwardedToPrincipal == true)
         );
 
       allow list: if isSignedIn()
         && (
           isManagement() ||
           (isStudent() && existing().studentUid == request.auth.uid) ||
-          (isAdmin1() && existing().isRemoved == false) ||
-          (isAdmin2() && existing().isRemoved == false)
+          (isActiveHod() && existing().category == hodCategoryForRole(activeUserRoleDoc().role)) ||
+          (isPrincipal() && ('forwardedToPrincipal' in existing()) && existing().forwardedToPrincipal == true)
         );
 
       allow create: if isVerified()
         && isValidId(complaintId)
-        && isValidComplaint(incoming())
+        && isValidComplaintCreate(incoming())
         && isStudent()
         && incoming().complaintId == complaintId
         && incoming().studentUid == request.auth.uid
-        && incoming().status in ['Pending', 'Assigned to Admin 1']
-        && incoming().currentHandlerRole == 'admin1'
-        && (!('assignedAdmin' in incoming()) || incoming().assignedAdmin == 'admin1')
         && (!('assignedAt' in incoming()) || incoming().assignedAt == request.time)
-        && (!('admin1Viewed' in incoming()) || incoming().admin1Viewed == false)
-        && (!('adminAcknowledged' in incoming()) || incoming().adminAcknowledged == false)
-        && (!('escalationStatus' in incoming()) || incoming().escalationStatus == 'Not Escalated')
+        && (!('hodViewed' in incoming()) || incoming().hodViewed == false)
+        && (!('hodAcknowledged' in incoming()) || incoming().hodAcknowledged == false)
+        && (!('forwardedToPrincipal' in incoming()) || incoming().forwardedToPrincipal == false)
         && (!('forwardedToManagement' in incoming()) || incoming().forwardedToManagement == false)
-        && incoming().forwardedToAdmin2 == false
-        && incoming().forwardingNote == ''
-        && incoming().approvalRequestId == ''
-        && incoming().approvalStatus == 'None'
-        && incoming().approvalForwardedToAdmin1 == false
-        && incoming().managementDecisionNotes == ''
-        && incoming().resolutionDetails == ''
-        && incoming().resolvedByRole == ''
-        && incoming().isRemoved == false
-        && incoming().removalReason == ''
-        && incoming().removedByUid == ''
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
+        && (!('reopenCount' in incoming()) || incoming().reopenCount == 0)
         && existsAfter(/databases/$(database)/documents/complaintPrivateLinks/$(complaintId));
 
       allow update: if canUpdateComplaint(complaintId);
@@ -1067,16 +1072,16 @@ service cloud.firestore {
         && (
           isManagement() ||
           (isStudent() && existing().studentUid == request.auth.uid) ||
-          isAdmin1() ||
-          isAdmin2()
+          isPrincipal() ||
+          isActiveHod()
         );
 
       allow list: if isSignedIn()
         && (
           isManagement() ||
           (isStudent() && existing().studentUid == request.auth.uid) ||
-          isAdmin1() ||
-          isAdmin2()
+          isPrincipal() ||
+          isActiveHod()
         );
 
       allow create: if isVerified()
@@ -1085,12 +1090,26 @@ service cloud.firestore {
         && incoming().historyId == historyId
         && incoming().actorUid == request.auth.uid
         && incoming().createdAt == request.time
-        && existsAfter(/databases/$(database)/documents/complaints/$(incoming().complaintId))
         && (
-          (hasActiveUserRole('student') && incoming().actorRole == 'student' && incoming().studentUid == request.auth.uid && incoming().stage in ['Complaint Submitted', 'Assigned to Admin 1']) ||
-          (hasActiveUserRole('admin1') && incoming().actorRole == 'admin1' && incoming().stage != 'Removed' && incoming().stage != 'Automatic Escalation') ||
-          (hasActiveUserRole('admin2') && incoming().actorRole == 'admin2' && incoming().stage != 'Removed' && incoming().stage != 'Automatic Escalation') ||
-          (hasActiveUserRole('management') && incoming().actorRole == 'management')
+          exists(/databases/$(database)/documents/complaints/$(incoming().complaintId)) ||
+          existsAfter(/databases/$(database)/documents/complaints/$(incoming().complaintId))
+        )
+        && (
+          (hasActiveUserRole('student')
+            && incoming().actorRole == 'student'
+            && incoming().studentUid == request.auth.uid
+            && incoming().stage in [
+              'Complaint Submitted', 'Assigned to HOD', 'Assigned to Admin 1',
+              'Student Confirmed Resolution', 'Complaint Reopened by Student'
+            ]) ||
+          (isActiveHod()
+            && incoming().actorRole == activeUserRoleDoc().role
+            && incoming().stage != 'Removed') ||
+          (isPrincipal()
+            && incoming().actorRole == 'principal'
+            && incoming().stage != 'Removed') ||
+          (hasActiveUserRole('management')
+            && incoming().actorRole == 'management')
         );
 
       allow update: if false;
@@ -1124,28 +1143,19 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 7. APPROVAL REQUESTS (Admin 2 <-> Management Escalations)
+    // 7. APPROVAL REQUESTS (Principal <-> Management Escalations)
     // =========================================================================
     match /approvalRequests/{requestId} {
       allow get: if isSignedIn()
         && isValidId(requestId)
-        && (
-          isManagement() ||
-          isAdmin2() ||
-          (isAdmin1() && existing().forwardedToAdmin1 == true)
-        );
+        && (isManagement() || isPrincipal());
 
-      allow list: if isSignedIn()
-        && (
-          isManagement() ||
-          isAdmin2() ||
-          (isAdmin1() && existing().forwardedToAdmin1 == true)
-        );
+      allow list: if isSignedIn() && (isManagement() || isPrincipal());
 
       allow create: if isVerified()
         && isValidId(requestId)
         && isValidApprovalRequest(incoming())
-        && isAdmin2()
+        && isPrincipal()
         && incoming().requestId == requestId
         && incoming().requestedByUid == request.auth.uid
         && incoming().status == 'Pending'
@@ -1169,17 +1179,20 @@ service cloud.firestore {
         && incoming().reason == existing().reason
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
+        && isManagement()
         && (
-          (isManagement()
-            && existing().status == 'Pending'
+          (existing().status == 'Pending'
             && incoming().status in ['Approved', 'Rejected']
             && incoming().decidedByUid == request.auth.uid
-            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'managementDecisionNotes', 'decidedByUid', 'updatedAt'])) ||
-          (isAdmin2()
-            && existing().status in ['Approved', 'Rejected']
-            && existing().forwardedToAdmin1 == false
-            && incoming().forwardedToAdmin1 == true
-            && incoming().diff(existing()).affectedKeys().hasOnly(['forwardedToAdmin1', 'updatedAt']))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'managementDecisionNotes', 'managementReplyToPrincipal', 'decidedByUid', 'updatedAt'
+            ])) ||
+          (incoming().status == existing().status
+            && incoming().managementReplyToPrincipal is string
+            && incoming().managementReplyToPrincipal.size() >= 3
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'managementReplyToPrincipal', 'updatedAt'
+            ]))
         );
 
       allow delete: if false;
@@ -1190,9 +1203,38 @@ service cloud.firestore {
     // =========================================================================
     function isNotificationRecipient() {
       return (isStudent() && existing().targetUid == request.auth.uid)
-        || (isAdmin1() && existing().targetRole == 'admin1')
-        || (isAdmin2() && existing().targetRole == 'admin2')
-        || (isManagement() && existing().targetRole == 'management');
+        || (isPrincipal() && existing().targetRole == 'principal')
+        || (isManagement() && existing().targetRole == 'management')
+        || (isActiveHod() && existing().targetRole == activeUserRoleDoc().role);
+    }
+
+    function canStudentCreateNotification(inc) {
+      let cmpPath = /databases/$(database)/documents/complaints/$(inc.complaintId);
+      return hasActiveUserRole('student')
+        && inc.complaintId.size() >= 1
+        && (
+          (existsAfter(cmpPath)
+            && !exists(cmpPath)
+            && getAfter(cmpPath).data.studentUid == request.auth.uid
+            && isCurrentSubmissionCategory(getAfter(cmpPath).data.category)
+            && inc.targetRole == categoryToHodRole(getAfter(cmpPath).data.category)
+            && inc.targetUid == 'role:' + inc.targetRole) ||
+          (exists(cmpPath)
+            && get(cmpPath).data.studentUid == request.auth.uid
+            && inc.targetUid == 'role:' + inc.targetRole
+            && (
+              (isCurrentSubmissionCategory(get(cmpPath).data.category)
+                && inc.targetRole == categoryToHodRole(get(cmpPath).data.category)) ||
+              (!isCurrentSubmissionCategory(get(cmpPath).data.category)
+                && inc.targetRole == 'coordinator_others') ||
+              (inc.targetRole == 'principal'
+                && ('forwardedToPrincipal' in get(cmpPath).data)
+                && get(cmpPath).data.forwardedToPrincipal == true) ||
+              (inc.targetRole == 'management'
+                && ('forwardedToManagement' in get(cmpPath).data)
+                && get(cmpPath).data.forwardedToManagement == true)
+            ))
+        );
     }
 
     match /notifications/{notificationId} {
@@ -1208,7 +1250,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && (
           isActiveStaffRole() ||
-          (hasActiveUserRole('student') && incoming().targetRole == 'admin1' && incoming().targetUid == 'role:admin1')
+          canStudentCreateNotification(incoming())
         );
 
       allow update: if isVerified()
@@ -1240,9 +1282,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && (
           (hasActiveUserRole('student') && incoming().actorRole == 'student' && incoming().targetType == 'complaint') ||
-          (hasActiveUserRole('admin1') && incoming().actorRole == 'admin1') ||
-          (hasActiveUserRole('admin2') && incoming().actorRole == 'admin2') ||
-          (hasActiveUserRole('management') && incoming().actorRole == 'management') ||
+          (isActiveStaffRole() && incoming().actorRole == activeUserRoleDoc().role) ||
           (isPrivilegedRoleId(incoming().actorRole)
             && incoming().targetType == 'role'
             && !exists(/databases/$(database)/documents/roleSlots/$(incoming().actorRole))
@@ -1256,7 +1296,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 10. EMAIL LOGS (Honest Email Dispatch Ledger — Management Read-Only)
+    // 10. EMAIL LOGS & 11. EMAIL QUEUE (Preserved Management Read-Only)
     // =========================================================================
     match /emailLogs/{emailLogId} {
       allow get: if isManagement() && isValidId(emailLogId);
@@ -1275,11 +1315,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // =========================================================================
-    // 11. EMAIL QUEUE (Server-Side Cloud Functions Dispatch Queue)
-    // Clients can ONLY enqueue `Queued` jobs with zero raw recipient PII.
-    // ONLY Cloud Functions Admin SDK updates status to Sent/Delivered/Failed.
-    // =========================================================================
     match /emailQueue/{jobId} {
       allow get: if isManagement() && isValidId(jobId);
       allow list: if isManagement();
@@ -1303,7 +1338,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 12. USER PHOTOS (Private Student Profile Pictures — Admin 1 & 2 BLOCKED)
+    // 12. USER PHOTOS (Private Student Profile Pictures — HOD & Principal BLOCKED)
     // =========================================================================
     match /userPhotos/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isManagement());
@@ -1330,7 +1365,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 13. COMPLAINT PHOTOS (Optional Evidence Photos — Student Upload/Change/Remove)
+    // 13. COMPLAINT PHOTOS (Optional Evidence Photos — Branch & Escalation Scoped)
     // =========================================================================
     match /complaintPhotos/{complaintId} {
       allow get: if isSignedIn()
@@ -1344,9 +1379,15 @@ service cloud.firestore {
                 && exists(/databases/$(database)/documents/complaints/$(complaintId))
                 && get(/databases/$(database)/documents/complaints/$(complaintId)).data.studentUid == request.auth.uid)
             )) ||
-          ((isAdmin1() || isAdmin2())
+          (isActiveHod()
             && exists(/databases/$(database)/documents/complaints/$(complaintId))
-            && get(/databases/$(database)/documents/complaints/$(complaintId)).data.isRemoved == false)
+            && get(/databases/$(database)/documents/complaints/$(complaintId)).data.isRemoved == false
+            && get(/databases/$(database)/documents/complaints/$(complaintId)).data.category == hodCategoryForRole(activeUserRoleDoc().role)) ||
+          (isPrincipal()
+            && exists(/databases/$(database)/documents/complaints/$(complaintId))
+            && get(/databases/$(database)/documents/complaints/$(complaintId)).data.isRemoved == false
+            && ('forwardedToPrincipal' in get(/databases/$(database)/documents/complaints/$(complaintId)).data)
+            && get(/databases/$(database)/documents/complaints/$(complaintId)).data.forwardedToPrincipal == true)
         );
 
       allow list: if false;
@@ -1359,11 +1400,14 @@ service cloud.firestore {
         && incoming().studentUid == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && existsAfter(/databases/$(database)/documents/complaints/$(complaintId))
-        && getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data.studentUid == request.auth.uid
-        && getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Solved'
-        && getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Resolved'
-        && getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Removed';
+        && (
+          (existsAfter(/databases/$(database)/documents/complaints/$(complaintId))
+            && getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data.studentUid == request.auth.uid
+            && !(getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data.status in ['Student Confirmed', 'Removed'])) ||
+          (exists(/databases/$(database)/documents/complaints/$(complaintId))
+            && get(/databases/$(database)/documents/complaints/$(complaintId)).data.studentUid == request.auth.uid
+            && !(get(/databases/$(database)/documents/complaints/$(complaintId)).data.status in ['Student Confirmed', 'Removed']))
+        );
 
       allow update: if isVerified()
         && isValidId(complaintId)
@@ -1376,9 +1420,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && exists(/databases/$(database)/documents/complaints/$(complaintId))
         && get(/databases/$(database)/documents/complaints/$(complaintId)).data.studentUid == request.auth.uid
-        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Solved'
-        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Resolved'
-        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Removed'
+        && !(get(/databases/$(database)/documents/complaints/$(complaintId)).data.status in ['Student Confirmed', 'Removed'])
         && incoming().diff(existing()).affectedKeys().hasOnly(['photoDataUrl', 'fileName', 'updatedAt']);
 
       allow delete: if isVerified()
@@ -1387,9 +1429,7 @@ service cloud.firestore {
         && existing().studentUid == request.auth.uid
         && exists(/databases/$(database)/documents/complaints/$(complaintId))
         && get(/databases/$(database)/documents/complaints/$(complaintId)).data.studentUid == request.auth.uid
-        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Solved'
-        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Resolved'
-        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.status != 'Removed';
+        && !(get(/databases/$(database)/documents/complaints/$(complaintId)).data.status in ['Student Confirmed', 'Removed']);
     }
   }
 }

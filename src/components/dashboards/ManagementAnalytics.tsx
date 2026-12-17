@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import { BarChart3, PieChart as PieChartIcon, Activity, Layers, TrendingUp } from 'lucide-react';
 import {
+  ALL_VALID_COMPLAINT_CATEGORIES,
   COMPLAINT_CATEGORIES,
   ComplaintRecord,
   isPendingStatus,
@@ -68,9 +69,9 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
       }));
   }, [activeComplaints]);
 
-  // 2. Category-wise Complaints
+  // 2. Category-wise Complaints (includes 8 active branches + historical categories if present)
   const categoryData = useMemo(() => {
-    return COMPLAINT_CATEGORIES.map((category) => {
+    return ALL_VALID_COMPLAINT_CATEGORIES.map((category) => {
       const matching = activeComplaints.filter((c) => c.category === category);
       return {
         category,
@@ -79,6 +80,21 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
         solved: matching.filter((c) => isResolvedStatus(c.status)).length,
       };
     }).filter((item) => item.total > 0);
+  }, [activeComplaints]);
+
+  // 2b. Complete 8-Branch Category Report Matrix (shows all 8 branches even at 0 counts)
+  const branchSummaryRows = useMemo(() => {
+    return COMPLAINT_CATEGORIES.map((branch) => {
+      const matching = activeComplaints.filter((c) => c.category === branch);
+      return {
+        branch,
+        total: matching.length,
+        pending: matching.filter((c) => isPendingStatus(c.status)).length,
+        inProcess: matching.filter((c) => c.status === 'In Process').length,
+        solved: matching.filter((c) => isResolvedStatus(c.status)).length,
+        forwardedToPrincipal: matching.filter((c) => Boolean(c.forwardedToPrincipal ?? c.forwardedToAdmin2)).length,
+      };
+    });
   }, [activeComplaints]);
 
   // 3. Resolved vs Pending vs In Process
@@ -128,6 +144,46 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
         <p className="text-xs sm:text-sm text-slate-300 mt-1 tabular-nums">
           Live metrics computed directly from {activeComplaints.length} active Cloud Firestore complaint records
         </p>
+      </div>
+
+      {/* Category-Wise 8-Branch Report Matrix */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-[#172554]">Category-Wise Branch Overview (All 8 Categories)</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Live grievance breakdown across Civil, CAI, CSE, ECE, CSE-DS, EEE, Mechanical, and Others.
+            </p>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/80 text-xs font-semibold text-slate-500">
+                <th className="py-3 px-4">Branch / Category</th>
+                <th className="py-3 px-4">Total</th>
+                <th className="py-3 px-4">Pending / Reopened</th>
+                <th className="py-3 px-4">In Process</th>
+                <th className="py-3 px-4">Solved / Confirmed</th>
+                <th className="py-3 px-4">Forwarded to Principal</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
+              {branchSummaryRows.map((row) => (
+                <tr key={row.branch} className="hover:bg-slate-50/70">
+                  <td className="py-3 px-4 font-bold text-[#172554]">{row.branch}</td>
+                  <td className="py-3 px-4 font-mono font-bold text-slate-700 tabular-nums">{row.total}</td>
+                  <td className="py-3 px-4 font-mono font-semibold text-orange-700 tabular-nums">{row.pending}</td>
+                  <td className="py-3 px-4 font-mono font-semibold text-[#2563EB] tabular-nums">{row.inProcess}</td>
+                  <td className="py-3 px-4 font-mono font-semibold text-emerald-700 tabular-nums">{row.solved}</td>
+                  <td className="py-3 px-4 font-mono font-semibold text-purple-700 tabular-nums">
+                    {row.forwardedToPrincipal}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

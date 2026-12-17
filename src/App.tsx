@@ -4,25 +4,57 @@ import { LegalProvider, useLegalNavigation } from './context/LegalContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingPage } from './components/landing/LandingPage';
 import { StudentLoginPage } from './components/auth/StudentLoginPage';
-import { Admin1LoginPage } from './components/auth/Admin1LoginPage';
-import { Admin2LoginPage } from './components/auth/Admin2LoginPage';
+import { RolePortalLoginPage } from './components/auth/RolePortalLoginPage';
 import { ManagementLoginPage } from './components/auth/ManagementLoginPage';
 import { VerifyEmailGate } from './components/auth/VerifyEmailGate';
 import { StudentDashboard } from './components/dashboards/StudentDashboard';
-import { Admin1Dashboard } from './components/dashboards/Admin1Dashboard';
-import { Admin2Dashboard } from './components/dashboards/Admin2Dashboard';
+import { HodDashboard } from './components/dashboards/HodDashboard';
+import { PrincipalDashboard } from './components/dashboards/PrincipalDashboard';
 import { ManagementDashboard } from './components/dashboards/ManagementDashboard';
 import { PrivacyPolicyPage } from './components/legal/PrivacyPolicyPage';
 import { TermsConditionsPage } from './components/legal/TermsConditionsPage';
 import { CollegeLogo } from './components/common/BrandAssets';
 import { getDeniedRoleMessage } from './services/roleRegistrationService';
 import {
+  LoginPortalType,
+  isActivePrivilegedRole,
+  isHodRole,
+  roleLabel,
+} from './types/sjnex';
+import {
+  AppRoute,
   getDashboardRequiredRole,
   getLoginRoutePortal,
   getRoleDashboardRoute,
   getRoleLoginRoute,
   useAppRoute,
 } from './utils/router';
+
+const ROUTE_TITLES: Record<AppRoute, string> = {
+  '/': 'BrightMove – Smart College Grievance Management & Resolution System | SJCET Yemmiganur',
+  '/student-login': 'Student Login | BrightMove',
+  '/student-dashboard': 'Student Dashboard | BrightMove',
+  '/civil-hod-login': 'Civil HOD Login | BrightMove',
+  '/civil-hod-dashboard': 'Civil HOD Dashboard | BrightMove',
+  '/cai-hod-login': 'CAI HOD Login | BrightMove',
+  '/cai-hod-dashboard': 'CAI HOD Dashboard | BrightMove',
+  '/cse-hod-login': 'CSE HOD Login | BrightMove',
+  '/cse-hod-dashboard': 'CSE HOD Dashboard | BrightMove',
+  '/ece-hod-login': 'ECE HOD Login | BrightMove',
+  '/ece-hod-dashboard': 'ECE HOD Dashboard | BrightMove',
+  '/cse-ds-hod-login': 'CSE-DS HOD Login | BrightMove',
+  '/cse-ds-hod-dashboard': 'CSE-DS HOD Dashboard | BrightMove',
+  '/eee-hod-login': 'EEE HOD Login | BrightMove',
+  '/eee-hod-dashboard': 'EEE HOD Dashboard | BrightMove',
+  '/mechanical-hod-login': 'Mechanical HOD Login | BrightMove',
+  '/mechanical-hod-dashboard': 'Mechanical HOD Dashboard | BrightMove',
+  '/others-coordinator-login': 'Others Coordinator Login | BrightMove',
+  '/others-coordinator-dashboard': 'Others Coordinator Dashboard | BrightMove',
+  '/principal-login': 'Principal Login | BrightMove',
+  '/principal-dashboard': 'Principal Dashboard | BrightMove',
+  '/management-login': 'Management Login | BrightMove',
+  '/management-dashboard': 'Management Dashboard | BrightMove',
+};
 
 const AppRouter: React.FC = () => {
   const {
@@ -42,10 +74,7 @@ const AppRouter: React.FC = () => {
   const [studentInitialMode, setStudentInitialMode] = useState<'login' | 'register'>('login');
   const [guardMessage, setGuardMessage] = useState<string | null>(null);
 
-  const isPrivilegedRole = (r: string | null): r is 'admin1' | 'admin2' | 'management' =>
-    r === 'admin1' || r === 'admin2' || r === 'management';
-
-  const isAuthorizedForRole = (targetRole: 'student' | 'admin1' | 'admin2' | 'management'): boolean => {
+  const isAuthorizedForRole = (targetRole: LoginPortalType): boolean => {
     if (!user || !user.emailVerified || role !== targetRole) return false;
     if (targetRole === 'student') {
       return !needsProfileCompletion;
@@ -67,11 +96,11 @@ const AppRouter: React.FC = () => {
           replaceRoute('/student-login');
           return;
         }
-        if (isPrivilegedRole(requiredDashboardRole)) {
+        if (isActivePrivilegedRole(requiredDashboardRole)) {
           setGuardMessage(
             user
               ? getDeniedRoleMessage(requiredDashboardRole)
-              : `Please sign in on the dedicated ${requiredDashboardRole.toUpperCase()} login page to continue.`
+              : `Please sign in on the dedicated ${roleLabel(requiredDashboardRole)} login page to continue.`
           );
         } else {
           setGuardMessage(
@@ -101,6 +130,21 @@ const AppRouter: React.FC = () => {
     user,
   ]);
 
+  // Keep browser title synchronized with current BrightMove portal view
+  useEffect(() => {
+    if (activeLegalPage === 'privacy') {
+      document.title = 'Privacy Policy | BrightMove – Smart College Grievance System';
+      return;
+    }
+    if (activeLegalPage === 'terms') {
+      document.title = 'Terms & Conditions | BrightMove – Smart College Grievance System';
+      return;
+    }
+
+    document.title =
+      ROUTE_TITLES[route] ?? 'BrightMove – Smart College Grievance Management & Resolution System';
+  }, [route, activeLegalPage]);
+
   const goHome = () => {
     setGuardMessage(null);
     clearAuthError();
@@ -111,8 +155,12 @@ const AppRouter: React.FC = () => {
     if (!authReady || (user && loadingProfile)) {
       return (
         <div className="min-h-screen bg-[#F1F5F9] flex flex-col items-center justify-center p-6">
-          <CollegeLogo size="lg" className="mb-4 shadow-md" />
-          <p className="text-lg font-extrabold text-[#172554] tracking-tight">SJNEX</p>
+          <div className="flex items-center justify-center mb-4">
+            <CollegeLogo size="lg" className="shadow-sm" />
+          </div>
+          <p className="text-xs font-semibold text-[#172554]">
+            Smart College Grievance Management &amp; Resolution System
+          </p>
           <p className="text-xs text-slate-500 mt-1">
             Verifying Firebase UID &amp; institutional role permissions…
           </p>
@@ -128,21 +176,25 @@ const AppRouter: React.FC = () => {
     }
 
     // Protected dashboard routes — strictly verified by UID + Firestore role + singleton roleSlot
-    if (route === '/student-dashboard') {
+    const requiredDashboardRole = getDashboardRequiredRole(route);
+    if (requiredDashboardRole === 'student') {
       return isAuthorizedForRole('student') ? <StudentDashboard /> : null;
     }
-    if (route === '/admin1-dashboard') {
-      return isAuthorizedForRole('admin1') ? <Admin1Dashboard /> : null;
+    if (requiredDashboardRole === 'principal') {
+      return isAuthorizedForRole('principal') ? <PrincipalDashboard /> : null;
     }
-    if (route === '/admin2-dashboard') {
-      return isAuthorizedForRole('admin2') ? <Admin2Dashboard /> : null;
-    }
-    if (route === '/management-dashboard') {
+    if (requiredDashboardRole === 'management') {
       return isAuthorizedForRole('management') ? <ManagementDashboard /> : null;
     }
+    if (requiredDashboardRole && isHodRole(requiredDashboardRole)) {
+      return isAuthorizedForRole(requiredDashboardRole) ? (
+        <HodDashboard hodRole={requiredDashboardRole} />
+      ) : null;
+    }
 
-    // Four completely separate, independent login pages
-    if (route === '/student-login') {
+    // Dedicated independent portal login pages
+    const loginPortal = getLoginRoutePortal(route);
+    if (loginPortal === 'student') {
       return (
         <StudentLoginPage
           initialMode={studentInitialMode}
@@ -151,14 +203,17 @@ const AppRouter: React.FC = () => {
         />
       );
     }
-    if (route === '/admin1-login') {
-      return <Admin1LoginPage guardMessage={guardMessage} onBackToHome={goHome} />;
-    }
-    if (route === '/admin2-login') {
-      return <Admin2LoginPage guardMessage={guardMessage} onBackToHome={goHome} />;
-    }
-    if (route === '/management-login') {
+    if (loginPortal === 'management') {
       return <ManagementLoginPage guardMessage={guardMessage} onBackToHome={goHome} />;
+    }
+    if (loginPortal && (isHodRole(loginPortal) || loginPortal === 'principal')) {
+      return (
+        <RolePortalLoginPage
+          portal={loginPortal}
+          guardMessage={guardMessage}
+          onBackToHome={goHome}
+        />
+      );
     }
 
     // Public Institutional Home Page (/)

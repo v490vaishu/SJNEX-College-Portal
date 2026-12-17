@@ -126,7 +126,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
             </div>
 
             <p className="text-xs text-slate-600 mb-5 leading-relaxed bg-[#F1F5F9] border border-slate-200/80 rounded-xl p-3.5">
-              Your identity details are strictly isolated and visible only to you and authorized SJCET Management. Admin 1 and Admin 2 never see your personal details.
+              Your identity details are strictly isolated and visible only to you and authorized SJCET Management. Branch HODs/Coordinators and the Principal never see your personal details.
             </p>
 
             {displayError && (
@@ -406,12 +406,12 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
           className="inline-flex items-center gap-2 text-sm font-semibold text-blue-100 hover:text-white transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to SJNEX Home
+          Back to BrightMove Home
         </button>
         <div className="flex items-center gap-2.5">
           <CollegeLogo size="sm" />
           <span className="text-xs sm:text-sm font-extrabold tracking-tight text-white">
-            Student Login · /student-login
+            BrightMove · Student Login
           </span>
         </div>
       </header>
@@ -807,7 +807,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                 <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/70 text-[11px] text-slate-600 flex items-start gap-2">
                   <Shield className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
                   <span>
-                    Student accounts are strictly isolated from Admin 1, Admin 2, and Management dashboards by Firestore Security Rules.
+                    Student accounts are strictly isolated from Branch HOD/Coordinator, Principal, and Management dashboards by Firestore Security Rules.
                   </span>
                 </div>
               </form>

@@ -112,7 +112,7 @@ export async function createStaffAuthAccountWithoutSignOut(
     const code = (err as { code?: string })?.code || '';
     if (code === 'auth/email-already-in-use') {
       throw new Error(
-        `An account for ${email.trim()} already exists in Firebase Authentication. If they already registered or signed in with Google, find them in the "Registered Accounts & Role Assignments" table on the right and change their role to Admin 1 or Admin 2 there.`
+        `An account for ${email.trim()} already exists in Firebase Authentication. Sign in directly through that Branch HOD/Coordinator or Principal login page with an unassigned account, or use a fresh institutional email.`
       );
     }
     if (code === 'auth/operation-not-allowed') {

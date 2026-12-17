@@ -99,12 +99,32 @@ export const StatusBadge: React.FC<{ status: ComplaintStatus | 'Pending' | 'Appr
   status,
 }) => {
   switch (status) {
-    case 'Resolved':
-    case 'Solved':
+    case 'Student Confirmed':
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/90 whitespace-nowrap">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          {status === 'Solved' ? 'Resolved' : 'Resolved'}
+          Student Confirmed
+        </span>
+      );
+    case 'Solved':
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-50 text-[#0F766E] border border-teal-200/90 whitespace-nowrap">
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+          Solved
+        </span>
+      );
+    case 'Resolved':
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/90 whitespace-nowrap">
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          Resolved
+        </span>
+      );
+    case 'Reopened / Pending':
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300/90 whitespace-nowrap">
+          <RefreshCw className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+          Reopened / Pending
         </span>
       );
     case 'In Process':
@@ -142,11 +162,18 @@ export const StatusBadge: React.FC<{ status: ComplaintStatus | 'Pending' | 'Appr
           Removed
         </span>
       );
+    case 'Forwarded to Principal':
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-50 text-[#7C3AED] border border-purple-200/90 whitespace-nowrap">
+          <Send className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+          Forwarded to Principal
+        </span>
+      );
     case 'Forwarded to Admin 2':
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-50 text-[#7C3AED] border border-purple-200/90 whitespace-nowrap">
           <Send className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-          Forwarded to Admin 2
+          Forwarded to Principal
         </span>
       );
     case 'Pending Management Approval':
@@ -156,11 +183,12 @@ export const StatusBadge: React.FC<{ status: ComplaintStatus | 'Pending' | 'Appr
           Pending Management
         </span>
       );
+    case 'Assigned to HOD':
     case 'Assigned to Admin 1':
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200/90 whitespace-nowrap">
           <Clock className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-          Pending (Admin 1)
+          Assigned to HOD
         </span>
       );
     default:
@@ -210,21 +238,29 @@ export const WorkflowTimeline: React.FC<{
       {events.map((ev, index) => {
         const isLast = index === events.length - 1;
         const dotColor =
-          ev.stage === 'Resolved' || ev.stage === 'Solved'
+          ev.stage === 'Resolved' ||
+          ev.stage === 'Solved' ||
+          ev.stage === 'Student Confirmed Resolution'
             ? 'bg-emerald-600 ring-emerald-100'
             : ev.stage === 'Removed' || ev.stage === 'Management Rejected'
               ? 'bg-rose-600 ring-rose-100'
-              : ev.stage === 'Automatic Escalation'
+              : ev.stage === 'Automatic Escalation' ||
+                  ev.stage === 'Complaint Reopened by Student'
                 ? 'bg-orange-600 ring-orange-100'
                 : ev.stage === 'In Process'
                   ? 'bg-[#2563EB] ring-blue-100'
                   : ev.stage === 'Status Changed to Pending'
                     ? 'bg-orange-500 ring-orange-100'
-                    : ev.stage === 'Forwarded to Admin 2' ||
+                    : ev.stage === 'Forwarded to Principal' ||
+                        ev.stage === 'Principal Acknowledged' ||
+                        ev.stage === 'Principal Reply to HOD' ||
+                        ev.stage === 'Forwarded to Admin 2' ||
                         ev.stage === 'Admin 2 Review' ||
                         ev.stage === 'Admin 2 Acknowledged'
                       ? 'bg-[#7C3AED] ring-purple-100'
-                      : ev.stage === 'Forwarded to Management' || ev.stage === 'Management Approved'
+                      : ev.stage === 'Forwarded to Management' ||
+                          ev.stage === 'Management Approved' ||
+                          ev.stage === 'Management Reply to Principal'
                         ? 'bg-amber-500 ring-[#FEF3C7]'
                         : 'bg-[#0F766E] ring-teal-100';
 
@@ -419,8 +455,33 @@ interface RoleTheme {
   keyIconColor: string;
 }
 
+const HOD_THEME: RoleTheme = {
+  sidebarGradient: 'bg-gradient-to-b from-[#172554] via-[#133A5E] to-[#0F766E]',
+  portalSubtitle: 'text-teal-200',
+  activeNav: 'bg-[#0F766E] text-white shadow-sm ring-1 ring-teal-300/45',
+  activeIcon: 'text-teal-200',
+  inactiveIcon: 'text-slate-300',
+  badgeBg: 'bg-teal-200 text-[#172554]',
+  headerBorder: 'border-b-2 border-[#0F766E]/30',
+  welcomeText: 'text-[#0F766E]',
+  avatarBox: 'bg-gradient-to-br from-[#172554] to-[#0F766E] text-white',
+  keyIconColor: 'text-teal-200',
+};
+
+const PRINCIPAL_THEME: RoleTheme = {
+  sidebarGradient: 'bg-gradient-to-b from-[#2E1065] via-[#5B21B6] to-[#1D4ED8]',
+  portalSubtitle: 'text-purple-200',
+  activeNav: 'bg-[#7C3AED] text-white shadow-sm ring-1 ring-purple-200/50',
+  activeIcon: 'text-purple-100',
+  inactiveIcon: 'text-purple-200/80',
+  badgeBg: 'bg-purple-200 text-[#2E1065]',
+  headerBorder: 'border-b-2 border-[#7C3AED]/30',
+  welcomeText: 'text-[#7C3AED]',
+  avatarBox: 'bg-gradient-to-br from-[#7C3AED] to-[#2563EB] text-white',
+  keyIconColor: 'text-purple-200',
+};
+
 const ROLE_THEMES: Record<UserRoleType, RoleTheme> = {
-  // Student Dashboard: Royal Blue (#2563EB) & Sky Blue (#0284C7 / #38BDF8)
   student: {
     sidebarGradient: 'bg-gradient-to-b from-[#172554] via-[#1D4ED8] to-[#0284C7]',
     portalSubtitle: 'text-sky-200',
@@ -433,33 +494,17 @@ const ROLE_THEMES: Record<UserRoleType, RoleTheme> = {
     avatarBox: 'bg-gradient-to-br from-[#2563EB] to-[#0284C7] text-white',
     keyIconColor: 'text-sky-200',
   },
-  // Admin 1 Dashboard: Deep Navy (#172554) & Teal (#0F766E)
-  admin1: {
-    sidebarGradient: 'bg-gradient-to-b from-[#172554] via-[#133A5E] to-[#0F766E]',
-    portalSubtitle: 'text-teal-200',
-    activeNav: 'bg-[#0F766E] text-white shadow-sm ring-1 ring-teal-300/45',
-    activeIcon: 'text-teal-200',
-    inactiveIcon: 'text-slate-300',
-    badgeBg: 'bg-teal-200 text-[#172554]',
-    headerBorder: 'border-b-2 border-[#0F766E]/30',
-    welcomeText: 'text-[#0F766E]',
-    avatarBox: 'bg-gradient-to-br from-[#172554] to-[#0F766E] text-white',
-    keyIconColor: 'text-teal-200',
-  },
-  // Admin 2 Dashboard: Purple (#7C3AED) & Royal Blue (#2563EB)
-  admin2: {
-    sidebarGradient: 'bg-gradient-to-b from-[#2E1065] via-[#5B21B6] to-[#1D4ED8]',
-    portalSubtitle: 'text-purple-200',
-    activeNav: 'bg-[#7C3AED] text-white shadow-sm ring-1 ring-purple-200/50',
-    activeIcon: 'text-purple-100',
-    inactiveIcon: 'text-purple-200/80',
-    badgeBg: 'bg-purple-200 text-[#2E1065]',
-    headerBorder: 'border-b-2 border-[#7C3AED]/30',
-    welcomeText: 'text-[#7C3AED]',
-    avatarBox: 'bg-gradient-to-br from-[#7C3AED] to-[#2563EB] text-white',
-    keyIconColor: 'text-purple-200',
-  },
-  // Management Dashboard: Deep Navy (#172554) & Soft Gold (#FEF3C7)
+  hod_civil: HOD_THEME,
+  hod_cai: HOD_THEME,
+  hod_cse: HOD_THEME,
+  hod_ece: HOD_THEME,
+  hod_cse_ds: HOD_THEME,
+  hod_eee: HOD_THEME,
+  hod_mechanical: HOD_THEME,
+  coordinator_others: HOD_THEME,
+  principal: PRINCIPAL_THEME,
+  admin1: HOD_THEME,
+  admin2: PRINCIPAL_THEME,
   management: {
     sidebarGradient: 'bg-gradient-to-b from-[#0F172A] via-[#172554] to-[#1E3A8A]',
     portalSubtitle: 'text-[#FEF3C7]',
@@ -498,18 +543,21 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
   const renderSidebarContent = () => (
     <div className="flex flex-col h-full">
-      <div className="px-5 py-5 border-b border-white/12 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <CollegeLogo size="sm" />
+      <div className="px-4 py-4 border-b border-white/12 flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <CollegeLogo size="sm" className="ring-1 ring-white/25" />
           <div className="min-w-0">
-            <div className="text-base font-extrabold tracking-tight text-white leading-tight">SJNEX</div>
+            <div className="text-base font-extrabold tracking-tight leading-tight truncate">
+              <span className="text-white">Bright</span>
+              <span className="text-[#7DD3FC]">Move</span>
+            </div>
             <div className={`text-[11px] font-semibold truncate ${theme.portalSubtitle}`}>{portalTitle}</div>
           </div>
         </div>
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg text-white/80 hover:bg-white/12 hover:text-white cursor-pointer"
+          className="lg:hidden p-1.5 rounded-lg text-white/80 hover:bg-white/12 hover:text-white cursor-pointer shrink-0"
           aria-label="Close menu"
         >
           <X className="w-5 h-5" />
@@ -596,7 +644,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           <span>Logout</span>
         </button>
         <p className="px-3.5 pt-1.5 text-[10px] text-white/60 leading-snug">
-          SJCET Yemmiganur · Spark ₹0 Tier
+          BrightMove · SJCET Yemmiganur
         </p>
       </div>
     </div>
@@ -708,7 +756,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
         <footer className="border-t border-slate-200/80 bg-white/90 px-4 sm:px-6 lg:px-8 py-3.5">
           <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500">
-            <span>SJNEX · St. John&apos;s College of Engineering and Technology, Yemmiganur</span>
+            <span>BrightMove · St. John&apos;s College of Engineering and Technology, Yemmiganur</span>
             <div className="flex flex-wrap items-center gap-3 font-semibold">
               <button
                 type="button"

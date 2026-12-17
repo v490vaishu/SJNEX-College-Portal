@@ -184,12 +184,12 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
           className="inline-flex items-center gap-2 text-sm font-semibold text-amber-100 hover:text-white transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to SJNEX Home
+          Back to BrightMove Home
         </button>
         <div className="flex items-center gap-2.5">
           <CollegeLogo size="sm" />
           <span className="text-xs sm:text-sm font-extrabold tracking-tight text-white">
-            Management Login · /management-login
+            BrightMove · Management Login
           </span>
         </div>
       </header>
@@ -225,7 +225,7 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                 ? 'Enter the registered Management email address to receive a Firebase password reset link.'
                 : mode === 'initial-setup'
                   ? 'One-time secure initialization for the first authorized SJCET Management account. Once registered in Firestore /roleSlots/management, no other account can claim Management.'
-                  : 'Sign in strictly with the single authorized SJCET Management account. Student, Admin 1, and Admin 2 accounts are strictly blocked.'}
+                  : 'Sign in strictly with the single authorized SJCET Management account. Student, Branch HOD/Coordinator, and Principal accounts are strictly blocked.'}
             </p>
 
             {displayError && (
@@ -523,7 +523,7 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                 <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 flex items-start gap-2 leading-relaxed">
                   <ShieldCheck className="w-4 h-4 text-[#C2410C] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Single Executive Account:</strong> Management privileges are locked strictly to one verified Firebase UID in Firestore. Students, Admin 1, and Admin 2 can never access or claim Management.
+                    <strong>Single Executive Account:</strong> Management privileges are locked strictly to one verified Firebase UID in Firestore. Students, Branch HODs/Coordinators, and Principal can never access or claim Management.
                   </span>
                 </div>
               </form>

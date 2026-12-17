@@ -154,7 +154,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
               <ShieldCheck className="w-4 h-4 text-[#174EA6] shrink-0 mt-0.5" />
               <div>
                 You signed in with <strong>Google</strong>. Your Google password is managed in your
-                Google Account settings, or you can set a separate SJNEX portal password below so you
+                Google Account settings, or you can set a separate BrightMove portal password below so you
                 can also sign in with Email &amp; Password.
               </div>
             </div>
@@ -178,14 +178,14 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
             {hasPasswordProvider && (
               <div>
                 <label
-                  htmlFor="sjnex-current-password"
+                  htmlFor="bm-current-password"
                   className="block text-xs font-semibold text-[#172B4D] mb-1.5"
                 >
                   Current Password
                 </label>
                 <div className="relative">
                   <input
-                    id="sjnex-current-password"
+                    id="bm-current-password"
                     type={showCurrent ? 'text' : 'password'}
                     required
                     autoComplete="current-password"
@@ -208,14 +208,14 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
 
             <div>
               <label
-                htmlFor="sjnex-new-password"
+                htmlFor="bm-new-password"
                 className="block text-xs font-semibold text-[#172B4D] mb-1.5"
               >
                 New Password
               </label>
               <div className="relative">
                 <input
-                  id="sjnex-new-password"
+                  id="bm-new-password"
                   type={showNew ? 'text' : 'password'}
                   required
                   minLength={6}
@@ -238,14 +238,14 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
 
             <div>
               <label
-                htmlFor="sjnex-confirm-password"
+                htmlFor="bm-confirm-password"
                 className="block text-xs font-semibold text-[#172B4D] mb-1.5"
               >
                 Confirm New Password
               </label>
               <div className="relative">
                 <input
-                  id="sjnex-confirm-password"
+                  id="bm-confirm-password"
                   type={showConfirm ? 'text' : 'password'}
                   required
                   minLength={6}

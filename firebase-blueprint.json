@@ -58,26 +58,38 @@
         },
         "role": {
           "type": "string",
-          "enum": ["student", "admin1", "admin2", "management"]
+          "enum": [
+            "student",
+            "hod_civil",
+            "hod_cai",
+            "hod_cse",
+            "hod_ece",
+            "hod_cse_ds",
+            "hod_eee",
+            "hod_mechanical",
+            "coordinator_others",
+            "principal",
+            "management",
+            "admin1",
+            "admin2"
+          ]
         },
         "privacyPolicyAccepted": {
           "type": "boolean",
-          "description": "Confirms the user has read and accepted the SJNEX Privacy Policy."
+          "description": "Confirms the user has read and accepted the BrightMove Privacy Policy."
         },
         "termsAccepted": {
           "type": "boolean",
-          "description": "Confirms the user has read and agreed to the SJNEX Terms & Conditions and Misuse Policy."
+          "description": "Confirms the user has read and agreed to the BrightMove Terms & Conditions and Misuse Policy."
         },
         "policyAcceptedAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp recording when the student accepted Privacy Policy and Terms & Conditions."
+          "format": "date-time"
         },
         "policyVersion": {
           "type": "string",
           "minLength": 0,
-          "maxLength": 20,
-          "description": "Version identifier of the accepted Privacy Policy and Terms & Conditions."
+          "maxLength": 20
         },
         "createdAt": {
           "type": "string",
@@ -116,7 +128,21 @@
         },
         "role": {
           "type": "string",
-          "enum": ["student", "admin1", "admin2", "management"]
+          "enum": [
+            "student",
+            "hod_civil",
+            "hod_cai",
+            "hod_cse",
+            "hod_ece",
+            "hod_cse_ds",
+            "hod_eee",
+            "hod_mechanical",
+            "coordinator_others",
+            "principal",
+            "management",
+            "admin1",
+            "admin2"
+          ]
         },
         "email": {
           "type": "string",
@@ -160,7 +186,7 @@
     },
     "Complaint": {
       "title": "Complaint",
-      "description": "Privacy-safe complaint workflow record containing zero student PII (no name, roll number, email, or phone).",
+      "description": "Privacy-safe complaint workflow record containing zero student PII. Supports the 8 active branches/categories (Civil, CAI, CSE, ECE, CSE-DS, EEE, Mechanical, Others) plus historical records, Principal escalation, Management review, and Student Resolution Confirmation / Reopening.",
       "type": "object",
       "properties": {
         "complaintId": {
@@ -171,9 +197,9 @@
         },
         "ticketNumber": {
           "type": "string",
-          "minLength": 15,
-          "maxLength": 20,
-          "pattern": "^SJNEX-[0-9]{4}-[0-9]{4}$"
+          "minLength": 12,
+          "maxLength": 24,
+          "pattern": "^(SJNEX|BM)-[0-9]{4}-[0-9]{4,}$"
         },
         "studentUid": {
           "type": "string",
@@ -189,6 +215,14 @@
         "category": {
           "type": "string",
           "enum": [
+            "Civil",
+            "CAI",
+            "CSE",
+            "ECE",
+            "CSE-DS",
+            "EEE",
+            "Mechanical",
+            "Others",
             "Classroom",
             "Laboratory",
             "Library",
@@ -198,6 +232,7 @@
             "Sanitation",
             "Infrastructure",
             "Transportation",
+            "Faculty",
             "Other"
           ]
         },
@@ -220,204 +255,98 @@
           "type": "string",
           "enum": [
             "Pending",
+            "Reopened / Pending",
             "Submitted",
+            "Assigned to HOD",
             "Assigned to Admin 1",
+            "Forwarded to Principal",
             "Forwarded to Admin 2",
             "Pending Management Approval",
             "Approved",
             "Rejected",
             "In Process",
-            "Resolved",
             "Solved",
+            "Resolved",
+            "Student Confirmed",
             "Removed"
           ]
         },
         "currentHandlerRole": {
           "type": "string",
-          "enum": ["admin1", "admin2", "management", "resolved", "removed"]
+          "enum": [
+            "hod_civil",
+            "hod_cai",
+            "hod_cse",
+            "hod_ece",
+            "hod_cse_ds",
+            "hod_eee",
+            "hod_mechanical",
+            "coordinator_others",
+            "principal",
+            "management",
+            "admin1",
+            "admin2",
+            "resolved",
+            "removed"
+          ]
         },
         "assignedAdmin": {
-          "type": "string",
-          "enum": ["admin1", "admin2", "management", "resolved", "removed"]
+          "type": "string"
+        },
+        "assignedHodRole": {
+          "type": "string"
         },
         "assignedAt": {
           "type": "string",
           "format": "date-time"
         },
-        "admin1Viewed": {
-          "type": "boolean"
-        },
-        "admin1ViewedAt": {
+        "hodViewed": { "type": "boolean" },
+        "hodViewedAt": { "type": "string", "format": "date-time" },
+        "hodViewedByUid": { "type": "string", "maxLength": 128 },
+        "hodAcknowledged": { "type": "boolean" },
+        "hodAcknowledgedAt": { "type": "string", "format": "date-time" },
+        "hodAcknowledgedByUid": { "type": "string", "maxLength": 128 },
+        "hodRemarks": { "type": "string", "maxLength": 1500 },
+        "forwardedToPrincipal": { "type": "boolean" },
+        "principalForwardReason": { "type": "string", "maxLength": 500 },
+        "principalForwardNote": { "type": "string", "maxLength": 1000 },
+        "principalForwardedAt": { "type": "string", "format": "date-time" },
+        "principalAcknowledged": { "type": "boolean" },
+        "principalAcknowledgedAt": { "type": "string", "format": "date-time" },
+        "principalAcknowledgedByUid": { "type": "string", "maxLength": 128 },
+        "principalRemarks": { "type": "string", "maxLength": 1500 },
+        "principalReplyToHod": { "type": "string", "maxLength": 1500 },
+        "principalRepliedAt": { "type": "string", "format": "date-time" },
+        "forwardedToManagement": { "type": "boolean" },
+        "managementForwardReason": { "type": "string", "maxLength": 500 },
+        "managementForwardRemarks": { "type": "string", "maxLength": 1500 },
+        "managementForwardedAt": { "type": "string", "format": "date-time" },
+        "managementReplyToPrincipal": { "type": "string", "maxLength": 1500 },
+        "managementRepliedAt": { "type": "string", "format": "date-time" },
+        "forwardingNote": { "type": "string", "maxLength": 1000 },
+        "latestRemarks": { "type": "string", "maxLength": 2000 },
+        "approvalRequestId": { "type": "string", "maxLength": 128 },
+        "approvalStatus": { "type": "string", "enum": ["None", "Pending", "Approved", "Rejected"] },
+        "approvalForwardedToAdmin1": { "type": "boolean" },
+        "managementDecisionNotes": { "type": "string", "maxLength": 1000 },
+        "resolutionDetails": { "type": "string", "maxLength": 2000 },
+        "resolvedByRole": { "type": "string" },
+        "resolvedByUid": { "type": "string", "maxLength": 128 },
+        "resolvedAt": { "type": "string", "format": "date-time" },
+        "resolutionEventId": { "type": "string", "maxLength": 128 },
+        "studentConfirmationStatus": {
           "type": "string",
-          "format": "date-time"
+          "enum": ["Not Applicable", "Pending Confirmation", "Confirmed", "Reopened"]
         },
-        "admin1ViewedByUid": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "admin1ViewedByEmail": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 180
-        },
-        "adminAcknowledged": {
-          "type": "boolean"
-        },
-        "adminAcknowledgedAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "adminAcknowledgedByUid": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "adminAcknowledgedByEmail": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 180
-        },
-        "admin1Remarks": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 1500
-        },
-        "admin2Acknowledged": {
-          "type": "boolean"
-        },
-        "admin2AcknowledgedAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "admin2AcknowledgedByUid": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "admin2Remarks": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 1500
-        },
-        "escalationStatus": {
-          "type": "string",
-          "enum": ["Not Escalated", "Escalated"]
-        },
-        "escalatedAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "escalationReason": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 500
-        },
-        "escalationEventId": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "forwardedToAdmin2": {
-          "type": "boolean"
-        },
-        "forwardingReason": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 500
-        },
-        "forwardingNote": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 1000
-        },
-        "forwardedAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "forwardedToManagement": {
-          "type": "boolean"
-        },
-        "managementForwardReason": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 500
-        },
-        "managementForwardRemarks": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 1500
-        },
-        "managementForwardedAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "latestRemarks": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 1500
-        },
-        "approvalRequestId": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "approvalStatus": {
-          "type": "string",
-          "enum": ["None", "Pending", "Approved", "Rejected"]
-        },
-        "approvalForwardedToAdmin1": {
-          "type": "boolean"
-        },
-        "managementDecisionNotes": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 1000
-        },
-        "resolutionDetails": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 2000
-        },
-        "resolvedByRole": {
-          "type": "string",
-          "enum": ["", "admin1", "admin2", "management"]
-        },
-        "resolvedByUid": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "resolvedAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "resolutionEventId": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "isRemoved": {
-          "type": "boolean"
-        },
-        "removalReason": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 1000
-        },
-        "removedByUid": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "studentConfirmedAt": { "type": "string", "format": "date-time" },
+        "reopenedAt": { "type": "string", "format": "date-time" },
+        "reopenCount": { "type": "number" },
+        "studentReopenNote": { "type": "string", "maxLength": 1000 },
+        "isRemoved": { "type": "boolean" },
+        "removalReason": { "type": "string", "maxLength": 1000 },
+        "removedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
         "complaintId",
@@ -430,11 +359,8 @@
         "evidenceNotes",
         "status",
         "currentHandlerRole",
-        "forwardedToAdmin2",
-        "forwardingNote",
         "approvalRequestId",
         "approvalStatus",
-        "approvalForwardedToAdmin1",
         "managementDecisionNotes",
         "resolutionDetails",
         "resolvedByRole",
@@ -447,82 +373,24 @@
     },
     "ComplaintPrivateLink": {
       "title": "ComplaintPrivateLink",
-      "description": "Management-only mapping linking a complaint to student identity details. Inaccessible to Admin 1 and Admin 2.",
+      "description": "Management-only mapping linking a complaint to student identity details. Strictly blocked for HODs, Coordinators, and Principal.",
       "type": "object",
       "properties": {
-        "complaintId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "ticketNumber": {
-          "type": "string",
-          "minLength": 15,
-          "maxLength": 20,
-          "pattern": "^SJNEX-[0-9]{4}-[0-9]{4}$"
-        },
-        "studentUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "studentName": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120
-        },
-        "rollNumber": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 40
-        },
-        "loginEmail": {
-          "type": "string",
-          "format": "email",
-          "minLength": 5,
-          "maxLength": 180
-        },
-        "collegeEmail": {
-          "type": "string",
-          "format": "email",
-          "minLength": 14,
-          "maxLength": 180,
-          "pattern": "^[a-zA-Z0-9._%+\\-]+@sjcet\\.ac\\.in$"
-        },
-        "department": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "academicYear": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 30
-        },
-        "section": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 20
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "complaintId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ticketNumber": { "type": "string", "minLength": 12, "maxLength": 24, "pattern": "^(SJNEX|BM)-[0-9]{4}-[0-9]{4,}$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "rollNumber": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "loginEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 180 },
+        "collegeEmail": { "type": "string", "format": "email", "minLength": 14, "maxLength": 180, "pattern": "^[a-zA-Z0-9._%+\\-]+@sjcet\\.ac\\.in$" },
+        "department": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "academicYear": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "section": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "complaintId",
-        "ticketNumber",
-        "studentUid",
-        "studentName",
-        "rollNumber",
-        "loginEmail",
-        "collegeEmail",
-        "department",
-        "academicYear",
-        "section",
-        "createdAt"
+        "complaintId", "ticketNumber", "studentUid", "studentName", "rollNumber",
+        "loginEmail", "collegeEmail", "department", "academicYear", "section", "createdAt"
       ]
     },
     "ComplaintHistory": {
@@ -530,222 +398,60 @@
       "description": "Append-only chronological workflow events for a complaint containing zero student PII.",
       "type": "object",
       "properties": {
-        "historyId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "complaintId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "ticketNumber": {
-          "type": "string",
-          "minLength": 15,
-          "maxLength": 20,
-          "pattern": "^SJNEX-[0-9]{4}-[0-9]{4}$"
-        },
-        "studentUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "stage": {
-          "type": "string",
-          "enum": [
-            "Complaint Submitted",
-            "Assigned to Admin 1",
-            "Admin 1 Viewed",
-            "Admin 1 Acknowledged",
-            "Admin 1 Review",
-            "Automatic Escalation",
-            "Forwarded to Admin 2",
-            "Admin 2 Acknowledged",
-            "Admin 2 Review",
-            "Forwarded to Management",
-            "Management Approval Requested",
-            "Management Reviewed",
-            "Management Approved",
-            "Management Rejected",
-            "Approval Forwarded to Admin 1",
-            "Status Changed to Pending",
-            "In Process",
-            "Resolved",
-            "Solved",
-            "Email Notification Queued",
-            "Removed"
-          ]
-        },
-        "eventId": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "eventType": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 80
-        },
-        "previousValue": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 200
-        },
-        "newValue": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 200
-        },
-        "actorRole": {
-          "type": "string",
-          "enum": ["student", "admin1", "admin2", "management", "system"]
-        },
-        "actorUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "note": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 1500
-        },
-        "remarks": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 1500
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "historyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "complaintId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ticketNumber": { "type": "string", "minLength": 12, "maxLength": 24, "pattern": "^(SJNEX|BM)-[0-9]{4}-[0-9]{4,}$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "stage": { "type": "string" },
+        "eventId": { "type": "string", "maxLength": 128 },
+        "eventType": { "type": "string", "maxLength": 80 },
+        "previousValue": { "type": "string", "maxLength": 200 },
+        "newValue": { "type": "string", "maxLength": 200 },
+        "actorRole": { "type": "string" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "note": { "type": "string", "maxLength": 1500 },
+        "remarks": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "historyId",
-        "complaintId",
-        "ticketNumber",
-        "studentUid",
-        "stage",
-        "actorRole",
-        "actorUid",
-        "note",
-        "createdAt"
-      ]
+      "required": ["historyId", "complaintId", "ticketNumber", "studentUid", "stage", "actorRole", "actorUid", "note", "createdAt"]
     },
     "TicketCounter": {
       "title": "TicketCounter",
       "description": "Transactional yearly sequential ticket counter.",
       "type": "object",
       "properties": {
-        "year": {
-          "type": "number"
-        },
-        "lastNumber": {
-          "type": "number"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "year": { "type": "number" },
+        "lastNumber": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["year", "lastNumber", "updatedAt"]
     },
     "ApprovalRequest": {
       "title": "ApprovalRequest",
-      "description": "Formal escalation record submitted by Admin 2 to Management for executive approval.",
+      "description": "Formal escalation record submitted by Principal to Management.",
       "type": "object",
       "properties": {
-        "requestId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "approvalCode": {
-          "type": "string",
-          "minLength": 6,
-          "maxLength": 32,
-          "pattern": "^APR-[0-9]{4}-[A-Z0-9]+$"
-        },
-        "complaintId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "ticketNumber": {
-          "type": "string",
-          "minLength": 15,
-          "maxLength": 20,
-          "pattern": "^SJNEX-[0-9]{4}-[0-9]{4}$"
-        },
-        "complaintTitle": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 150
-        },
-        "category": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 60
-        },
-        "requestedByUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "reason": {
-          "type": "string",
-          "minLength": 10,
-          "maxLength": 1500
-        },
-        "status": {
-          "type": "string",
-          "enum": ["Pending", "Approved", "Rejected"]
-        },
-        "managementDecisionNotes": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 1500
-        },
-        "decidedByUid": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "forwardedToAdmin1": {
-          "type": "boolean"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "approvalCode": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^APR-[0-9]{4}-[A-Z0-9]+$" },
+        "complaintId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ticketNumber": { "type": "string", "minLength": 12, "maxLength": 24, "pattern": "^(SJNEX|BM)-[0-9]{4}-[0-9]{4,}$" },
+        "complaintTitle": { "type": "string", "minLength": 3, "maxLength": 150 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "requestedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestedByRole": { "type": "string", "maxLength": 40 },
+        "reason": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
+        "managementDecisionNotes": { "type": "string", "maxLength": 1500 },
+        "managementReplyToPrincipal": { "type": "string", "maxLength": 1500 },
+        "decidedByUid": { "type": "string", "maxLength": 128 },
+        "forwardedToAdmin1": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": [
-        "requestId",
-        "approvalCode",
-        "complaintId",
-        "ticketNumber",
-        "complaintTitle",
-        "category",
-        "requestedByUid",
-        "reason",
-        "status",
-        "managementDecisionNotes",
-        "decidedByUid",
-        "forwardedToAdmin1",
-        "createdAt",
-        "updatedAt"
+        "requestId", "approvalCode", "complaintId", "ticketNumber", "complaintTitle",
+        "category", "requestedByUid", "reason", "status", "managementDecisionNotes",
+        "decidedByUid", "forwardedToAdmin1", "createdAt", "updatedAt"
       ]
     },
     "Notification": {
@@ -753,516 +459,161 @@
       "description": "Role-scoped real-time workflow notifications.",
       "type": "object",
       "properties": {
-        "notificationId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "targetRole": {
-          "type": "string",
-          "enum": ["student", "admin1", "admin2", "management"]
-        },
-        "targetUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "complaintId": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "ticketNumber": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 30
-        },
-        "eventType": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 60
-        },
-        "title": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 160
-        },
-        "message": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 1000
-        },
-        "isRead": {
-          "type": "boolean"
-        },
-        "createdByUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "notificationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetRole": { "type": "string" },
+        "targetUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "complaintId": { "type": "string", "maxLength": 128 },
+        "ticketNumber": { "type": "string", "maxLength": 30 },
+        "eventType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 3, "maxLength": 1000 },
+        "isRead": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "notificationId",
-        "targetRole",
-        "targetUid",
-        "complaintId",
-        "ticketNumber",
-        "eventType",
-        "title",
-        "message",
-        "isRead",
-        "createdByUid",
-        "createdAt"
-      ]
+      "required": ["notificationId", "targetRole", "targetUid", "complaintId", "ticketNumber", "eventType", "title", "message", "isRead", "createdByUid", "createdAt"]
     },
     "AuditLog": {
       "title": "AuditLog",
       "description": "Immutable administrative and governance activity logs readable only by Management.",
       "type": "object",
       "properties": {
-        "logId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "actorUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "actorRole": {
-          "type": "string",
-          "enum": ["student", "admin1", "admin2", "management", "system"]
-        },
-        "action": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 120
-        },
-        "targetType": {
-          "type": "string",
-          "enum": ["complaint", "approval", "role", "email", "system"]
-        },
-        "targetId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "ticketNumber": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 30
-        },
-        "details": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 1500
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "logId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "targetType": { "type": "string", "enum": ["complaint", "approval", "role", "email", "system"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ticketNumber": { "type": "string", "maxLength": 30 },
+        "details": { "type": "string", "minLength": 3, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "logId",
-        "actorUid",
-        "actorRole",
-        "action",
-        "targetType",
-        "targetId",
-        "ticketNumber",
-        "details",
-        "createdAt"
-      ]
+      "required": ["logId", "actorUid", "actorRole", "action", "targetType", "targetId", "ticketNumber", "details", "createdAt"]
     },
     "EmailLog": {
       "title": "EmailLog",
-      "description": "Email template event records tracking free-tier pending delivery state without exposing SMTP credentials.",
+      "description": "Historical email template event records readable only by Management.",
       "type": "object",
       "properties": {
-        "emailLogId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "complaintId": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "ticketNumber": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 30
-        },
-        "recipientRole": {
-          "type": "string",
-          "enum": ["student", "admin1", "admin2", "management"]
-        },
-        "recipientLabel": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120
-        },
-        "subject": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 200
-        },
-        "templateName": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 80
-        },
-        "bodyPreview": {
-          "type": "string",
-          "minLength": 5,
-          "maxLength": 2000
-        },
-        "deliveryStatus": {
-          "type": "string",
-          "enum": ["Queued", "Sent", "Delivered", "Failed", "pending_free_tier"]
-        },
-        "eventId": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "retryCount": {
-          "type": "number"
-        },
-        "providerMessageId": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 200
-        },
-        "reason": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 300
-        },
-        "createdByUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "emailLogId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "complaintId": { "type": "string", "maxLength": 128 },
+        "ticketNumber": { "type": "string", "maxLength": 30 },
+        "recipientRole": { "type": "string" },
+        "recipientLabel": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "templateName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "bodyPreview": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "deliveryStatus": { "type": "string", "enum": ["Queued", "Sent", "Delivered", "Failed", "pending_free_tier"] },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "emailLogId",
-        "complaintId",
-        "ticketNumber",
-        "recipientRole",
-        "recipientLabel",
-        "subject",
-        "templateName",
-        "bodyPreview",
-        "deliveryStatus",
-        "reason",
-        "createdByUid",
-        "createdAt"
-      ]
+      "required": ["emailLogId", "complaintId", "ticketNumber", "recipientRole", "recipientLabel", "subject", "templateName", "bodyPreview", "deliveryStatus", "reason", "createdByUid", "createdAt"]
     },
     "EmailQueueJob": {
       "title": "EmailQueueJob",
-      "description": "Idempotent server-processed email queue record with deterministic jobId preventing duplicate deliveries. Recipient email addresses are resolved exclusively server-side by Firebase Cloud Functions.",
+      "description": "Idempotent server-processed email queue record without raw recipient PII.",
       "type": "object",
       "properties": {
-        "jobId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "eventId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "eventType": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 80
-        },
-        "complaintId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "ticketNumber": {
-          "type": "string",
-          "minLength": 15,
-          "maxLength": 20,
-          "pattern": "^SJNEX-[0-9]{4}-[0-9]{4}$"
-        },
-        "recipientRole": {
-          "type": "string",
-          "enum": ["student", "admin1", "admin2", "management"]
-        },
-        "recipientLabel": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120
-        },
-        "templateName": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 80
-        },
-        "subject": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 200
-        },
-        "bodyText": {
-          "type": "string",
-          "minLength": 5,
-          "maxLength": 4000
-        },
-        "deliveryStatus": {
-          "type": "string",
-          "enum": ["Queued", "Sent", "Delivered", "Failed"]
-        },
-        "retryCount": {
-          "type": "number"
-        },
-        "maxRetries": {
-          "type": "number"
-        },
-        "providerName": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 60
-        },
-        "providerMessageId": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 200
-        },
-        "lastError": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 500
-        },
-        "createdByUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "jobId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "complaintId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ticketNumber": { "type": "string", "minLength": 12, "maxLength": 24, "pattern": "^(SJNEX|BM)-[0-9]{4}-[0-9]{4,}$" },
+        "recipientRole": { "type": "string" },
+        "recipientLabel": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "templateName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "bodyText": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "deliveryStatus": { "type": "string", "enum": ["Queued", "Sent", "Delivered", "Failed"] },
+        "retryCount": { "type": "number" },
+        "maxRetries": { "type": "number" },
+        "providerName": { "type": "string", "maxLength": 60 },
+        "providerMessageId": { "type": "string", "maxLength": 200 },
+        "lastError": { "type": "string", "maxLength": 1000 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "jobId",
-        "eventId",
-        "eventType",
-        "complaintId",
-        "ticketNumber",
-        "recipientRole",
-        "recipientLabel",
-        "templateName",
-        "subject",
-        "bodyText",
-        "deliveryStatus",
-        "retryCount",
-        "maxRetries",
-        "providerName",
-        "providerMessageId",
-        "lastError",
-        "createdByUid",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["jobId", "eventId", "eventType", "complaintId", "ticketNumber", "recipientRole", "recipientLabel", "templateName", "subject", "bodyText", "deliveryStatus", "retryCount", "maxRetries", "providerName", "providerMessageId", "lastError", "createdByUid", "createdAt", "updatedAt"]
     },
     "UserPhoto": {
       "title": "UserPhoto",
-      "description": "Compressed student profile picture stored separately from user metadata for zero-bloat reads and ₹0 Spark free-tier compatibility. Strictly inaccessible to Admin 1 and Admin 2.",
+      "description": "Compressed student profile picture stored separately from user metadata. Strictly inaccessible to HODs and Principal.",
       "type": "object",
       "properties": {
-        "uid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "photoDataUrl": {
-          "type": "string",
-          "minLength": 30,
-          "maxLength": 120000,
-          "description": "Compressed square avatar image encoded as data:image/jpeg|webp|png;base64."
-        },
-        "fileName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "photoDataUrl": { "type": "string", "minLength": 30, "maxLength": 120000 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "photoDataUrl", "fileName", "createdAt", "updatedAt"]
     },
     "ComplaintPhoto": {
       "title": "ComplaintPhoto",
-      "description": "Compressed optional complaint evidence photo stored separately from complaint list documents. Students can upload, change, or remove photos on open complaints.",
+      "description": "Compressed optional complaint evidence photo stored separately from complaint list documents.",
       "type": "object",
       "properties": {
-        "complaintId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "studentUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "photoDataUrl": {
-          "type": "string",
-          "minLength": 30,
-          "maxLength": 260000,
-          "description": "Compressed evidence photo encoded as data:image/jpeg|webp|png;base64."
-        },
-        "fileName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "complaintId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "photoDataUrl": { "type": "string", "minLength": 30, "maxLength": 260000 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["complaintId", "studentUid", "photoDataUrl", "fileName", "createdAt", "updatedAt"]
     },
     "RoleSlot": {
       "title": "RoleSlot",
-      "description": "Database-enforced singleton authority record guaranteeing strictly ONE active Firebase Auth UID per privileged role (admin1, admin2, management).",
+      "description": "Singleton authority registry guaranteeing strictly ONE active Firebase Auth UID per privileged role (8 branch HODs/Coordinator, Principal, Management).",
       "type": "object",
       "properties": {
         "role": {
           "type": "string",
-          "enum": ["admin1", "admin2", "management"]
+          "enum": [
+            "hod_civil",
+            "hod_cai",
+            "hod_cse",
+            "hod_ece",
+            "hod_cse_ds",
+            "hod_eee",
+            "hod_mechanical",
+            "coordinator_others",
+            "principal",
+            "management"
+          ]
         },
-        "activeUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "activeEmail": {
-          "type": "string",
-          "format": "email",
-          "minLength": 5,
-          "maxLength": 180
-        },
-        "activeDisplayName": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 120
-        },
-        "transferVersion": {
-          "type": "number"
-        },
-        "previousUid": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "previousEmail": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 180
-        },
-        "lastTransferAuditId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "assignedByUid": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "assignedAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "activeUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "activeEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 180 },
+        "activeDisplayName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "transferVersion": { "type": "number" },
+        "previousUid": { "type": "string", "maxLength": 128 },
+        "previousEmail": { "type": "string", "maxLength": 180 },
+        "lastTransferAuditId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "role",
-        "activeUid",
-        "activeEmail",
-        "activeDisplayName",
-        "transferVersion",
-        "previousUid",
-        "previousEmail",
-        "lastTransferAuditId",
-        "assignedByUid",
-        "assignedAt",
-        "updatedAt"
-      ]
+      "required": ["role", "activeUid", "activeEmail", "activeDisplayName", "transferVersion", "previousUid", "previousEmail", "lastTransferAuditId", "assignedByUid", "assignedAt", "updatedAt"]
     }
   },
   "firestore": {
     "/users/{uid}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Private student and staff institutional profiles. Strictly readable by owner or Management only."
+      "description": "Private student and staff institutional profiles. Readable by owner or Management only."
     },
     "/userPhotos/{uid}": {
       "schema": { "$ref": "#/entities/UserPhoto" },
-      "description": "Private student profile pictures. Strictly readable by owner or Management only; Admin 1 and Admin 2 blocked."
+      "description": "Private student profile pictures. Readable by owner or Management only; HODs and Principal blocked."
     },
     "/userRoles/{uid}": {
       "schema": { "$ref": "#/entities/UserRole" },
-      "description": "Authoritative RBAC role assignments. Students can only self-register as 'student'; privileged roles must atomically match their singleton /roleSlots/{roleId} holder."
+      "description": "Authoritative RBAC role assignments. Privileged roles must match their singleton /roleSlots/{roleId} holder."
     },
     "/roleSlots/{roleId}": {
       "schema": { "$ref": "#/entities/RoleSlot" },
-      "description": "Singleton privileged authority registry containing at most 3 documents (admin1, admin2, management). Enforces strictly ONE active account per privileged role and atomic credential-verified role transfers."
+      "description": "Singleton privileged authority registry enforcing strictly ONE active account per role."
     },
     "/complaints/{complaintId}": {
       "schema": { "$ref": "#/entities/Complaint" },
@@ -1270,7 +621,7 @@
     },
     "/complaintPhotos/{complaintId}": {
       "schema": { "$ref": "#/entities/ComplaintPhoto" },
-      "description": "Optional compressed evidence photos linked to complaints. Upload, change, and remove allowed for owning student while complaint is open."
+      "description": "Optional compressed evidence photos linked to complaints."
     },
     "/complaintPrivateLinks/{complaintId}": {
       "schema": { "$ref": "#/entities/ComplaintPrivateLink" },
@@ -1286,7 +637,7 @@
     },
     "/approvalRequests/{requestId}": {
       "schema": { "$ref": "#/entities/ApprovalRequest" },
-      "description": "Escalation requests from Admin 2 to Management."
+      "description": "Escalation requests from Principal to Management."
     },
     "/notifications/{notificationId}": {
       "schema": { "$ref": "#/entities/Notification" },
@@ -1298,11 +649,11 @@
     },
     "/emailLogs/{emailLogId}": {
       "schema": { "$ref": "#/entities/EmailLog" },
-      "description": "Append-only email delivery ledger mirroring real server-side delivery statuses (Queued, Sent, Delivered, Failed)."
+      "description": "Append-only email ledger readable only by Management."
     },
     "/emailQueue/{jobId}": {
       "schema": { "$ref": "#/entities/EmailQueueJob" },
-      "description": "Idempotent server-side email queue processed exclusively by Firebase Cloud Functions. Clients may only enqueue Queued jobs without raw recipient emails; Admin SDK updates delivery state."
+      "description": "Server-side email queue records."
     }
   }
 }

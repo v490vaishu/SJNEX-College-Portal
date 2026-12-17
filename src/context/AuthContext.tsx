@@ -24,14 +24,15 @@ import {
   OperationType,
 } from '../firebase/config';
 import {
+  ActivePrivilegedRoleType,
   BLUEPRINT_LIMITS,
   LEGAL_POLICY_VERSION,
   LoginPortalType,
-  PrivilegedRoleType,
   RoleSlotRecord,
   UserProfile,
   UserRoleRecord,
   UserRoleType,
+  isActivePrivilegedRole,
   isValidCollegeEmail,
   normalizeCollegeEmail,
   roleLabel,
@@ -55,7 +56,7 @@ export interface PendingStudentDetails {
 }
 
 interface PendingPrivilegedRegistration {
-  role: PrivilegedRoleType;
+  role: ActivePrivilegedRoleType;
   fullName: string;
 }
 
@@ -69,7 +70,7 @@ interface AuthContextValue {
   role: UserRoleType | null;
   needsEmailVerification: boolean;
   needsProfileCompletion: boolean;
-  pendingPrivilegedRole: PrivilegedRoleType | null;
+  pendingPrivilegedRole: ActivePrivilegedRoleType | null;
   authError: string | null;
   clearAuthError: () => void;
   loginWithEmail: (
@@ -84,7 +85,7 @@ interface AuthContextValue {
     details: PendingStudentDetails
   ) => Promise<{ verificationSent: boolean }>;
   registerPrivilegedInitialAccount: (
-    role: PrivilegedRoleType,
+    role: ActivePrivilegedRoleType,
     email: string,
     password: string,
     fullName: string
@@ -104,7 +105,7 @@ interface AuthContextValue {
   logout: (redirectTo?: AppRoute) => Promise<void>;
 }
 
-const PENDING_STUDENT_KEY = 'sjnex_pending_student_profile';
+const PENDING_STUDENT_KEY = 'brightmove_pending_student_profile';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -114,10 +115,6 @@ export function useAuth(): AuthContextValue {
     throw new Error('useAuth must be used inside AuthProvider');
   }
   return ctx;
-}
-
-function isPrivilegedRole(role: UserRoleType): role is PrivilegedRoleType {
-  return role === 'admin1' || role === 'admin2' || role === 'management';
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -234,10 +231,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  /**
-   * Loads authoritative role & profile exclusively from Firestore (never localStorage/frontend state).
-   * For privileged roles (admin1, admin2, management), verifies BOTH userRoles/{uid} AND /roleSlots/{role}.
-   */
   const loadUserIdentity = useCallback(
     async (firebaseUser: User): Promise<UserRoleType | null> => {
       setLoadingProfile(true);
@@ -263,7 +256,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ),
         ]);
 
-        // If a first-time Email/Password privileged registration just completed email verification
         const pendingPriv = pendingPrivilegedRegRef.current;
         if (!roleSnap.exists() && pendingPriv) {
           try {
@@ -299,7 +291,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         if (!roleSnap.exists()) {
-          // Check if student registration details were saved before email verification
           let savedPending: PendingStudentDetails | null = null;
           try {
             const raw = sessionStorage.getItem(PENDING_STUDENT_KEY);
@@ -328,7 +319,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return 'student';
           }
 
-          // Verified user without student profile yet (e.g., first-time Student Google Sign-In)
           setRoleRecord(null);
           setProfile(null);
           setRoleSlot(null);
@@ -339,7 +329,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const loadedRole = roleSnap.data() as UserRoleRecord;
         if (!loadedRole.isActive) {
           setAuthError(
-            'Your SJNEX account has been deactivated by Management. Please contact the college office.'
+            'Your BrightMove account has been deactivated by Management. Please contact the college office.'
           );
           setRoleRecord(null);
           setProfile(null);
@@ -348,13 +338,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return null;
         }
 
-        // Strict singleton /roleSlots/{role} check for all privileged roles
-        if (isPrivilegedRole(loadedRole.role)) {
+        if (isActivePrivilegedRole(loadedRole.role)) {
           const slotCheck = await checkRoleSlotForUser(loadedRole.role, firebaseUser.uid);
           if (slotCheck.status === 'owned') {
             setRoleSlot(slotCheck.slot);
           } else if (slotCheck.status === 'vacant') {
-            // Seamless one-time atomic migration for an existing verified legacy role holder
             try {
               const boundSlot = await claimInitialRoleSlotAtomically(
                 loadedRole.role,
@@ -373,7 +361,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               return null;
             }
           } else {
-            // Another UID owns the authoritative singleton slot — reject immediately!
             await signOut(auth);
             setRoleRecord(null);
             setProfile(null);
@@ -403,7 +390,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } else {
           setProfile({
             uid: firebaseUser.uid,
-            fullName: loadedRole.displayName || firebaseUser.displayName || 'SJNEX User',
+            fullName: loadedRole.displayName || firebaseUser.displayName || 'BrightMove User',
             email: firebaseUser.email || loadedRole.email,
             collegeEmail: '',
             rollNumber: '',
@@ -429,7 +416,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [createStudentDocs, setPendingReg]
   );
 
-  // Firebase Auth state listener
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (portalCheckInFlightRef.current) {
@@ -450,8 +436,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return unsubscribe;
   }, [loadUserIdentity]);
 
-  // Real-time session revocation watcher:
-  // If userRoles/{uid} is deactivated OR /roleSlots/{role} is transferred away, revoke immediately.
   useEffect(() => {
     const uid = user?.uid;
     const currentRole = roleRecord?.role;
@@ -475,7 +459,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
 
     let unsubSlot: (() => void) | null = null;
-    if (isPrivilegedRole(currentRole)) {
+    if (isActivePrivilegedRole(currentRole)) {
       unsubSlot = onSnapshot(
         doc(db, 'roleSlots', currentRole),
         (snap) => {
@@ -492,7 +476,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         },
         () => {
-          // If Firestore denies reading our own slot, another UID took ownership -> sign out immediately
           void signOut(auth).then(() => {
             setAuthError(getDeniedRoleMessage(currentRole));
             navigateToRoute(getRoleLoginRoute(currentRole), { replace: true });
@@ -507,9 +490,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [user?.uid, user?.emailVerified, roleRecord?.role]);
 
-  // Mobile/iframe session sync watcher:
-  // If another tab/portal signed out or the mobile browser cleared the auth session while paused,
-  // immediately clear stale React dashboard state and redirect to the role's login page.
   useEffect(() => {
     if (!user) return;
     const currentRole = roleRecord?.role ?? null;
@@ -577,6 +557,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (code === 'auth/unauthorized-domain') {
       return 'This domain is not yet authorized in Firebase Console → Authentication → Settings → Authorized domains.';
     }
+    if (
+      code === 'auth/internal-error' ||
+      msg.includes('auth/internal-error') ||
+      msg.includes('DB_TIMEOUT')
+    ) {
+      return 'Firebase Authentication server temporarily timed out (DB_TIMEOUT). Please wait a few seconds and click Sign In again.';
+    }
     return msg || fallback;
   }, []);
 
@@ -586,24 +573,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
       const msg = err instanceof Error ? err.message : '';
-      if (code === 'auth/network-request-failed' || msg.includes('auth/network-request-failed')) {
-        await new Promise((resolve) => setTimeout(resolve, 900));
+      const isTransient =
+        code === 'auth/network-request-failed' ||
+        msg.includes('auth/network-request-failed') ||
+        code === 'auth/internal-error' ||
+        msg.includes('auth/internal-error') ||
+        msg.includes('DB_TIMEOUT');
+      if (isTransient) {
+        await new Promise((resolve) => setTimeout(resolve, 1200));
         return await fn();
       }
       throw err;
     }
   }, []);
 
-  /**
-   * Authoritative per-portal verification and atomic first-time registration.
-   * Guarantees:
-   * - Admin 1, Admin 2, and Management are 100% independent singleton slots.
-   * - First verified email to register for Admin 1 becomes the permanent Admin 1.
-   * - First verified email to register for Admin 2 becomes the permanent Admin 2.
-   * - Registering Admin 1 NEVER grants Admin 2 or Management.
-   * - Any different email attempting to log in after registration is denied with the exact message.
-   * - Students can NEVER access or claim privileged roles.
-   */
   const verifyAndAuthorizePortal = useCallback(
     async (
       firebaseUser: User,
@@ -611,7 +594,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       options?: { allowInitialSetup?: boolean; fullName?: string }
     ): Promise<void> => {
       if (!firebaseUser.emailVerified) {
-        if (isPrivilegedRole(expectedPortal) && options?.allowInitialSetup) {
+        if (isActivePrivilegedRole(expectedPortal) && options?.allowInitialSetup) {
           setPendingReg({
             role: expectedPortal,
             fullName: options.fullName || firebaseUser.displayName || roleLabel(expectedPortal),
@@ -626,23 +609,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (existingRoleDoc && !existingRoleDoc.isActive) {
         await signOut(auth);
         throw new Error(
-          'Your SJNEX account has been deactivated by Management. Please contact the college office.'
+          'Your BrightMove account has been deactivated by Management. Please contact the college office.'
         );
       }
 
-      // 1. STUDENT LOGIN PORTAL
       if (expectedPortal === 'student') {
         if (existingRoleDoc && existingRoleDoc.role !== 'student') {
           await signOut(auth);
           throw new Error(
-            `This account is registered as ${roleLabel(existingRoleDoc.role)}. Please use the separate ${roleLabel(existingRoleDoc.role)} Login page (${getRoleLoginRoute(existingRoleDoc.role)}).`
+            `This account is registered as ${roleLabel(existingRoleDoc.role)}. Please use the dedicated ${roleLabel(existingRoleDoc.role)} Login page (${getRoleLoginRoute(existingRoleDoc.role)}).`
           );
         }
         return;
       }
 
-      // 2. PRIVILEGED PORTALS: Admin 1, Admin 2, or Management (STRICT SINGLETON)
-      // Block any user who already holds a DIFFERENT role (e.g., student, or Admin 1 trying Admin 2)
       if (existingRoleDoc && existingRoleDoc.role !== expectedPortal) {
         await signOut(auth);
         throw new Error(getDeniedRoleMessage(expectedPortal));
@@ -650,7 +630,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const slotCheck = await checkRoleSlotForUser(expectedPortal, firebaseUser.uid);
 
-      // Already registered as THIS exact privileged role -> Authorized!
       if (slotCheck.status === 'owned') {
         if (!existingRoleDoc || existingRoleDoc.role !== expectedPortal || !existingRoleDoc.isActive) {
           await signOut(auth);
@@ -659,15 +638,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
-      // Slot already registered to a DIFFERENT Firebase UID -> Strictly Denied!
       if (slotCheck.status === 'occupied_by_other') {
         await signOut(auth);
         throw new Error(getDeniedRoleMessage(expectedPortal));
       }
 
-      // Slot is VACANT (no account registered for this role yet):
-      // - For Admin 1 & Admin 2: First verified email that logs in / registers atomically becomes the permanent Admin 1 / Admin 2.
-      // - For Management: Existing legacy Management account binds automatically; brand-new Management account requires explicit secure initial setup confirmation (`allowInitialSetup`).
       if (
         expectedPortal === 'management' &&
         !existingRoleDoc &&
@@ -681,7 +656,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       try {
         await claimInitialRoleSlotAtomically(expectedPortal, firebaseUser, {
-          fullName: options?.fullName || existingRoleDoc?.displayName || firebaseUser.displayName || undefined,
+          fullName:
+            options?.fullName ||
+            existingRoleDoc?.displayName ||
+            firebaseUser.displayName ||
+            undefined,
         });
       } catch (err) {
         await signOut(auth);
@@ -759,7 +738,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const registerPrivilegedInitialAccount = useCallback(
-    async (role: PrivilegedRoleType, email: string, password: string, fullName: string) => {
+    async (role: ActivePrivilegedRoleType, email: string, password: string, fullName: string) => {
       setAuthError(null);
       const cleanName = fullName.trim().slice(0, BLUEPRINT_LIMITS.fullName.max);
       if (cleanName.length < 2) {

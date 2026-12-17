@@ -39,15 +39,20 @@ import {
   assignedLevelLabel,
   formatShortDate,
   formatTimestamp,
+  isAwaitingStudentConfirmation,
+  isClosedForEvidence,
   isPendingStatus,
   isResolvedStatus,
+  isStudentConfirmedStatus,
   isValidCollegeEmail,
   normalizeCollegeEmail,
   roleLabel,
   tsToMillis,
 } from '../../types/sjnex';
 import {
+  confirmComplaintResolution,
   markAllNotificationsRead,
+  reopenComplaintByStudent,
   submitComplaint,
   toggleNotificationRead,
   updateStudentProfile,
@@ -98,13 +103,19 @@ export const StudentDashboard: React.FC = () => {
 
   // Raise Complaint form state
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<ComplaintCategory>('Classroom');
+  const [category, setCategory] = useState<ComplaintCategory>('Civil');
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
   const [evidenceNotes, setEvidenceNotes] = useState('');
   const [raisePhoto, setRaisePhoto] = useState<PreparedPhoto | null>(null);
   const [raisePhotoBusy, setRaisePhotoBusy] = useState(false);
   const [raisePhotoErr, setRaisePhotoErr] = useState<string | null>(null);
+
+  // Student resolution confirmation state
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmErr, setConfirmErr] = useState<string | null>(null);
+  const [confirmMsg, setConfirmMsg] = useState<string | null>(null);
+  const [reopenNote, setReopenNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedTicket, setSubmittedTicket] = useState<{
@@ -227,6 +238,11 @@ export const StudentDashboard: React.FC = () => {
     const pending = complaints.filter((c) => isPendingStatus(c.status)).length;
     return { total, solved, inProcess, pending };
   }, [complaints]);
+
+  const awaitingConfirmationTickets = useMemo(
+    () => complaints.filter((c) => isAwaitingStudentConfirmation(c)),
+    [complaints]
+  );
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.isRead).length,
@@ -398,7 +414,43 @@ export const StudentDashboard: React.FC = () => {
   const openTicketTracking = (complaintId: string) => {
     setSelectedComplaintId(complaintId);
     setTrackSearch('');
+    setConfirmErr(null);
+    setConfirmMsg(null);
+    setReopenNote('');
     setActiveTab('track');
+  };
+
+  const handleConfirmResolved = async (complaint: ComplaintRecord) => {
+    setConfirmBusy(true);
+    setConfirmErr(null);
+    setConfirmMsg(null);
+    try {
+      await confirmComplaintResolution(complaint);
+      setConfirmMsg(
+        `Ticket ${complaint.ticketNumber} is now marked Student Confirmed and closed successfully.`
+      );
+    } catch (err) {
+      setConfirmErr(err instanceof Error ? err.message : 'Unable to confirm complaint resolution.');
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
+
+  const handleReopenComplaint = async (complaint: ComplaintRecord) => {
+    setConfirmBusy(true);
+    setConfirmErr(null);
+    setConfirmMsg(null);
+    try {
+      await reopenComplaintByStudent(complaint, reopenNote);
+      setReopenNote('');
+      setConfirmMsg(
+        `Same Ticket ${complaint.ticketNumber} has been reopened as "Reopened / Pending" and routed back to the responsible authority with all prior history preserved.`
+      );
+    } catch (err) {
+      setConfirmErr(err instanceof Error ? err.message : 'Unable to reopen complaint.');
+    } finally {
+      setConfirmBusy(false);
+    }
   };
 
   return (
@@ -517,6 +569,35 @@ export const StudentDashboard: React.FC = () => {
             </div>
           </div>
 
+          {awaitingConfirmationTickets.length > 0 && (
+            <div className="rounded-2xl bg-amber-50 border border-amber-300 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-[#172554]">
+                    Resolution Confirmation Requested ({awaitingConfirmationTickets.length})
+                  </p>
+                  <p className="text-xs text-slate-700 mt-0.5">
+                    Ticket{' '}
+                    <span className="font-mono font-bold text-[#2563EB]">
+                      {awaitingConfirmationTickets[0].ticketNumber}
+                    </span>{' '}
+                    has been marked Solved. Please confirm whether your complaint has been resolved successfully.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => openTicketTracking(awaitingConfirmationTickets[0].complaintId)}
+                className="px-4 py-2.5 rounded-xl bg-[#172554] text-white text-xs font-bold hover:bg-[#2563EB] transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
+              >
+                Confirm or Reopen Now
+              </button>
+            </div>
+          )}
+
           {/* Recent Complaints */}
           <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200/80 flex items-center justify-between gap-4">
@@ -550,7 +631,7 @@ export const StudentDashboard: React.FC = () => {
                 </div>
                 <p className="text-sm font-bold text-[#172554]">No complaints submitted yet</p>
                 <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                  When you raise a campus issue, SJNEX assigns a unique ticket number and protects your identity from Admin 1 and Admin 2 automatically.
+                  When you raise a campus issue, BrightMove assigns a unique ticket number and protects your identity from Branch HODs/Coordinators and the Principal automatically.
                 </p>
                 <button
                   type="button"
@@ -634,7 +715,7 @@ export const StudentDashboard: React.FC = () => {
                 <div className="flex-1">
                   <h3 className="text-base font-bold text-[#172554]">Complaint Submitted Successfully</h3>
                   <p className="text-sm text-slate-600 mt-1">
-                    Your grievance has been assigned to Admin 1 with sequential ticket number:
+                    Your grievance has been routed to the respective Branch HOD/Coordinator with sequential ticket number:
                   </p>
                   <p className="mt-2.5 inline-block px-4 py-1.5 rounded-xl bg-[#172554] text-[#FEF08A] font-mono text-base font-bold tracking-wide shadow-sm">
                     {submittedTicket.ticketNumber}
@@ -736,7 +817,7 @@ export const StudentDashboard: React.FC = () => {
                     maxLength={BLUEPRINT_LIMITS.description.max}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Describe the issue clearly, when it started, and how it affects students. Avoid writing your name or roll number here to preserve anonymity during Admin 1 & Admin 2 review."
+                    placeholder="Describe the issue clearly, when it started, and how it affects students. Avoid writing your name or roll number here to preserve anonymity during HOD and Principal review."
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white border border-[#EAB308]/80 text-[#172554] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#CA8A04]/35 focus:border-[#CA8A04]"
                   />
                   <p className="text-[11px] font-semibold text-[#854D0E] mt-1.5 tabular-nums">
@@ -1001,7 +1082,7 @@ export const StudentDashboard: React.FC = () => {
                 type="text"
                 value={trackSearch}
                 onChange={(e) => setTrackSearch(e.target.value)}
-                placeholder="Enter ticket number (e.g. SJNEX-2026-0001)"
+                placeholder="Enter ticket number..."
                 className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
               />
             </div>
@@ -1010,6 +1091,9 @@ export const StudentDashboard: React.FC = () => {
               onChange={(e) => {
                 setSelectedComplaintId(e.target.value);
                 setTrackSearch('');
+                setConfirmErr(null);
+                setConfirmMsg(null);
+                setReopenNote('');
               }}
               className="px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white sm:w-72 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
             >
@@ -1051,67 +1135,71 @@ export const StudentDashboard: React.FC = () => {
                   <StatusBadge status={activeTrackedComplaint.status} />
                 </div>
 
-                {/* Live Tracking Telemetry Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      Assigned Level
-                    </p>
-                    <p className="text-sm font-extrabold text-[#172554] mt-1">
-                      {assignedLevelLabel(activeTrackedComplaint)}
-                    </p>
-                  </div>
+                {/* Live Tracking Overview Grid */}
+                {(() => {
+                  const hodAcked = Boolean(
+                    activeTrackedComplaint.hodAcknowledged ?? activeTrackedComplaint.adminAcknowledged
+                  );
+                  const hodAckAt =
+                    activeTrackedComplaint.hodAcknowledgedAt ??
+                    activeTrackedComplaint.adminAcknowledgedAt;
+                  const fwdPrincipal = Boolean(
+                    activeTrackedComplaint.forwardedToPrincipal ??
+                      activeTrackedComplaint.forwardedToAdmin2
+                  );
+                  return (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                          Assigned Level
+                        </p>
+                        <p className="text-sm font-extrabold text-[#172554] mt-1">
+                          {assignedLevelLabel(activeTrackedComplaint)}
+                        </p>
+                      </div>
 
-                  <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      Admin 1 Acknowledgement
-                    </p>
-                    <p
-                      className={`text-sm font-extrabold mt-1 ${
-                        activeTrackedComplaint.adminAcknowledged
-                          ? 'text-emerald-700'
-                          : 'text-orange-600'
-                      }`}
-                    >
-                      {activeTrackedComplaint.adminAcknowledged ? 'Acknowledged' : 'Pending Review'}
-                    </p>
-                    {activeTrackedComplaint.adminAcknowledgedAt && (
-                      <p className="text-[10px] font-mono text-slate-500 mt-0.5">
-                        {formatShortDate(activeTrackedComplaint.adminAcknowledgedAt)}
-                      </p>
-                    )}
-                  </div>
+                      <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                          HOD Acknowledgement
+                        </p>
+                        <p
+                          className={`text-sm font-extrabold mt-1 ${
+                            hodAcked ? 'text-emerald-700' : 'text-orange-600'
+                          }`}
+                        >
+                          {hodAcked ? 'Acknowledged' : 'Pending Review'}
+                        </p>
+                        {hodAckAt && (
+                          <p className="text-[10px] font-mono text-slate-500 mt-0.5">
+                            {formatShortDate(hodAckAt)}
+                          </p>
+                        )}
+                      </div>
 
-                  <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      Escalation Status
-                    </p>
-                    <p
-                      className={`text-sm font-extrabold mt-1 ${
-                        activeTrackedComplaint.escalationStatus === 'Escalated'
-                          ? 'text-orange-700'
-                          : 'text-slate-700'
-                      }`}
-                    >
-                      {activeTrackedComplaint.escalationStatus === 'Escalated'
-                        ? 'Auto-Escalated (72h)'
-                        : activeTrackedComplaint.forwardedToManagement
-                          ? 'At Management'
-                          : activeTrackedComplaint.forwardedToAdmin2
-                            ? 'Forwarded to Admin 2'
-                            : 'Not Escalated'}
-                    </p>
-                  </div>
+                      <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                          Workflow Routing
+                        </p>
+                        <p className="text-sm font-extrabold mt-1 text-slate-700">
+                          {activeTrackedComplaint.forwardedToManagement
+                            ? 'At Management'
+                            : fwdPrincipal
+                              ? 'Forwarded to Principal'
+                              : 'At Branch HOD/Coordinator'}
+                        </p>
+                      </div>
 
-                  <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      Submitted On
-                    </p>
-                    <p className="text-xs font-mono font-bold text-[#172554] mt-1.5">
-                      {formatTimestamp(activeTrackedComplaint.createdAt)}
-                    </p>
-                  </div>
-                </div>
+                      <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                          Submitted On
+                        </p>
+                        <p className="text-xs font-mono font-bold text-[#172554] mt-1.5">
+                          {formatTimestamp(activeTrackedComplaint.createdAt)}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Latest Update / Remarks Highlight */}
                 {(activeTrackedComplaint.latestRemarks ||
@@ -1129,6 +1217,105 @@ export const StudentDashboard: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {confirmErr && (
+                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{confirmErr}</span>
+                </div>
+              )}
+              {confirmMsg && (
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+                  <span>{confirmMsg}</span>
+                </div>
+              )}
+
+              {/* Student Resolution Confirmation Section */}
+              {isAwaitingStudentConfirmation(activeTrackedComplaint) && (
+                <div className="bg-white border-2 border-emerald-400 rounded-2xl p-6 shadow-sm space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                        Student Resolution Confirmation
+                      </p>
+                      <h3 className="text-lg font-extrabold text-[#172554] mt-0.5">
+                        Has your complaint been resolved successfully?
+                      </h3>
+                      <p className="text-xs text-slate-600 mt-1">
+                        If the issue persists, selecting unresolved will reopen this exact same ticket ({activeTrackedComplaint.ticketNumber}) and preserve all existing resolution history.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      disabled={confirmBusy}
+                      onClick={() => void handleConfirmResolved(activeTrackedComplaint)}
+                      className="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      {confirmBusy ? 'Recording...' : 'Complaint successfully resolved.'}
+                    </button>
+
+                    <div className="pt-3 border-t border-slate-200/80 space-y-2.5">
+                      <label className="block text-xs font-semibold text-[#172554]">
+                        Optional note if still unresolved (same Ticket ID will be reopened)
+                      </label>
+                      <textarea
+                        rows={2}
+                        maxLength={BLUEPRINT_LIMITS.reopenNote.max}
+                        value={reopenNote}
+                        onChange={(e) => setReopenNote(e.target.value)}
+                        placeholder="Describe what is still unresolved so the responsible HOD/authority can review again..."
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500"
+                      />
+                      <button
+                        type="button"
+                        disabled={confirmBusy}
+                        onClick={() => void handleReopenComplaint(activeTrackedComplaint)}
+                        className="w-full sm:w-auto px-5 py-3 rounded-xl bg-orange-600 text-white text-sm font-bold hover:bg-orange-700 shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        {confirmBusy
+                          ? 'Reopening Ticket...'
+                          : 'Complaint still not yet resolved. Please look into it.'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {isStudentConfirmedStatus(activeTrackedComplaint.status) && (
+                <div className="bg-emerald-50 border border-emerald-300 rounded-2xl p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                    <div>
+                      <p className="text-sm font-bold text-emerald-900">
+                        Student Confirmed Resolution
+                      </p>
+                      <p className="text-xs text-emerald-800">
+                        Confirmed on {formatTimestamp(activeTrackedComplaint.studentConfirmedAt)}
+                      </p>
+                    </div>
+                  </div>
+                  <StatusBadge status="Student Confirmed" />
+                </div>
+              )}
+
+              {Number(activeTrackedComplaint.reopenCount || 0) > 0 &&
+                !isStudentConfirmedStatus(activeTrackedComplaint.status) && (
+                  <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 text-xs text-orange-900">
+                    <p className="font-bold">
+                      Reopened by Student ({activeTrackedComplaint.reopenCount}x) — Same Ticket ID Preserved
+                    </p>
+                    {activeTrackedComplaint.studentReopenNote && (
+                      <p className="mt-1">Note: {activeTrackedComplaint.studentReopenNote}</p>
+                    )}
+                  </div>
+                )}
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
@@ -1158,39 +1345,45 @@ export const StudentDashboard: React.FC = () => {
 
                   <ComplaintPhotoCard
                     complaintId={activeTrackedComplaint.complaintId}
-                    canManage={
-                      !isResolvedStatus(activeTrackedComplaint.status) &&
-                      activeTrackedComplaint.status !== 'Removed'
-                    }
+                    canManage={!isClosedForEvidence(activeTrackedComplaint.status)}
                   />
 
-                  {/* Forwarding & Escalation History Summary */}
-                  {(activeTrackedComplaint.escalationStatus === 'Escalated' ||
-                    activeTrackedComplaint.forwardedToAdmin2 ||
-                    activeTrackedComplaint.forwardedToManagement) && (
+                  {/* Forwarding & Authority Communication Summary */}
+                  {((activeTrackedComplaint.forwardedToPrincipal ??
+                    activeTrackedComplaint.forwardedToAdmin2) ||
+                    activeTrackedComplaint.principalReplyToHod ||
+                    activeTrackedComplaint.forwardedToManagement ||
+                    activeTrackedComplaint.managementReplyToPrincipal) && (
                     <div className="p-4 rounded-xl bg-purple-50/70 border border-purple-200/80 space-y-2">
                       <p className="text-xs font-bold text-[#7C3AED]">
-                        Forwarding &amp; Escalation Summary
+                        Forwarding &amp; Review Summary
                       </p>
-                      {activeTrackedComplaint.escalationStatus === 'Escalated' && (
+                      {(activeTrackedComplaint.forwardedToPrincipal ??
+                        activeTrackedComplaint.forwardedToAdmin2) && (
                         <p className="text-xs text-slate-700 leading-relaxed">
-                          <strong>Auto-Escalated to Admin 2 (72h):</strong>{' '}
-                          {activeTrackedComplaint.escalationReason ||
-                            'Not reviewed and acknowledged within 72 hours.'}
+                          <strong>Branch HOD/Coordinator → Principal:</strong>{' '}
+                          {activeTrackedComplaint.principalForwardReason ||
+                            activeTrackedComplaint.forwardingReason ||
+                            activeTrackedComplaint.forwardingNote}
                         </p>
                       )}
-                      {activeTrackedComplaint.forwardedToAdmin2 && (
+                      {activeTrackedComplaint.principalReplyToHod && (
                         <p className="text-xs text-slate-700 leading-relaxed">
-                          <strong>Admin 1 → Admin 2:</strong>{' '}
-                          {activeTrackedComplaint.forwardingReason ||
-                            activeTrackedComplaint.forwardingNote}
+                          <strong>Principal Instructions to HOD:</strong>{' '}
+                          {activeTrackedComplaint.principalReplyToHod}
                         </p>
                       )}
                       {activeTrackedComplaint.forwardedToManagement && (
                         <p className="text-xs text-slate-700 leading-relaxed">
-                          <strong>Admin 2 → Management:</strong>{' '}
+                          <strong>Principal → Management:</strong>{' '}
                           {activeTrackedComplaint.managementForwardReason ||
                             activeTrackedComplaint.managementForwardRemarks}
+                        </p>
+                      )}
+                      {activeTrackedComplaint.managementReplyToPrincipal && (
+                        <p className="text-xs text-slate-700 leading-relaxed">
+                          <strong>Management Response:</strong>{' '}
+                          {activeTrackedComplaint.managementReplyToPrincipal}
                         </p>
                       )}
                     </div>
@@ -1263,7 +1456,7 @@ export const StudentDashboard: React.FC = () => {
               <div className="text-xs leading-relaxed">
                 <p className="font-bold text-[#FEF3C7]">Confidentiality Guarantee</p>
                 <p className="text-sky-100 mt-0.5">
-                  Admin 1 and Admin 2 cannot access this profile, your profile picture, or link your name/roll number to your complaints. SJNEX never collects phone numbers.
+                  Branch HODs/Coordinators and the Principal cannot access this profile, your profile picture, or link your name/roll number to your complaints. BrightMove never collects phone numbers.
                 </p>
               </div>
             </div>
@@ -1410,6 +1603,9 @@ export const StudentDashboard: React.FC = () => {
                   onChange={(e) => setEditDept(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
                 >
+                  {editDept && !(DEPARTMENTS as readonly string[]).includes(editDept) && (
+                    <option value={editDept}>{editDept}</option>
+                  )}
                   {DEPARTMENTS.map((d) => (
                     <option key={d} value={d}>
                       {d}
@@ -1468,8 +1664,8 @@ export const StudentDashboard: React.FC = () => {
                 <h3 className="text-sm font-bold text-[#172554]">Password &amp; Account Security</h3>
                 <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                   {hasPasswordProvider
-                    ? 'Update your SJNEX login password anytime using your current password or a reset email.'
-                    : 'Signed in with Google. You can also set a direct SJNEX portal password anytime.'}
+                    ? 'Update your BrightMove login password anytime using your current password or a reset email.'
+                    : 'Signed in with Google. You can also set a direct BrightMove portal password anytime.'}
                 </p>
               </div>
             </div>
@@ -1544,19 +1740,19 @@ export const StudentDashboard: React.FC = () => {
             {[
               {
                 q: 'Who can see my personal details when I file a complaint?',
-                a: 'Only SJCET Management can view your name, roll number, college email, department, academic year, and section. Admin 1 and Admin 2 are blocked at the Firestore Security Rules level from reading student identity records.',
+                a: 'Only SJCET Management can view your name, roll number, college email, department, academic year, and section. Branch HODs/Coordinators and the Principal are blocked at the Firestore Security Rules level from reading student identity records.',
               },
               {
                 q: 'How does the ticket number work?',
-                a: 'Every submitted complaint generates a unique sequential identifier (for example SJNEX-2026-0001) using a Firestore transaction counter so no two complaints share a ticket number.',
+                a: 'Every submitted complaint generates a unique sequential identifier using a Firestore transaction counter so no two complaints share a ticket number.',
               },
               {
-                q: 'Why do some complaints go to Management while others are solved quickly?',
-                a: 'Routine maintenance issues are resolved directly by Admin 1 or Admin 2. Only complaints requiring executive sign-off, budget authorization, or institutional policy decisions are escalated to Management for formal approval.',
+                q: 'How are complaints routed and confirmed?',
+                a: 'Each complaint goes directly to the respective Branch HOD/Coordinator, who can resolve it or forward it to the Principal (and Management if required). Once marked Solved, you can either confirm successful resolution or reopen the exact same ticket ID if it still needs attention.',
               },
               {
                 q: 'Can students upload, change, and remove pictures?',
-                a: 'Yes! Students can upload, change, or remove their Profile Picture anytime in My Profile (strictly visible only to you and SJCET Management), and can also upload, change, or remove an Evidence Picture on open complaints. Photos are automatically compressed on your device to keep SJNEX 100% free on the ₹0 Firebase Spark tier.',
+                a: 'Yes! Students can upload, change, or remove their Profile Picture anytime in My Profile (strictly visible only to you and SJCET Management), and can also upload, change, or remove an Evidence Picture on open complaints. Photos are automatically compressed on your device to keep BrightMove 100% free on the ₹0 Firebase Spark tier.',
               },
             ].map((faq) => (
               <div key={faq.q} className="p-6">

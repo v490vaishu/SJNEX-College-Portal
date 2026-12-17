@@ -2,10 +2,13 @@ import { User } from 'firebase/auth';
 import { doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import {
+  ActivePrivilegedRoleType,
   BLUEPRINT_LIMITS,
+  HOD_ROLE_META,
   PrivilegedRoleType,
   RoleSlotRecord,
   UserRoleRecord,
+  isHodRole,
   roleLabel,
 } from '../types/sjnex';
 
@@ -18,9 +21,14 @@ function makeSafeId(prefix: string): string {
 }
 
 export function getDeniedRoleMessage(role: PrivilegedRoleType): string {
+  if (isHodRole(role)) {
+    return `This email is not registered as ${HOD_ROLE_META[role].label}.`;
+  }
+  if (role === 'principal') return 'This email is not registered as Principal.';
+  if (role === 'management') return 'This email is not registered as Management.';
   if (role === 'admin1') return 'This email is not registered as Admin 1.';
   if (role === 'admin2') return 'This email is not registered as Admin 2.';
-  return 'This email is not registered as Management.';
+  return `This email is not registered as ${roleLabel(role)}.`;
 }
 
 export type RoleSlotCheckResult =
@@ -28,13 +36,6 @@ export type RoleSlotCheckResult =
   | { status: 'owned'; slot: RoleSlotRecord }
   | { status: 'occupied_by_other' };
 
-/**
- * Privacy-safe check against /roleSlots/{role}:
- * - If unclaimed (resource == null): returns 'vacant' (zero PII).
- * - If claimed by this UID: returns 'owned' with slot metadata.
- * - If claimed by another UID: Firestore Rules return PERMISSION_DENIED,
- *   which maps to 'occupied_by_other' without ever exposing the authorized email/UID.
- */
 export async function checkRoleSlotForUser(
   role: PrivilegedRoleType,
   currentUid: string
@@ -63,20 +64,24 @@ export async function checkRoleSlotForUser(
   }
 }
 
+function getDefaultDepartmentForRole(role: ActivePrivilegedRoleType): string {
+  if (isHodRole(role)) return HOD_ROLE_META[role].department;
+  if (role === 'principal') return 'Office of the Principal';
+  return 'Executive Management';
+}
+
+function getDefaultDesignationForRole(role: ActivePrivilegedRoleType): string {
+  if (isHodRole(role)) return HOD_ROLE_META[role].designation;
+  if (role === 'principal') return 'Principal — Escalation & Institutional Review';
+  return 'Institutional Management Administrator';
+}
+
 /**
  * Atomic, race-free first-time registration of a singleton privileged role slot
- * (/roleSlots/admin1, /roleSlots/admin2, or /roleSlots/management).
- *
- * Security guarantees enforced by BOTH this Firestore Transaction AND firestore.rules:
- * 1. Only a verified Firebase Auth user (email_verified == true) can execute this.
- * 2. Firestore serializable transaction guarantees two concurrent users CANNOT both claim the same role.
- * 3. A Student account or an account already holding another privileged role (e.g., Admin 1 trying Admin 2)
- *    is strictly rejected by both the transaction and server-side Security Rules.
- * 4. Creates roleSlots/{role}, userRoles/{uid} (if absent), users/{uid} (if absent),
- *    and an immutable auditLogs/{auditId} entry atomically in a single commit.
+ * (/roleSlots/hod_civil ... /roleSlots/coordinator_others, /roleSlots/principal, /roleSlots/management).
  */
 export async function claimInitialRoleSlotAtomically(
-  role: PrivilegedRoleType,
+  role: ActivePrivilegedRoleType,
   firebaseUser: User,
   options?: {
     fullName?: string;
@@ -99,16 +104,10 @@ export async function claimInitialRoleSlotAtomically(
 
   const safeDisplayName = displayName.length >= 2 ? displayName : roleLabel(role);
   const department = (
-    options?.department?.trim() ||
-    (role === 'management' ? 'Executive Management' : 'Administration & Campus Operations')
+    options?.department?.trim() || getDefaultDepartmentForRole(role)
   ).slice(0, BLUEPRINT_LIMITS.department.max);
   const designation = (
-    options?.designation?.trim() ||
-    (role === 'admin1'
-      ? 'Admin 1 — Intake & Operations Officer'
-      : role === 'admin2'
-        ? 'Admin 2 — Escalation & Review Officer'
-        : 'Institutional Management Administrator')
+    options?.designation?.trim() || getDefaultDesignationForRole(role)
   ).slice(0, BLUEPRINT_LIMITS.designation.max);
 
   const slotRef = doc(db, 'roleSlots', role);
@@ -125,17 +124,14 @@ export async function claimInitialRoleSlotAtomically(
         tx.get(userProfileRef),
       ]);
 
-      // 1. If slot is already claimed by someone else, reject immediately.
       if (slotSnap.exists()) {
         const currentSlot = slotSnap.data() as RoleSlotRecord;
         if (currentSlot.activeUid !== uid) {
           throw new Error(getDeniedRoleMessage(role));
         }
-        // Already owned by this exact UID; nothing to overwrite.
         return;
       }
 
-      // 2. Reject if this UID already holds a DIFFERENT role (student, another admin, etc.)
       if (existingRoleSnap.exists()) {
         const existingRole = existingRoleSnap.data() as UserRoleRecord;
         if (existingRole.role !== role || !existingRole.isActive) {
@@ -143,7 +139,6 @@ export async function claimInitialRoleSlotAtomically(
         }
       }
 
-      // 3. Create singleton role slot (transferVersion = 1)
       tx.set(slotRef, {
         role,
         activeUid: uid,
@@ -158,7 +153,6 @@ export async function claimInitialRoleSlotAtomically(
         updatedAt: serverTimestamp(),
       });
 
-      // 4. Create userRoles/{uid} if it does not already exist (preserves existing legacy role doc)
       if (!existingRoleSnap.exists()) {
         tx.set(userRoleRef, {
           uid,
@@ -172,7 +166,6 @@ export async function claimInitialRoleSlotAtomically(
         });
       }
 
-      // 5. Create users/{uid} if it does not already exist (preserves existing profile doc)
       if (!existingProfileSnap.exists()) {
         tx.set(userProfileRef, {
           uid,
@@ -190,7 +183,6 @@ export async function claimInitialRoleSlotAtomically(
         });
       }
 
-      // 6. Write immutable governance audit log inside the exact same atomic transaction
       tx.set(auditRef, {
         logId: auditId,
         actorUid: uid,

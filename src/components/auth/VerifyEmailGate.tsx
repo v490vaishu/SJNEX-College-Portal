@@ -9,17 +9,34 @@ interface VerifyEmailGateProps {
   portal: LoginPortalType;
 }
 
+const HOD_STRIP = 'bg-gradient-to-r from-[#172554] via-[#133A5E] to-[#0F766E]';
+const HOD_BUTTON = 'bg-[#0F766E] hover:bg-[#115E59] text-white';
+
 const STRIP_BY_PORTAL: Record<LoginPortalType, string> = {
   student: 'bg-gradient-to-r from-[#172554] via-[#2563EB] to-[#0284C7]',
-  admin1: 'bg-gradient-to-r from-[#064E3B] via-[#047857] to-[#10B981]',
-  admin2: 'bg-gradient-to-r from-[#831843] via-[#BE185D] to-[#EC4899]',
+  hod_civil: HOD_STRIP,
+  hod_cai: HOD_STRIP,
+  hod_cse: HOD_STRIP,
+  hod_ece: HOD_STRIP,
+  hod_cse_ds: HOD_STRIP,
+  hod_eee: HOD_STRIP,
+  hod_mechanical: HOD_STRIP,
+  coordinator_others: HOD_STRIP,
+  principal: 'bg-gradient-to-r from-[#2E1065] via-[#5B21B6] to-[#1D4ED8]',
   management: 'bg-gradient-to-r from-[#7C2D12] via-[#C2410C] to-[#D97706]',
 };
 
 const BUTTON_BY_PORTAL: Record<LoginPortalType, string> = {
   student: 'bg-[#1D4ED8] hover:bg-[#172554] text-white',
-  admin1: 'bg-[#047857] hover:bg-[#064E3B] text-white',
-  admin2: 'bg-[#BE185D] hover:bg-[#831843] text-white',
+  hod_civil: HOD_BUTTON,
+  hod_cai: HOD_BUTTON,
+  hod_cse: HOD_BUTTON,
+  hod_ece: HOD_BUTTON,
+  hod_cse_ds: HOD_BUTTON,
+  hod_eee: HOD_BUTTON,
+  hod_mechanical: HOD_BUTTON,
+  coordinator_others: HOD_BUTTON,
+  principal: 'bg-[#5B21B6] hover:bg-[#4C1D95] text-white',
   management: 'bg-[#172554] hover:bg-[#1E3A8A] text-[#FEF3C7]',
 };
 
@@ -51,7 +68,7 @@ export const VerifyEmailGate: React.FC<VerifyEmailGateProps> = ({ portal }) => {
             <div>
               <h1 className="text-lg font-extrabold text-[#172554]">Verify Your Email</h1>
               <p className="text-xs text-slate-500">
-                {roleLabel(effectivePortal)} · SJNEX Security Gate
+                {roleLabel(effectivePortal)} · BrightMove Security Gate
               </p>
             </div>
           </div>

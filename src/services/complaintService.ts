@@ -14,15 +14,24 @@ import {
   createStaffAuthAccountWithoutSignOut,
 } from '../firebase/config';
 import {
+  ActivePrivilegedRoleType,
   BLUEPRINT_LIMITS,
   ComplaintCategory,
   ComplaintRecord,
+  HOD_ROLE_META,
   HistoryStage,
+  HodRoleType,
   UserProfile,
   UserRoleType,
+  getCategoryForHodRole,
+  getHodRoleForCategory,
+  isCurrentSubmissionCategory,
+  isHodRole,
+  isSolvedStatus,
   isTerminalStatus,
   isValidCollegeEmail,
   normalizeCollegeEmail,
+  roleLabel,
 } from '../types/sjnex';
 
 function makeSafeId(prefix: string): string {
@@ -73,6 +82,10 @@ export async function submitComplaint(
     throw new Error(SESSION_EXPIRED_MESSAGE);
   }
 
+  if (!isCurrentSubmissionCategory(input.category)) {
+    throw new Error('Please select one of the authorized BrightMove complaint categories.');
+  }
+
   const title = clampText(input.title, BLUEPRINT_LIMITS.title.max);
   const location = clampText(input.location, BLUEPRINT_LIMITS.location.max);
   const description = clampText(input.description, BLUEPRINT_LIMITS.description.max);
@@ -94,6 +107,9 @@ export async function submitComplaint(
     );
   }
 
+  const assignedHodRole = getHodRoleForCategory(input.category);
+  const assignedHodLabel = HOD_ROLE_META[assignedHodRole].label;
+
   const year = new Date().getFullYear();
   const counterId = `tickets_${year}`;
   const complaintId = makeSafeId('cmp');
@@ -114,7 +130,7 @@ export async function submitComplaint(
     const ticketNumber = await runTransaction(db, async (tx) => {
       const counterSnap = await tx.get(counterRef);
       const nextNum = counterSnap.exists() ? Number(counterSnap.data().lastNumber || 0) + 1 : 1;
-      const formattedTicket = `SJNEX-${year}-${String(nextNum).padStart(4, '0')}`;
+      const formattedTicket = `BM-${year}-${String(nextNum).padStart(4, '0')}`;
 
       if (counterSnap.exists()) {
         tx.update(counterRef, {
@@ -140,34 +156,34 @@ export async function submitComplaint(
         description,
         evidenceNotes,
         status: 'Pending',
-        currentHandlerRole: 'admin1',
-        assignedAdmin: 'admin1',
+        currentHandlerRole: assignedHodRole,
+        assignedAdmin: assignedHodRole,
+        assignedHodRole,
         assignedAt: serverTimestamp(),
-        admin1Viewed: false,
-        admin1ViewedAt: null,
-        admin1ViewedByUid: '',
-        admin1ViewedByEmail: '',
-        adminAcknowledged: false,
-        adminAcknowledgedAt: null,
-        adminAcknowledgedByUid: '',
-        adminAcknowledgedByEmail: '',
-        admin1Remarks: '',
-        admin2Acknowledged: false,
-        admin2AcknowledgedAt: null,
-        admin2AcknowledgedByUid: '',
-        admin2Remarks: '',
-        escalationStatus: 'Not Escalated',
-        escalatedAt: null,
-        escalationReason: '',
-        escalationEventId: '',
-        forwardedToAdmin2: false,
-        forwardingReason: '',
-        forwardingNote: '',
-        forwardedAt: null,
+        hodViewed: false,
+        hodViewedAt: null,
+        hodViewedByUid: '',
+        hodAcknowledged: false,
+        hodAcknowledgedAt: null,
+        hodAcknowledgedByUid: '',
+        hodRemarks: '',
+        forwardedToPrincipal: false,
+        principalForwardReason: '',
+        principalForwardNote: '',
+        principalForwardedAt: null,
+        principalAcknowledged: false,
+        principalAcknowledgedAt: null,
+        principalAcknowledgedByUid: '',
+        principalRemarks: '',
+        principalReplyToHod: '',
+        principalRepliedAt: null,
         forwardedToManagement: false,
         managementForwardReason: '',
         managementForwardRemarks: '',
         managementForwardedAt: null,
+        managementReplyToPrincipal: '',
+        managementRepliedAt: null,
+        forwardingNote: '',
         latestRemarks: '',
         approvalRequestId: '',
         approvalStatus: 'None',
@@ -178,6 +194,11 @@ export async function submitComplaint(
         resolvedByUid: '',
         resolvedAt: null,
         resolutionEventId: '',
+        studentConfirmationStatus: 'Not Applicable',
+        studentConfirmedAt: null,
+        reopenedAt: null,
+        reopenCount: 0,
+        studentReopenNote: '',
         isRemoved: false,
         removalReason: '',
         removedByUid: '',
@@ -197,7 +218,7 @@ export async function submitComplaint(
         });
       }
 
-      // 2. Management-only student identity link (atomically guaranteed by rules)
+      // 2. Management-only student identity link
       tx.set(privateLinkRef, {
         complaintId,
         ticketNumber: formattedTicket,
@@ -222,24 +243,24 @@ export async function submitComplaint(
         stage: 'Complaint Submitted' as HistoryStage,
         eventType: 'COMPLAINT_SUBMITTED',
         previousValue: '',
-        newValue: 'Pending · Assigned to Admin 1 (72h SLA started)',
+        newValue: `Pending · Assigned to ${assignedHodLabel}`,
         actorRole: 'student',
         actorUid: uid,
-        note: `Complaint logged under ${input.category} (${location}) and assigned to Admin 1 for initial review.`,
+        note: `Complaint logged under ${input.category} (${location}) and assigned to ${assignedHodLabel}.`,
         remarks: '',
         createdAt: serverTimestamp(),
       });
 
-      // 4. Real-time notification to Admin 1
+      // 4. Real-time notification to respective branch HOD / Coordinator
       tx.set(notifRef, {
         notificationId: notifId,
-        targetRole: 'admin1',
-        targetUid: 'role:admin1',
+        targetRole: assignedHodRole,
+        targetUid: `role:${assignedHodRole}`,
         complaintId,
         ticketNumber: formattedTicket,
         eventType: 'NEW_COMPLAINT',
-        title: `New Complaint: ${formattedTicket}`,
-        message: `${title} (${input.category} · ${location}) assigned to Admin 1. View & acknowledge within 72 hours.`,
+        title: `New ${input.category} Complaint: ${formattedTicket}`,
+        message: `${title} (${input.category} · ${location}) assigned to ${assignedHodLabel} for review.`,
         isRead: false,
         createdByUid: uid,
         createdAt: serverTimestamp(),
@@ -254,7 +275,7 @@ export async function submitComplaint(
         targetType: 'complaint',
         targetId: complaintId,
         ticketNumber: formattedTicket,
-        details: `Submitted ${input.category} complaint at ${location}. Status: Pending. Assigned to Admin 1 with 72h escalation monitoring.`,
+        details: `Submitted ${input.category} complaint at ${location}. Assigned to ${assignedHodLabel}.`,
         createdAt: serverTimestamp(),
       });
 
@@ -267,16 +288,14 @@ export async function submitComplaint(
   }
 }
 
-/**
- * Automatically records Admin 1 opening/viewing a complaint.
- * Idempotent: skips write if already viewed, resolved/removed, or no longer assigned to Admin 1.
- */
-export async function recordAdmin1Viewed(complaint: ComplaintRecord): Promise<void> {
+export async function recordHodViewed(
+  complaint: ComplaintRecord,
+  hodRole: HodRoleType
+): Promise<void> {
   if (
-    complaint.admin1Viewed === true ||
+    complaint.hodViewed === true ||
     isTerminalStatus(complaint.status) ||
-    complaint.currentHandlerRole !== 'admin1' ||
-    complaint.escalationStatus === 'Escalated'
+    complaint.category !== getCategoryForHodRole(hodRole)
   ) {
     return;
   }
@@ -284,17 +303,17 @@ export async function recordAdmin1Viewed(complaint: ComplaintRecord): Promise<vo
   const currentUser = await requireAuthenticatedUser();
   const uid = currentUser.uid;
   const email = currentUser.email || '';
+  const hodLabel = HOD_ROLE_META[hodRole].label;
 
-  const eventId = makeDeterministicId(`view_a1_${complaint.complaintId}`);
+  const eventId = makeDeterministicId(`view_hod_${complaint.complaintId}`);
   const historyId = makeSafeId('hist');
   const auditId = makeSafeId('aud');
 
   try {
     await updateDoc(doc(db, 'complaints', complaint.complaintId), {
-      admin1Viewed: true,
-      admin1ViewedAt: serverTimestamp(),
-      admin1ViewedByUid: uid,
-      admin1ViewedByEmail: clampText(email, BLUEPRINT_LIMITS.email.max),
+      hodViewed: true,
+      hodViewedAt: serverTimestamp(),
+      hodViewedByUid: uid,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -309,13 +328,13 @@ export async function recordAdmin1Viewed(complaint: ComplaintRecord): Promise<vo
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       studentUid: complaint.studentUid,
-      stage: 'Admin 1 Viewed' as HistoryStage,
-      eventType: 'ADMIN1_VIEWED',
+      stage: 'HOD Viewed' as HistoryStage,
+      eventType: 'HOD_VIEWED',
       previousValue: 'Unviewed',
-      newValue: 'Viewed by Admin 1',
-      actorRole: 'admin1',
+      newValue: `Viewed by ${hodLabel}`,
+      actorRole: hodRole,
       actorUid: uid,
-      note: 'Admin 1 opened and viewed this complaint.',
+      note: `${hodLabel} opened and viewed this complaint.`,
       remarks: '',
       createdAt: serverTimestamp(),
     });
@@ -323,12 +342,12 @@ export async function recordAdmin1Viewed(complaint: ComplaintRecord): Promise<vo
     sideBatch.set(doc(db, 'auditLogs', auditId), {
       logId: auditId,
       actorUid: uid,
-      actorRole: 'admin1',
-      action: 'ADMIN1_VIEWED_COMPLAINT',
+      actorRole: hodRole,
+      action: 'HOD_VIEWED_COMPLAINT',
       targetType: 'complaint',
       targetId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
-      details: clampText(`Admin 1 (${email || uid}) opened ticket ${complaint.ticketNumber}.`, 1500),
+      details: clampText(`${hodLabel} (${email || uid}) opened ticket ${complaint.ticketNumber}.`, 1500),
       createdAt: serverTimestamp(),
     });
 
@@ -342,55 +361,52 @@ export async function recordAdmin1Viewed(complaint: ComplaintRecord): Promise<vo
   }
 }
 
-/**
- * Explicit Admin 1 "Approve / Acknowledge Complaint" action.
- * Does not mark the complaint Resolved.
- */
-export async function acknowledgeComplaintByAdmin1(
+export async function acknowledgeComplaintByHod(
   complaint: ComplaintRecord,
+  hodRole: HodRoleType,
   remarks = ''
 ): Promise<void> {
   if (isTerminalStatus(complaint.status)) {
     throw new Error('This complaint is already closed and cannot be acknowledged.');
   }
-  if (complaint.escalationStatus === 'Escalated' || complaint.currentHandlerRole !== 'admin1') {
-    throw new Error('This complaint is no longer assigned to Admin 1.');
+  const assignedCat = getCategoryForHodRole(hodRole);
+  if (
+    complaint.category !== assignedCat &&
+    !(hodRole === 'coordinator_others' && !isCurrentSubmissionCategory(complaint.category))
+  ) {
+    throw new Error(`You can only acknowledge complaints under ${assignedCat}.`);
   }
-  if (complaint.adminAcknowledged === true) {
+  if (complaint.hodAcknowledged === true && complaint.status !== 'Reopened / Pending') {
     return;
   }
 
   const currentUser = await requireAuthenticatedUser();
   const uid = currentUser.uid;
   const email = currentUser.email || '';
+  const hodLabel = HOD_ROLE_META[hodRole].label;
   const cleanRemarks = clampText(
-    remarks || 'Complaint reviewed and acknowledged by Admin 1 for further processing.',
+    remarks || `Complaint reviewed and acknowledged by ${hodLabel} for processing.`,
     BLUEPRINT_LIMITS.remarks.max
   );
 
-  const eventId = makeDeterministicId(`ack_a1_${complaint.complaintId}`);
+  const eventId = makeSafeId('ack_hod');
   const historyId = makeSafeId('hist');
   const notifId = makeSafeId('ntf');
   const auditId = makeSafeId('aud');
 
   const ackPayload: Record<string, unknown> = {
-    adminAcknowledged: true,
-    adminAcknowledgedAt: serverTimestamp(),
-    adminAcknowledgedByUid: uid,
-    adminAcknowledgedByEmail: clampText(email, BLUEPRINT_LIMITS.email.max),
-    admin1Remarks: cleanRemarks,
+    hodAcknowledged: true,
+    hodAcknowledgedAt: serverTimestamp(),
+    hodAcknowledgedByUid: uid,
+    hodRemarks: cleanRemarks,
     latestRemarks: cleanRemarks,
     updatedAt: serverTimestamp(),
   };
 
-  if (!complaint.admin1Viewed || !complaint.admin1ViewedAt) {
-    ackPayload.admin1Viewed = true;
-    ackPayload.admin1ViewedAt = serverTimestamp();
-    ackPayload.admin1ViewedByUid = complaint.admin1ViewedByUid || uid;
-    ackPayload.admin1ViewedByEmail = clampText(
-      complaint.admin1ViewedByEmail || email,
-      BLUEPRINT_LIMITS.email.max
-    );
+  if (!complaint.hodViewed || !complaint.hodViewedAt) {
+    ackPayload.hodViewed = true;
+    ackPayload.hodViewedAt = serverTimestamp();
+    ackPayload.hodViewedByUid = complaint.hodViewedByUid || uid;
   }
 
   try {
@@ -407,13 +423,13 @@ export async function acknowledgeComplaintByAdmin1(
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       studentUid: complaint.studentUid,
-      stage: 'Admin 1 Acknowledged' as HistoryStage,
-      eventType: 'ADMIN1_ACKNOWLEDGED',
-      previousValue: 'Not Acknowledged',
-      newValue: 'Acknowledged by Admin 1',
-      actorRole: 'admin1',
+      stage: 'HOD Acknowledged' as HistoryStage,
+      eventType: 'HOD_ACKNOWLEDGED',
+      previousValue: 'Unacknowledged',
+      newValue: `Acknowledged by ${hodLabel}`,
+      actorRole: hodRole,
       actorUid: uid,
-      note: clampText(`Admin 1 acknowledged this complaint. Remarks: ${cleanRemarks}`, 1500),
+      note: clampText(`${hodLabel} acknowledged this complaint. Remarks: ${cleanRemarks}`, 1500),
       remarks: cleanRemarks,
       createdAt: serverTimestamp(),
     });
@@ -424,10 +440,10 @@ export async function acknowledgeComplaintByAdmin1(
       targetUid: complaint.studentUid,
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
-      eventType: 'ADMIN1_ACKNOWLEDGED',
-      title: clampText(`Complaint Approved by Admin 1: ${complaint.ticketNumber}`, 160),
+      eventType: 'HOD_ACKNOWLEDGED',
+      title: clampText(`Complaint Acknowledged by ${hodLabel}: ${complaint.ticketNumber}`, 160),
       message: clampText(
-        `Your complaint "${complaint.title}" has been reviewed and acknowledged by Admin 1 for processing.`,
+        `Your complaint "${complaint.title}" has been reviewed and acknowledged by ${hodLabel}.`,
         1000
       ),
       isRead: false,
@@ -438,13 +454,13 @@ export async function acknowledgeComplaintByAdmin1(
     sideBatch.set(doc(db, 'auditLogs', auditId), {
       logId: auditId,
       actorUid: uid,
-      actorRole: 'admin1',
-      action: 'ADMIN1_ACKNOWLEDGED_COMPLAINT',
+      actorRole: hodRole,
+      action: 'HOD_ACKNOWLEDGED_COMPLAINT',
       targetType: 'complaint',
       targetId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       details: clampText(
-        `Admin 1 (${email || uid}) acknowledged ticket ${complaint.ticketNumber}. Remarks: ${cleanRemarks}`,
+        `${hodLabel} (${email || uid}) acknowledged ticket ${complaint.ticketNumber}. Remarks: ${cleanRemarks}`,
         1500
       ),
       createdAt: serverTimestamp(),
@@ -460,17 +476,17 @@ export async function acknowledgeComplaintByAdmin1(
   }
 }
 
-/**
- * Admin 2 acknowledgement of an escalated or forwarded complaint.
- */
-export async function acknowledgeComplaintByAdmin2(
+export async function acknowledgeComplaintByPrincipal(
   complaint: ComplaintRecord,
   remarks = ''
 ): Promise<void> {
   if (isTerminalStatus(complaint.status)) {
     throw new Error('This complaint is already closed and cannot be acknowledged.');
   }
-  if (complaint.admin2Acknowledged === true) {
+  if (!complaint.forwardedToPrincipal) {
+    throw new Error('Only complaints forwarded by an HOD/Coordinator can be reviewed by Principal.');
+  }
+  if (complaint.principalAcknowledged === true && complaint.status !== 'Reopened / Pending') {
     return;
   }
 
@@ -478,21 +494,21 @@ export async function acknowledgeComplaintByAdmin2(
   const uid = currentUser.uid;
   const email = currentUser.email || '';
   const cleanRemarks = clampText(
-    remarks || 'Complaint received and acknowledged by Admin 2 for review.',
+    remarks || 'Complaint received and acknowledged by Principal for review.',
     BLUEPRINT_LIMITS.remarks.max
   );
 
-  const eventId = makeDeterministicId(`ack_a2_${complaint.complaintId}`);
+  const eventId = makeSafeId('ack_prin');
   const historyId = makeSafeId('hist');
   const notifId = makeSafeId('ntf');
   const auditId = makeSafeId('aud');
 
   try {
     await updateDoc(doc(db, 'complaints', complaint.complaintId), {
-      admin2Acknowledged: true,
-      admin2AcknowledgedAt: serverTimestamp(),
-      admin2AcknowledgedByUid: uid,
-      admin2Remarks: cleanRemarks,
+      principalAcknowledged: true,
+      principalAcknowledgedAt: serverTimestamp(),
+      principalAcknowledgedByUid: uid,
+      principalRemarks: cleanRemarks,
       latestRemarks: cleanRemarks,
       updatedAt: serverTimestamp(),
     });
@@ -508,13 +524,13 @@ export async function acknowledgeComplaintByAdmin2(
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       studentUid: complaint.studentUid,
-      stage: 'Admin 2 Acknowledged' as HistoryStage,
-      eventType: 'ADMIN2_ACKNOWLEDGED',
-      previousValue: 'Unacknowledged by Admin 2',
-      newValue: 'Acknowledged by Admin 2',
-      actorRole: 'admin2',
+      stage: 'Principal Acknowledged' as HistoryStage,
+      eventType: 'PRINCIPAL_ACKNOWLEDGED',
+      previousValue: 'Unacknowledged by Principal',
+      newValue: 'Acknowledged by Principal',
+      actorRole: 'principal',
       actorUid: uid,
-      note: clampText(`Admin 2 acknowledged this complaint. Remarks: ${cleanRemarks}`, 1500),
+      note: clampText(`Principal acknowledged this complaint. Remarks: ${cleanRemarks}`, 1500),
       remarks: cleanRemarks,
       createdAt: serverTimestamp(),
     });
@@ -525,10 +541,10 @@ export async function acknowledgeComplaintByAdmin2(
       targetUid: complaint.studentUid,
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
-      eventType: 'ADMIN2_ACKNOWLEDGED',
-      title: clampText(`Admin 2 Reviewing: ${complaint.ticketNumber}`, 160),
+      eventType: 'PRINCIPAL_ACKNOWLEDGED',
+      title: clampText(`Principal Reviewing: ${complaint.ticketNumber}`, 160),
       message: clampText(
-        `Admin 2 has acknowledged your complaint "${complaint.title}". Remarks: ${cleanRemarks}`,
+        `The Principal has acknowledged your complaint "${complaint.title}". Remarks: ${cleanRemarks}`,
         1000
       ),
       isRead: false,
@@ -539,13 +555,13 @@ export async function acknowledgeComplaintByAdmin2(
     sideBatch.set(doc(db, 'auditLogs', auditId), {
       logId: auditId,
       actorUid: uid,
-      actorRole: 'admin2',
-      action: 'ADMIN2_ACKNOWLEDGED_COMPLAINT',
+      actorRole: 'principal',
+      action: 'PRINCIPAL_ACKNOWLEDGED_COMPLAINT',
       targetType: 'complaint',
       targetId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       details: clampText(
-        `Admin 2 (${email || uid}) acknowledged ticket ${complaint.ticketNumber}. Remarks: ${cleanRemarks}`,
+        `Principal (${email || uid}) acknowledged ticket ${complaint.ticketNumber}. Remarks: ${cleanRemarks}`,
         1500
       ),
       createdAt: serverTimestamp(),
@@ -561,14 +577,9 @@ export async function acknowledgeComplaintByAdmin2(
   }
 }
 
-/**
- * Updates complaint status to `Pending` or `In Process` with remarks.
- * Records previous -> new status in history and audit log, sends an in-app alert,
- * and records an honest pending email log entry.
- */
 export async function updateComplaintStatus(
   complaint: ComplaintRecord,
-  actorRole: 'admin1' | 'admin2' | 'management',
+  actorRole: ActivePrivilegedRoleType,
   newStatus: 'Pending' | 'In Process',
   remarks: string
 ): Promise<void> {
@@ -579,9 +590,7 @@ export async function updateComplaintStatus(
   const currentUser = await requireAuthenticatedUser();
   const uid = currentUser.uid;
   const email = currentUser.email || '';
-
-  const actorTitle =
-    actorRole === 'admin1' ? 'Admin 1' : actorRole === 'admin2' ? 'Admin 2' : 'Management';
+  const actorTitle = roleLabel(actorRole);
 
   const cleanRemarks = clampText(
     remarks || `Status updated to ${newStatus} by ${actorTitle}.`,
@@ -603,19 +612,15 @@ export async function updateComplaintStatus(
     updatedAt: serverTimestamp(),
   };
 
-  if (actorRole === 'admin1') {
-    if (!complaint.admin1Viewed || !complaint.admin1ViewedAt) {
-      updatePayload.admin1Viewed = true;
-      updatePayload.admin1ViewedAt = serverTimestamp();
-      updatePayload.admin1ViewedByUid = complaint.admin1ViewedByUid || uid;
-      updatePayload.admin1ViewedByEmail = clampText(
-        complaint.admin1ViewedByEmail || email,
-        BLUEPRINT_LIMITS.email.max
-      );
+  if (isHodRole(actorRole)) {
+    if (!complaint.hodViewed || !complaint.hodViewedAt) {
+      updatePayload.hodViewed = true;
+      updatePayload.hodViewedAt = serverTimestamp();
+      updatePayload.hodViewedByUid = complaint.hodViewedByUid || uid;
     }
-    updatePayload.admin1Remarks = cleanRemarks;
-  } else if (actorRole === 'admin2') {
-    updatePayload.admin2Remarks = cleanRemarks;
+    updatePayload.hodRemarks = cleanRemarks;
+  } else if (actorRole === 'principal') {
+    updatePayload.principalRemarks = cleanRemarks;
   } else {
     updatePayload.managementDecisionNotes = clampText(cleanRemarks, 1000);
   }
@@ -692,27 +697,24 @@ export async function updateComplaintStatus(
 
 export async function markComplaintInProcess(
   complaint: ComplaintRecord,
-  actorRole: 'admin1' | 'admin2' | 'management',
+  actorRole: ActivePrivilegedRoleType,
   note: string
 ): Promise<void> {
   return updateComplaintStatus(complaint, actorRole, 'In Process', note);
 }
 
 /**
- * Universal Complaint Resolution (Admin 1, Admin 2, OR Management).
- * Marks the complaint as `Resolved` and AUTOMATICALLY queues resolution emails to ALL THREE:
- *   1. Student (registered college email)
- *   2. Registered Admin 1 (privacy-safe — zero student PII)
- *   3. Registered Admin 2 (privacy-safe — zero student PII)
- * Uses deterministic resolutionEventId (`res_${complaintId}`) to prevent duplicate resolution emails.
+ * Marks complaint as Solved (pending Student Confirmation).
+ * Any authorized HOD/Coordinator, Principal, or Management can mark Solved.
+ * Preserves full history across reopens using unique event IDs.
  */
 export async function resolveComplaintDirectly(
   complaint: ComplaintRecord,
-  actorRole: 'admin1' | 'admin2' | 'management',
+  actorRole: ActivePrivilegedRoleType,
   resolutionDetails: string
 ): Promise<void> {
   if (isTerminalStatus(complaint.status)) {
-    throw new Error('This complaint is already resolved or removed.');
+    throw new Error('This complaint is already confirmed closed or removed.');
   }
 
   const currentUser = await requireAuthenticatedUser();
@@ -726,14 +728,13 @@ export async function resolveComplaintDirectly(
     );
   }
 
-  const resolverRoleLabel: 'Admin 1' | 'Admin 2' | 'Management' =
-    actorRole === 'admin1' ? 'Admin 1' : actorRole === 'admin2' ? 'Admin 2' : 'Management';
-
-  const resolutionEventId = makeDeterministicId(`res_${complaint.complaintId}`);
+  const resolverRoleLabel = roleLabel(actorRole);
+  const responsibleHodRole = getHodRoleForCategory(complaint.category);
+  const resolutionEventId = makeSafeId('res');
   const complaintRef = doc(db, 'complaints', complaint.complaintId);
 
   const updatePayload: Record<string, unknown> = {
-    status: 'Resolved',
+    status: 'Solved',
     currentHandlerRole: 'resolved',
     assignedAdmin: 'resolved',
     resolutionDetails: cleanResolution,
@@ -742,22 +743,19 @@ export async function resolveComplaintDirectly(
     resolvedByUid: uid,
     resolvedAt: serverTimestamp(),
     resolutionEventId,
+    studentConfirmationStatus: 'Pending Confirmation',
     updatedAt: serverTimestamp(),
   };
 
-  if (actorRole === 'admin1') {
-    if (!complaint.admin1Viewed || !complaint.admin1ViewedAt) {
-      updatePayload.admin1Viewed = true;
-      updatePayload.admin1ViewedAt = serverTimestamp();
-      updatePayload.admin1ViewedByUid = complaint.admin1ViewedByUid || uid;
-      updatePayload.admin1ViewedByEmail = clampText(
-        complaint.admin1ViewedByEmail || email,
-        BLUEPRINT_LIMITS.email.max
-      );
+  if (isHodRole(actorRole)) {
+    if (!complaint.hodViewed || !complaint.hodViewedAt) {
+      updatePayload.hodViewed = true;
+      updatePayload.hodViewedAt = serverTimestamp();
+      updatePayload.hodViewedByUid = complaint.hodViewedByUid || uid;
     }
-    updatePayload.admin1Remarks = clampText(cleanResolution, BLUEPRINT_LIMITS.remarks.max);
-  } else if (actorRole === 'admin2') {
-    updatePayload.admin2Remarks = clampText(cleanResolution, BLUEPRINT_LIMITS.remarks.max);
+    updatePayload.hodRemarks = clampText(cleanResolution, BLUEPRINT_LIMITS.remarks.max);
+  } else if (actorRole === 'principal') {
+    updatePayload.principalRemarks = clampText(cleanResolution, BLUEPRINT_LIMITS.remarks.max);
   } else {
     updatePayload.managementDecisionNotes = clampText(cleanResolution, 1000);
   }
@@ -776,13 +774,13 @@ export async function resolveComplaintDirectly(
     complaintId: complaint.complaintId,
     ticketNumber: complaint.ticketNumber,
     studentUid: complaint.studentUid,
-    stage: 'Resolved' as HistoryStage,
-    eventType: 'COMPLAINT_RESOLVED',
+    stage: 'Solved' as HistoryStage,
+    eventType: 'COMPLAINT_SOLVED',
     previousValue: complaint.status,
-    newValue: 'Resolved',
+    newValue: 'Solved (Awaiting Student Confirmation)',
     actorRole,
     actorUid: uid,
-    note: clampText(`Resolved by ${resolverRoleLabel}. Resolution Remarks: ${cleanResolution}`, 1500),
+    note: clampText(`Marked Solved by ${resolverRoleLabel}. Remarks: ${cleanResolution}`, 1500),
     remarks: cleanResolution,
     createdAt: serverTimestamp(),
   });
@@ -794,10 +792,10 @@ export async function resolveComplaintDirectly(
     targetUid: complaint.studentUid,
     complaintId: complaint.complaintId,
     ticketNumber: complaint.ticketNumber,
-    eventType: 'COMPLAINT_RESOLVED',
-    title: clampText(`Complaint Resolved: ${complaint.ticketNumber}`, 160),
+    eventType: 'COMPLAINT_SOLVED',
+    title: clampText(`Complaint Solved — Please Confirm: ${complaint.ticketNumber}`, 160),
     message: clampText(
-      `Your complaint "${complaint.title}" has been marked Resolved by ${resolverRoleLabel}.`,
+      `Your complaint "${complaint.title}" was marked Solved by ${resolverRoleLabel}. Please open your dashboard to confirm resolution or reopen it.`,
       1000
     ),
     isRead: false,
@@ -805,35 +803,45 @@ export async function resolveComplaintDirectly(
     createdAt: serverTimestamp(),
   });
 
-  const admin1NotifId = makeSafeId('ntf');
-  sideBatch.set(doc(db, 'notifications', admin1NotifId), {
-    notificationId: admin1NotifId,
-    targetRole: 'admin1',
-    targetUid: 'role:admin1',
-    complaintId: complaint.complaintId,
-    ticketNumber: complaint.ticketNumber,
-    eventType: 'COMPLAINT_RESOLVED',
-    title: clampText(`Ticket Resolved (${resolverRoleLabel}): ${complaint.ticketNumber}`, 160),
-    message: clampText(`"${complaint.title}" has been resolved by ${resolverRoleLabel}.`, 1000),
-    isRead: false,
-    createdByUid: uid,
-    createdAt: serverTimestamp(),
-  });
+  if (actorRole !== responsibleHodRole) {
+    const hodNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', hodNotifId), {
+      notificationId: hodNotifId,
+      targetRole: responsibleHodRole,
+      targetUid: `role:${responsibleHodRole}`,
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: 'COMPLAINT_SOLVED',
+      title: clampText(`Ticket Solved (${resolverRoleLabel}): ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `"${complaint.title}" (${complaint.category}) was marked Solved by ${resolverRoleLabel}.`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+  }
 
-  const admin2NotifId = makeSafeId('ntf');
-  sideBatch.set(doc(db, 'notifications', admin2NotifId), {
-    notificationId: admin2NotifId,
-    targetRole: 'admin2',
-    targetUid: 'role:admin2',
-    complaintId: complaint.complaintId,
-    ticketNumber: complaint.ticketNumber,
-    eventType: 'COMPLAINT_RESOLVED',
-    title: clampText(`Ticket Resolved (${resolverRoleLabel}): ${complaint.ticketNumber}`, 160),
-    message: clampText(`"${complaint.title}" has been resolved by ${resolverRoleLabel}.`, 1000),
-    isRead: false,
-    createdByUid: uid,
-    createdAt: serverTimestamp(),
-  });
+  if (complaint.forwardedToPrincipal && actorRole !== 'principal') {
+    const prinNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', prinNotifId), {
+      notificationId: prinNotifId,
+      targetRole: 'principal',
+      targetUid: 'role:principal',
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: 'COMPLAINT_SOLVED',
+      title: clampText(`Ticket Solved (${resolverRoleLabel}): ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `"${complaint.title}" (${complaint.category}) was marked Solved by ${resolverRoleLabel}.`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+  }
 
   if (actorRole !== 'management') {
     const mgmtNotifId = makeSafeId('ntf');
@@ -843,10 +851,10 @@ export async function resolveComplaintDirectly(
       targetUid: 'role:management',
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
-      eventType: 'COMPLAINT_RESOLVED',
-      title: clampText(`Resolved by ${resolverRoleLabel}: ${complaint.ticketNumber}`, 160),
+      eventType: 'COMPLAINT_SOLVED',
+      title: clampText(`Solved by ${resolverRoleLabel}: ${complaint.ticketNumber}`, 160),
       message: clampText(
-        `"${complaint.title}" (${complaint.category}) was marked Resolved by ${resolverRoleLabel}.`,
+        `"${complaint.title}" (${complaint.category}) was marked Solved by ${resolverRoleLabel}.`,
         1000
       ),
       isRead: false,
@@ -860,12 +868,12 @@ export async function resolveComplaintDirectly(
     logId: auditId,
     actorUid: uid,
     actorRole,
-    action: `${actorRole.toUpperCase()}_RESOLVED_COMPLAINT`,
+    action: `${actorRole.toUpperCase()}_SOLVED_COMPLAINT`,
     targetType: 'complaint',
     targetId: complaint.complaintId,
     ticketNumber: complaint.ticketNumber,
     details: clampText(
-      `${resolverRoleLabel} (${email || uid}) marked ${complaint.ticketNumber} as Resolved (previous: ${complaint.status}). Resolution: ${cleanResolution}`,
+      `${resolverRoleLabel} (${email || uid}) marked ${complaint.ticketNumber} as Solved (previous: ${complaint.status}). Resolution: ${cleanResolution}`,
       1500
     ),
     createdAt: serverTimestamp(),
@@ -883,11 +891,322 @@ export async function resolveComplaintDirectly(
 }
 
 /**
- * Admin 1 Manual Forwarding to Admin 2 with reason & remarks.
- * Sends Admin 2 Email 2 (privacy-safe), Student Email 4, and Admin 1 confirmation email.
+ * Student Resolution Confirmation Option 1:
+ * "Complaint successfully resolved." -> Marks Student Confirmed, records timestamp, closes cleanly.
  */
-export async function forwardComplaintToAdmin2(
+export async function confirmComplaintResolution(complaint: ComplaintRecord): Promise<void> {
+  if (!isSolvedStatus(complaint.status) || isTerminalStatus(complaint.status)) {
+    throw new Error('Only Solved complaints awaiting confirmation can be confirmed by the student.');
+  }
+
+  const currentUser = await requireAuthenticatedUser();
+  const uid = currentUser.uid;
+  if (complaint.studentUid !== uid) {
+    throw new Error('You can only confirm resolution of your own complaint.');
+  }
+
+  const confirmationRemark = 'Student selected: "Complaint successfully resolved."';
+  const eventId = makeSafeId('conf');
+  const responsibleHodRole = getHodRoleForCategory(complaint.category);
+
+  try {
+    await updateDoc(doc(db, 'complaints', complaint.complaintId), {
+      status: 'Student Confirmed',
+      studentConfirmationStatus: 'Confirmed',
+      studentConfirmedAt: serverTimestamp(),
+      currentHandlerRole: 'resolved',
+      assignedAdmin: 'resolved',
+      latestRemarks: confirmationRemark,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `complaints/${complaint.complaintId}`);
+  }
+
+  const sideBatch = writeBatch(db);
+  const historyId = makeSafeId('hist');
+  sideBatch.set(doc(db, 'complaintHistory', historyId), {
+    historyId,
+    eventId,
+    complaintId: complaint.complaintId,
+    ticketNumber: complaint.ticketNumber,
+    studentUid: uid,
+    stage: 'Student Confirmed Resolution' as HistoryStage,
+    eventType: 'STUDENT_CONFIRMED_RESOLUTION',
+    previousValue: complaint.status,
+    newValue: 'Student Confirmed',
+    actorRole: 'student',
+    actorUid: uid,
+    note: `${confirmationRemark} Ticket closed successfully.`,
+    remarks: confirmationRemark,
+    createdAt: serverTimestamp(),
+  });
+
+  const hodNotifId = makeSafeId('ntf');
+  sideBatch.set(doc(db, 'notifications', hodNotifId), {
+    notificationId: hodNotifId,
+    targetRole: responsibleHodRole,
+    targetUid: `role:${responsibleHodRole}`,
+    complaintId: complaint.complaintId,
+    ticketNumber: complaint.ticketNumber,
+    eventType: 'STUDENT_CONFIRMED_RESOLUTION',
+    title: clampText(`Resolution Confirmed by Student: ${complaint.ticketNumber}`, 160),
+    message: clampText(
+      `Student confirmed "${complaint.title}" (${complaint.category}) was successfully resolved.`,
+      1000
+    ),
+    isRead: false,
+    createdByUid: uid,
+    createdAt: serverTimestamp(),
+  });
+
+  if (complaint.forwardedToPrincipal) {
+    const prinNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', prinNotifId), {
+      notificationId: prinNotifId,
+      targetRole: 'principal',
+      targetUid: 'role:principal',
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: 'STUDENT_CONFIRMED_RESOLUTION',
+      title: clampText(`Resolution Confirmed by Student: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `Student confirmed "${complaint.title}" (${complaint.category}) was successfully resolved.`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  if (complaint.forwardedToManagement) {
+    const mgmtNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', mgmtNotifId), {
+      notificationId: mgmtNotifId,
+      targetRole: 'management',
+      targetUid: 'role:management',
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: 'STUDENT_CONFIRMED_RESOLUTION',
+      title: clampText(`Resolution Confirmed by Student: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `Student confirmed "${complaint.title}" (${complaint.category}) was successfully resolved.`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  const auditId = makeSafeId('aud');
+  sideBatch.set(doc(db, 'auditLogs', auditId), {
+    logId: auditId,
+    actorUid: uid,
+    actorRole: 'student',
+    action: 'STUDENT_CONFIRMED_RESOLUTION',
+    targetType: 'complaint',
+    targetId: complaint.complaintId,
+    ticketNumber: complaint.ticketNumber,
+    details: `Student confirmed resolution for ${complaint.ticketNumber}. Status closed as Student Confirmed.`,
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await sideBatch.commit();
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.CREATE,
+      `complaintHistory+notifications+auditLogs/${complaint.complaintId}`
+    );
+  }
+}
+
+/**
+ * Student Resolution Confirmation Option 2:
+ * "Complaint still not yet resolved. Please look into it."
+ * Reopens the EXACT SAME complaint & Ticket ID (never creates a new ticket),
+ * preserves all prior resolution attempts, attachments, comments & history,
+ * routes back to the responsible authority, and sends notifications.
+ */
+export async function reopenComplaintByStudent(
   complaint: ComplaintRecord,
+  studentNote = ''
+): Promise<void> {
+  if (!isSolvedStatus(complaint.status) || isTerminalStatus(complaint.status)) {
+    throw new Error('Only Solved complaints awaiting confirmation can be reopened.');
+  }
+
+  const currentUser = await requireAuthenticatedUser();
+  const uid = currentUser.uid;
+  if (complaint.studentUid !== uid) {
+    throw new Error('You can only reopen your own complaint.');
+  }
+
+  const responsibleHodRole = getHodRoleForCategory(complaint.category);
+  const nextHandlerRole: ActivePrivilegedRoleType =
+    complaint.resolvedByRole === 'principal' && complaint.forwardedToPrincipal
+      ? 'principal'
+      : responsibleHodRole;
+
+  const cleanNote = clampText(
+    studentNote || 'Complaint still not yet resolved. Please look into it.',
+    BLUEPRINT_LIMITS.reopenNote.max
+  );
+  const nextReopenCount = Number(complaint.reopenCount || 0) + 1;
+  const eventId = makeSafeId('reopen');
+
+  try {
+    await updateDoc(doc(db, 'complaints', complaint.complaintId), {
+      status: 'Reopened / Pending',
+      studentConfirmationStatus: 'Reopened',
+      reopenedAt: serverTimestamp(),
+      reopenCount: nextReopenCount,
+      studentReopenNote: cleanNote,
+      currentHandlerRole: nextHandlerRole,
+      assignedAdmin: nextHandlerRole,
+      latestRemarks: clampText(`Reopened by Student: ${cleanNote}`, BLUEPRINT_LIMITS.remarks.max),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `complaints/${complaint.complaintId}`);
+  }
+
+  const sideBatch = writeBatch(db);
+  const historyId = makeSafeId('hist');
+  sideBatch.set(doc(db, 'complaintHistory', historyId), {
+    historyId,
+    eventId,
+    complaintId: complaint.complaintId,
+    ticketNumber: complaint.ticketNumber,
+    studentUid: uid,
+    stage: 'Complaint Reopened by Student' as HistoryStage,
+    eventType: 'COMPLAINT_REOPENED',
+    previousValue: complaint.status,
+    newValue: `Reopened / Pending (Assigned to ${roleLabel(nextHandlerRole)})`,
+    actorRole: 'student',
+    actorUid: uid,
+    note: clampText(
+      `Student selected: "Complaint still not yet resolved. Please look into it." (${cleanNote}) Same Ticket ${complaint.ticketNumber} reopened (#${nextReopenCount}) and routed back to ${roleLabel(nextHandlerRole)}.`,
+      1500
+    ),
+    remarks: cleanNote,
+    createdAt: serverTimestamp(),
+  });
+
+  const primaryNotifId = makeSafeId('ntf');
+  sideBatch.set(doc(db, 'notifications', primaryNotifId), {
+    notificationId: primaryNotifId,
+    targetRole: nextHandlerRole,
+    targetUid: `role:${nextHandlerRole}`,
+    complaintId: complaint.complaintId,
+    ticketNumber: complaint.ticketNumber,
+    eventType: 'COMPLAINT_REOPENED',
+    title: clampText(`Reopened by Student (#${nextReopenCount}): ${complaint.ticketNumber}`, 160),
+    message: clampText(
+      `Student reopened "${complaint.title}" (${complaint.category}): "${cleanNote}". Please review again.`,
+      1000
+    ),
+    isRead: false,
+    createdByUid: uid,
+    createdAt: serverTimestamp(),
+  });
+
+  if (nextHandlerRole !== responsibleHodRole) {
+    const hodNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', hodNotifId), {
+      notificationId: hodNotifId,
+      targetRole: responsibleHodRole,
+      targetUid: `role:${responsibleHodRole}`,
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: 'COMPLAINT_REOPENED',
+      title: clampText(`Reopened by Student (#${nextReopenCount}): ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `Student reopened "${complaint.title}" (${complaint.category}): "${cleanNote}".`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  if (complaint.forwardedToPrincipal && nextHandlerRole !== 'principal') {
+    const prinNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', prinNotifId), {
+      notificationId: prinNotifId,
+      targetRole: 'principal',
+      targetUid: 'role:principal',
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: 'COMPLAINT_REOPENED',
+      title: clampText(`Forwarded Ticket Reopened: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `Student reopened "${complaint.title}" (${complaint.category}): "${cleanNote}".`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  if (complaint.forwardedToManagement) {
+    const mgmtNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', mgmtNotifId), {
+      notificationId: mgmtNotifId,
+      targetRole: 'management',
+      targetUid: 'role:management',
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: 'COMPLAINT_REOPENED',
+      title: clampText(`Ticket Reopened by Student: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `Student reopened "${complaint.title}" (${complaint.category}): "${cleanNote}".`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  const auditId = makeSafeId('aud');
+  sideBatch.set(doc(db, 'auditLogs', auditId), {
+    logId: auditId,
+    actorUid: uid,
+    actorRole: 'student',
+    action: 'COMPLAINT_REOPENED_BY_STUDENT',
+    targetType: 'complaint',
+    targetId: complaint.complaintId,
+    ticketNumber: complaint.ticketNumber,
+    details: clampText(
+      `Student reopened ${complaint.ticketNumber} (attempt #${nextReopenCount}) back to ${roleLabel(nextHandlerRole)}. Note: ${cleanNote}`,
+      1500
+    ),
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await sideBatch.commit();
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.CREATE,
+      `complaintHistory+notifications+auditLogs/${complaint.complaintId}`
+    );
+  }
+}
+
+/**
+ * HOD / Coordinator Manual Forwarding to Principal with mandatory reason.
+ */
+export async function forwardComplaintToPrincipal(
+  complaint: ComplaintRecord,
+  hodRole: HodRoleType,
   forwardingReason: string,
   forwardingRemarks?: string
 ): Promise<void> {
@@ -898,6 +1217,7 @@ export async function forwardComplaintToAdmin2(
   const currentUser = await requireAuthenticatedUser();
   const uid = currentUser.uid;
   const email = currentUser.email || '';
+  const hodLabel = HOD_ROLE_META[hodRole].label;
 
   const cleanReason = clampText(forwardingReason, BLUEPRINT_LIMITS.forwardingReason.max);
   if (cleanReason.length < BLUEPRINT_LIMITS.forwardingReason.min) {
@@ -910,30 +1230,32 @@ export async function forwardComplaintToAdmin2(
     BLUEPRINT_LIMITS.forwardingNote.max
   );
 
-  const preservedStatus = complaint.status === 'In Process' ? 'In Process' : 'Pending';
-  const eventId = makeDeterministicId(`fwd_a2_${complaint.complaintId}`);
+  const preservedStatus =
+    complaint.status === 'In Process'
+      ? 'In Process'
+      : complaint.status === 'Reopened / Pending'
+        ? 'Reopened / Pending'
+        : 'Forwarded to Principal';
+  const eventId = makeSafeId('fwd_prin');
 
   const forwardPayload: Record<string, unknown> = {
     status: preservedStatus,
-    currentHandlerRole: 'admin2',
-    assignedAdmin: 'admin2',
-    forwardedToAdmin2: true,
-    forwardingReason: cleanReason,
+    currentHandlerRole: 'principal',
+    assignedAdmin: 'principal',
+    forwardedToPrincipal: true,
+    principalForwardReason: cleanReason,
+    principalForwardNote: cleanRemarks,
+    principalForwardedAt: serverTimestamp(),
     forwardingNote: cleanRemarks,
-    forwardedAt: serverTimestamp(),
-    admin1Remarks: cleanRemarks,
+    hodRemarks: cleanRemarks,
     latestRemarks: cleanRemarks,
     updatedAt: serverTimestamp(),
   };
 
-  if (!complaint.admin1Viewed || !complaint.admin1ViewedAt) {
-    forwardPayload.admin1Viewed = true;
-    forwardPayload.admin1ViewedAt = serverTimestamp();
-    forwardPayload.admin1ViewedByUid = complaint.admin1ViewedByUid || uid;
-    forwardPayload.admin1ViewedByEmail = clampText(
-      complaint.admin1ViewedByEmail || email,
-      BLUEPRINT_LIMITS.email.max
-    );
+  if (!complaint.hodViewed || !complaint.hodViewedAt) {
+    forwardPayload.hodViewed = true;
+    forwardPayload.hodViewedAt = serverTimestamp();
+    forwardPayload.hodViewedByUid = complaint.hodViewedByUid || uid;
   }
 
   try {
@@ -951,28 +1273,28 @@ export async function forwardComplaintToAdmin2(
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       studentUid: complaint.studentUid,
-      stage: 'Forwarded to Admin 2' as HistoryStage,
-      eventType: 'MANUAL_FORWARD_TO_ADMIN2',
-      previousValue: 'Admin 1',
-      newValue: 'Admin 2',
-      actorRole: 'admin1',
+      stage: 'Forwarded to Principal' as HistoryStage,
+      eventType: 'FORWARDED_TO_PRINCIPAL',
+      previousValue: hodLabel,
+      newValue: 'Principal',
+      actorRole: hodRole,
       actorUid: uid,
-      note: clampText(`Manually forwarded by Admin 1 to Admin 2. Reason: ${cleanReason}`, 1500),
+      note: clampText(`Forwarded by ${hodLabel} to Principal. Reason: ${cleanReason}`, 1500),
       remarks: cleanRemarks,
       createdAt: serverTimestamp(),
     });
 
-    const admin2NotifId = makeSafeId('ntf');
-    sideBatch.set(doc(db, 'notifications', admin2NotifId), {
-      notificationId: admin2NotifId,
-      targetRole: 'admin2',
-      targetUid: 'role:admin2',
+    const prinNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', prinNotifId), {
+      notificationId: prinNotifId,
+      targetRole: 'principal',
+      targetUid: 'role:principal',
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
-      eventType: 'FORWARDED_TO_ADMIN2',
-      title: clampText(`Forwarded from Admin 1: ${complaint.ticketNumber}`, 160),
+      eventType: 'FORWARDED_TO_PRINCIPAL',
+      title: clampText(`Forwarded from ${hodLabel}: ${complaint.ticketNumber}`, 160),
       message: clampText(
-        `"${complaint.title}" forwarded for Admin 2 review. Reason: ${cleanReason}`,
+        `"${complaint.title}" (${complaint.category}) forwarded to Principal. Reason: ${cleanReason}`,
         1000
       ),
       isRead: false,
@@ -987,10 +1309,10 @@ export async function forwardComplaintToAdmin2(
       targetUid: complaint.studentUid,
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
-      eventType: 'FORWARDED_TO_ADMIN2',
-      title: clampText(`Forwarded to Admin 2: ${complaint.ticketNumber}`, 160),
+      eventType: 'FORWARDED_TO_PRINCIPAL',
+      title: clampText(`Forwarded to Principal: ${complaint.ticketNumber}`, 160),
       message: clampText(
-        `Your complaint "${complaint.title}" was forwarded to Admin 2. Reason: ${cleanReason}`,
+        `Your complaint "${complaint.title}" was forwarded by ${hodLabel} to the Principal. Reason: ${cleanReason}`,
         1000
       ),
       isRead: false,
@@ -1002,13 +1324,13 @@ export async function forwardComplaintToAdmin2(
     sideBatch.set(doc(db, 'auditLogs', auditId), {
       logId: auditId,
       actorUid: uid,
-      actorRole: 'admin1',
-      action: 'FORWARDED_TO_ADMIN2',
+      actorRole: hodRole,
+      action: 'FORWARDED_TO_PRINCIPAL',
       targetType: 'complaint',
       targetId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       details: clampText(
-        `Admin 1 (${email || uid}) manually forwarded ${complaint.ticketNumber} to Admin 2. Reason: ${cleanReason}. Remarks: ${cleanRemarks}`,
+        `${hodLabel} (${email || uid}) forwarded ${complaint.ticketNumber} to Principal. Reason: ${cleanReason}. Remarks: ${cleanRemarks}`,
         1500
       ),
       createdAt: serverTimestamp(),
@@ -1025,9 +1347,136 @@ export async function forwardComplaintToAdmin2(
 }
 
 /**
- * Admin 2 Forwarding to Management (with reason & remarks).
- * Saves Admin 2 UID and email in Management-only auditLogs, creates an Approval Request record,
- * and queues Management Email + Student Email 5 + Admin 1 & Admin 2 notices.
+ * Principal adds reply & instructions back to the responsible HOD/Coordinator.
+ * Keeps `forwardedToPrincipal: true` so Principal continues tracking the matter.
+ */
+export async function replyToHodFromPrincipal(
+  complaint: ComplaintRecord,
+  instructionNote: string
+): Promise<void> {
+  if (isTerminalStatus(complaint.status)) {
+    throw new Error('This complaint is already closed.');
+  }
+  if (!complaint.forwardedToPrincipal) {
+    throw new Error('Principal can only reply on complaints forwarded by an HOD/Coordinator.');
+  }
+
+  const currentUser = await requireAuthenticatedUser();
+  const uid = currentUser.uid;
+  const email = currentUser.email || '';
+
+  const cleanInstruction = clampText(instructionNote, BLUEPRINT_LIMITS.replyNote.max);
+  if (cleanInstruction.length < BLUEPRINT_LIMITS.replyNote.min) {
+    throw new Error(
+      `Instructions must be at least ${BLUEPRINT_LIMITS.replyNote.min} characters.`
+    );
+  }
+
+  const responsibleHodRole = getHodRoleForCategory(complaint.category);
+  const hodLabel = HOD_ROLE_META[responsibleHodRole].label;
+  const nextStatus =
+    complaint.status === 'Forwarded to Principal' ? 'In Process' : complaint.status;
+  const eventId = makeSafeId('prin_rep');
+
+  try {
+    await updateDoc(doc(db, 'complaints', complaint.complaintId), {
+      status: nextStatus,
+      currentHandlerRole: responsibleHodRole,
+      assignedAdmin: responsibleHodRole,
+      principalReplyToHod: cleanInstruction,
+      principalRepliedAt: serverTimestamp(),
+      principalRemarks: cleanInstruction,
+      latestRemarks: cleanInstruction,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `complaints/${complaint.complaintId}`);
+  }
+
+  try {
+    const sideBatch = writeBatch(db);
+    const historyId = makeSafeId('hist');
+    sideBatch.set(doc(db, 'complaintHistory', historyId), {
+      historyId,
+      eventId,
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      studentUid: complaint.studentUid,
+      stage: 'Principal Reply to HOD' as HistoryStage,
+      eventType: 'PRINCIPAL_REPLY_TO_HOD',
+      previousValue: 'Principal',
+      newValue: hodLabel,
+      actorRole: 'principal',
+      actorUid: uid,
+      note: clampText(`Principal sent instructions to ${hodLabel}: ${cleanInstruction}`, 1500),
+      remarks: cleanInstruction,
+      createdAt: serverTimestamp(),
+    });
+
+    const hodNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', hodNotifId), {
+      notificationId: hodNotifId,
+      targetRole: responsibleHodRole,
+      targetUid: `role:${responsibleHodRole}`,
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: 'PRINCIPAL_REPLY_TO_HOD',
+      title: clampText(`Principal Instructions: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `Principal replied on "${complaint.title}": ${cleanInstruction}`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+
+    const stuNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', stuNotifId), {
+      notificationId: stuNotifId,
+      targetRole: 'student',
+      targetUid: complaint.studentUid,
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: 'PRINCIPAL_REPLY_TO_HOD',
+      title: clampText(`Principal Reviewed & Instructed ${hodLabel}: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `Principal reviewed "${complaint.title}" and issued instructions to ${hodLabel}.`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+
+    const auditId = makeSafeId('aud');
+    sideBatch.set(doc(db, 'auditLogs', auditId), {
+      logId: auditId,
+      actorUid: uid,
+      actorRole: 'principal',
+      action: 'PRINCIPAL_REPLIED_TO_HOD',
+      targetType: 'complaint',
+      targetId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      details: clampText(
+        `Principal (${email || uid}) issued instructions to ${hodLabel} for ${complaint.ticketNumber}: ${cleanInstruction}`,
+        1500
+      ),
+      createdAt: serverTimestamp(),
+    });
+
+    await sideBatch.commit();
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.CREATE,
+      `complaintHistory+notifications+auditLogs/${complaint.complaintId}`
+    );
+  }
+}
+
+/**
+ * Principal Forwarding to Management (creates approvalRequest & routes to Management).
  */
 export async function forwardComplaintToManagement(
   complaint: ComplaintRecord,
@@ -1053,12 +1502,14 @@ export async function forwardComplaintToManagement(
     BLUEPRINT_LIMITS.remarks.max
   );
 
+  const responsibleHodRole = getHodRoleForCategory(complaint.category);
   const requestId = makeSafeId('apr');
   const year = new Date().getFullYear();
   const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
   const approvalCode = `APR-${year}-${suffix}`;
-  const eventId = makeDeterministicId(`fwd_mgmt_${complaint.complaintId}_${requestId}`);
-  const preservedStatus = complaint.status === 'In Process' ? 'In Process' : 'Pending';
+  const eventId = makeSafeId('fwd_mgmt');
+  const preservedStatus =
+    complaint.status === 'In Process' ? 'In Process' : 'Pending Management Approval';
 
   try {
     const primaryBatch = writeBatch(db);
@@ -1070,9 +1521,11 @@ export async function forwardComplaintToManagement(
       complaintTitle: complaint.title,
       category: complaint.category,
       requestedByUid: uid,
+      requestedByRole: 'principal',
       reason: cleanReason,
       status: 'Pending',
       managementDecisionNotes: '',
+      managementReplyToPrincipal: '',
       decidedByUid: '',
       forwardedToAdmin1: false,
       createdAt: serverTimestamp(),
@@ -1087,7 +1540,7 @@ export async function forwardComplaintToManagement(
       managementForwardReason: clampText(cleanReason, 500),
       managementForwardRemarks: cleanRemarks,
       managementForwardedAt: serverTimestamp(),
-      admin2Remarks: cleanRemarks,
+      principalRemarks: cleanRemarks,
       latestRemarks: cleanRemarks,
       approvalRequestId: requestId,
       approvalStatus: 'Pending',
@@ -1110,11 +1563,11 @@ export async function forwardComplaintToManagement(
       studentUid: complaint.studentUid,
       stage: 'Forwarded to Management' as HistoryStage,
       eventType: 'FORWARDED_TO_MANAGEMENT',
-      previousValue: 'Admin 2',
+      previousValue: 'Principal',
       newValue: 'Management',
-      actorRole: 'admin2',
+      actorRole: 'principal',
       actorUid: uid,
-      note: clampText(`Forwarded to Management (${approvalCode}). Reason: ${cleanReason}`, 1500),
+      note: clampText(`Principal forwarded to Management (${approvalCode}). Reason: ${cleanReason}`, 1500),
       remarks: cleanRemarks,
       createdAt: serverTimestamp(),
     });
@@ -1127,9 +1580,9 @@ export async function forwardComplaintToManagement(
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       eventType: 'FORWARDED_TO_MANAGEMENT',
-      title: clampText(`Forwarded to Management (${approvalCode}): ${complaint.ticketNumber}`, 160),
+      title: clampText(`Forwarded by Principal (${approvalCode}): ${complaint.ticketNumber}`, 160),
       message: clampText(
-        `Admin 2 forwarded "${complaint.title}" for Management review. Reason: ${cleanReason}`,
+        `Principal forwarded "${complaint.title}" (${complaint.category}) for Management review. Reason: ${cleanReason}`,
         1000
       ),
       isRead: false,
@@ -1147,7 +1600,7 @@ export async function forwardComplaintToManagement(
       eventType: 'FORWARDED_TO_MANAGEMENT',
       title: clampText(`Forwarded to Management: ${complaint.ticketNumber}`, 160),
       message: clampText(
-        `Your complaint "${complaint.title}" has been forwarded to Management for executive review.`,
+        `Your complaint "${complaint.title}" has been forwarded by the Principal to Management.`,
         1000
       ),
       isRead: false,
@@ -1155,17 +1608,17 @@ export async function forwardComplaintToManagement(
       createdAt: serverTimestamp(),
     });
 
-    const admin1NotifId = makeSafeId('ntf');
-    sideBatch.set(doc(db, 'notifications', admin1NotifId), {
-      notificationId: admin1NotifId,
-      targetRole: 'admin1',
-      targetUid: 'role:admin1',
+    const hodNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', hodNotifId), {
+      notificationId: hodNotifId,
+      targetRole: responsibleHodRole,
+      targetUid: `role:${responsibleHodRole}`,
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       eventType: 'FORWARDED_TO_MANAGEMENT',
       title: clampText(`Escalated to Management: ${complaint.ticketNumber}`, 160),
       message: clampText(
-        `Admin 2 forwarded "${complaint.title}" to Management (${approvalCode}).`,
+        `Principal forwarded "${complaint.title}" (${complaint.category}) to Management (${approvalCode}).`,
         1000
       ),
       isRead: false,
@@ -1177,13 +1630,13 @@ export async function forwardComplaintToManagement(
     sideBatch.set(doc(db, 'auditLogs', auditId), {
       logId: auditId,
       actorUid: uid,
-      actorRole: 'admin2',
+      actorRole: 'principal',
       action: 'FORWARDED_TO_MANAGEMENT',
       targetType: 'approval',
       targetId: requestId,
       ticketNumber: complaint.ticketNumber,
       details: clampText(
-        `Admin 2 (${email || uid}) forwarded ${complaint.ticketNumber} to Management (${approvalCode}). Reason: ${cleanReason}. Remarks: ${cleanRemarks}`,
+        `Principal (${email || uid}) forwarded ${complaint.ticketNumber} to Management (${approvalCode}). Reason: ${cleanReason}. Remarks: ${cleanRemarks}`,
         1500
       ),
       createdAt: serverTimestamp(),
@@ -1201,11 +1654,127 @@ export async function forwardComplaintToManagement(
   return approvalCode;
 }
 
-export async function requestManagementApproval(
+/**
+ * Management sends a direct reply / directive to Principal on a forwarded complaint.
+ */
+export async function replyToPrincipalByManagement(
   complaint: ComplaintRecord,
-  reason: string
-): Promise<string> {
-  return forwardComplaintToManagement(complaint, reason, reason);
+  replyText: string,
+  requestId?: string
+): Promise<void> {
+  const { uid, email } = await requireAuthenticatedUser();
+  const cleanReply = clampText(replyText, BLUEPRINT_LIMITS.replyNote.max);
+  if (cleanReply.length < BLUEPRINT_LIMITS.replyNote.min) {
+    throw new Error(`Reply must be at least ${BLUEPRINT_LIMITS.replyNote.min} characters.`);
+  }
+
+  const eventId = makeSafeId('mgmt_rep');
+
+  try {
+    const batch = writeBatch(db);
+    if (requestId) {
+      batch.update(doc(db, 'approvalRequests', requestId), {
+        managementReplyToPrincipal: cleanReply,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    batch.update(doc(db, 'complaints', complaint.complaintId), {
+      managementReplyToPrincipal: cleanReply,
+      managementRepliedAt: serverTimestamp(),
+      managementDecisionNotes: clampText(cleanReply, 1000),
+      latestRemarks: cleanReply,
+      ...(complaint.forwardedToPrincipal
+        ? { currentHandlerRole: 'principal', assignedAdmin: 'principal' }
+        : {}),
+      updatedAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `complaints/${complaint.complaintId}`);
+  }
+
+  try {
+    const sideBatch = writeBatch(db);
+    const historyId = makeSafeId('hist');
+    sideBatch.set(doc(db, 'complaintHistory', historyId), {
+      historyId,
+      eventId,
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      studentUid: complaint.studentUid,
+      stage: 'Management Reply to Principal' as HistoryStage,
+      eventType: 'MANAGEMENT_REPLY_TO_PRINCIPAL',
+      previousValue: 'Management',
+      newValue: 'Principal',
+      actorRole: 'management',
+      actorUid: uid,
+      note: clampText(`Management replied to Principal: ${cleanReply}`, 1500),
+      remarks: cleanReply,
+      createdAt: serverTimestamp(),
+    });
+
+    const prinNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', prinNotifId), {
+      notificationId: prinNotifId,
+      targetRole: 'principal',
+      targetUid: 'role:principal',
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: 'MANAGEMENT_REPLY_TO_PRINCIPAL',
+      title: clampText(`Management Response: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `Management replied on "${complaint.title}": ${cleanReply}`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+
+    const stuNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', stuNotifId), {
+      notificationId: stuNotifId,
+      targetRole: 'student',
+      targetUid: complaint.studentUid,
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: 'MANAGEMENT_REPLY_TO_PRINCIPAL',
+      title: clampText(`Management Responded: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `Management added a response on "${complaint.title}": ${cleanReply}`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+
+    const auditId = makeSafeId('aud');
+    sideBatch.set(doc(db, 'auditLogs', auditId), {
+      logId: auditId,
+      actorUid: uid,
+      actorRole: 'management',
+      action: 'MANAGEMENT_REPLIED_TO_PRINCIPAL',
+      targetType: 'complaint',
+      targetId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      details: clampText(
+        `Management (${email || uid}) replied to Principal for ${complaint.ticketNumber}: ${cleanReply}`,
+        1500
+      ),
+      createdAt: serverTimestamp(),
+    });
+
+    await sideBatch.commit();
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.CREATE,
+      `complaintHistory+notifications+auditLogs/${complaint.complaintId}`
+    );
+  }
 }
 
 export async function decideApprovalRequest(
@@ -1221,6 +1790,7 @@ export async function decideApprovalRequest(
     throw new Error(`Decision notes must be at least ${BLUEPRINT_LIMITS.decisionNotes.min} characters.`);
   }
 
+  const responsibleHodRole = getHodRoleForCategory(complaint.category);
   const eventId = makeSafeId('dec');
 
   try {
@@ -1228,17 +1798,19 @@ export async function decideApprovalRequest(
     primaryBatch.update(doc(db, 'approvalRequests', requestId), {
       status: decision,
       managementDecisionNotes: cleanNotes,
+      managementReplyToPrincipal: cleanNotes,
       decidedByUid: uid,
       updatedAt: serverTimestamp(),
     });
 
-    // Never mark Resolved merely because it received approval!
     primaryBatch.update(doc(db, 'complaints', complaint.complaintId), {
       status: decision,
-      currentHandlerRole: 'admin2',
-      assignedAdmin: 'admin2',
+      currentHandlerRole: 'principal',
+      assignedAdmin: 'principal',
       approvalStatus: decision,
       managementDecisionNotes: clampText(cleanNotes, 1000),
+      managementReplyToPrincipal: cleanNotes,
+      managementRepliedAt: serverTimestamp(),
       latestRemarks: cleanNotes,
       updatedAt: serverTimestamp(),
     });
@@ -1268,17 +1840,53 @@ export async function decideApprovalRequest(
       createdAt: serverTimestamp(),
     });
 
-    const notifId = makeSafeId('ntf');
-    sideBatch.set(doc(db, 'notifications', notifId), {
-      notificationId: notifId,
-      targetRole: 'admin2',
-      targetUid: 'role:admin2',
+    const prinNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', prinNotifId), {
+      notificationId: prinNotifId,
+      targetRole: 'principal',
+      targetUid: 'role:principal',
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       eventType: decision === 'Approved' ? 'MANAGEMENT_APPROVED' : 'MANAGEMENT_REJECTED',
       title: clampText(`Management ${decision}: ${complaint.ticketNumber}`, 160),
       message: clampText(
         `Management ${decision.toLowerCase()} "${complaint.title}". Notes: ${cleanNotes}`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+
+    const hodNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', hodNotifId), {
+      notificationId: hodNotifId,
+      targetRole: responsibleHodRole,
+      targetUid: `role:${responsibleHodRole}`,
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: decision === 'Approved' ? 'MANAGEMENT_APPROVED' : 'MANAGEMENT_REJECTED',
+      title: clampText(`Management ${decision}: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `Management ${decision.toLowerCase()} "${complaint.title}". Notes: ${cleanNotes}`,
+        1000
+      ),
+      isRead: false,
+      createdByUid: uid,
+      createdAt: serverTimestamp(),
+    });
+
+    const stuNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', stuNotifId), {
+      notificationId: stuNotifId,
+      targetRole: 'student',
+      targetUid: complaint.studentUid,
+      complaintId: complaint.complaintId,
+      ticketNumber: complaint.ticketNumber,
+      eventType: decision === 'Approved' ? 'MANAGEMENT_APPROVED' : 'MANAGEMENT_REJECTED',
+      title: clampText(`Management ${decision}: ${complaint.ticketNumber}`, 160),
+      message: clampText(
+        `Management ${decision.toLowerCase()} the escalated request for "${complaint.title}".`,
         1000
       ),
       isRead: false,
@@ -1312,102 +1920,6 @@ export async function decideApprovalRequest(
   }
 }
 
-export async function forwardDecisionToAdmin1(
-  requestId: string,
-  complaint: ComplaintRecord,
-  note?: string
-): Promise<void> {
-  const { uid } = await requireAuthenticatedUser();
-
-  const cleanNote = clampText(
-    note ||
-      `Management ${complaint.approvalStatus} decision forwarded by Admin 2 to Admin 1 for execution.`,
-    1200
-  );
-
-  const eventId = makeSafeId('apf');
-
-  try {
-    const primaryBatch = writeBatch(db);
-    primaryBatch.update(doc(db, 'approvalRequests', requestId), {
-      forwardedToAdmin1: true,
-      updatedAt: serverTimestamp(),
-    });
-
-    primaryBatch.update(doc(db, 'complaints', complaint.complaintId), {
-      approvalForwardedToAdmin1: true,
-      currentHandlerRole: 'admin1',
-      assignedAdmin: 'admin1',
-      latestRemarks: cleanNote,
-      updatedAt: serverTimestamp(),
-    });
-
-    await primaryBatch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `approvalRequests/${requestId}`);
-  }
-
-  try {
-    const sideBatch = writeBatch(db);
-    const historyId = makeSafeId('hist');
-    sideBatch.set(doc(db, 'complaintHistory', historyId), {
-      historyId,
-      eventId,
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      studentUid: complaint.studentUid,
-      stage: 'Approval Forwarded to Admin 1' as HistoryStage,
-      eventType: 'APPROVAL_FORWARDED_ADMIN1',
-      previousValue: 'Admin 2',
-      newValue: 'Admin 1',
-      actorRole: 'admin2',
-      actorUid: uid,
-      note: clampText(cleanNote, 1500),
-      remarks: cleanNote,
-      createdAt: serverTimestamp(),
-    });
-
-    const notifId = makeSafeId('ntf');
-    sideBatch.set(doc(db, 'notifications', notifId), {
-      notificationId: notifId,
-      targetRole: 'admin1',
-      targetUid: 'role:admin1',
-      complaintId: complaint.complaintId,
-      ticketNumber: complaint.ticketNumber,
-      eventType: 'APPROVAL_FORWARDED_ADMIN1',
-      title: clampText(`Management Decision Ready: ${complaint.ticketNumber}`, 160),
-      message: clampText(
-        `Admin 2 forwarded Management's ${complaint.approvalStatus} decision for "${complaint.title}". Proceed with resolution.`,
-        1000
-      ),
-      isRead: false,
-      createdByUid: uid,
-      createdAt: serverTimestamp(),
-    });
-
-    const auditId = makeSafeId('aud');
-    sideBatch.set(doc(db, 'auditLogs', auditId), {
-      logId: auditId,
-      actorUid: uid,
-      actorRole: 'admin2',
-      action: 'FORWARDED_APPROVAL_TO_ADMIN1',
-      targetType: 'approval',
-      targetId: requestId,
-      ticketNumber: complaint.ticketNumber,
-      details: clampText(cleanNote, 1500),
-      createdAt: serverTimestamp(),
-    });
-
-    await sideBatch.commit();
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      OperationType.CREATE,
-      `complaintHistory+notifications+auditLogs/${complaint.complaintId}`
-    );
-  }
-}
-
 export async function removeComplaintByManagement(
   complaint: ComplaintRecord,
   removalReason: string
@@ -1419,6 +1931,7 @@ export async function removeComplaintByManagement(
     throw new Error(`Removal reason must be at least ${BLUEPRINT_LIMITS.removalReason.min} characters.`);
   }
 
+  const responsibleHodRole = getHodRoleForCategory(complaint.category);
   const eventId = makeSafeId('rem');
 
   try {
@@ -1456,11 +1969,11 @@ export async function removeComplaintByManagement(
       createdAt: serverTimestamp(),
     });
 
-    const admin1NotifId = makeSafeId('ntf');
-    sideBatch.set(doc(db, 'notifications', admin1NotifId), {
-      notificationId: admin1NotifId,
-      targetRole: 'admin1',
-      targetUid: 'role:admin1',
+    const hodNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', hodNotifId), {
+      notificationId: hodNotifId,
+      targetRole: responsibleHodRole,
+      targetUid: `role:${responsibleHodRole}`,
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       eventType: 'COMPLAINT_REMOVED',
@@ -1474,17 +1987,37 @@ export async function removeComplaintByManagement(
       createdAt: serverTimestamp(),
     });
 
-    const admin2NotifId = makeSafeId('ntf');
-    sideBatch.set(doc(db, 'notifications', admin2NotifId), {
-      notificationId: admin2NotifId,
-      targetRole: 'admin2',
-      targetUid: 'role:admin2',
+    if (complaint.forwardedToPrincipal) {
+      const prinNotifId = makeSafeId('ntf');
+      sideBatch.set(doc(db, 'notifications', prinNotifId), {
+        notificationId: prinNotifId,
+        targetRole: 'principal',
+        targetUid: 'role:principal',
+        complaintId: complaint.complaintId,
+        ticketNumber: complaint.ticketNumber,
+        eventType: 'COMPLAINT_REMOVED',
+        title: clampText(`Complaint Removed by Management: ${complaint.ticketNumber}`, 160),
+        message: clampText(
+          `"${complaint.title}" was removed from active lists by Management. Reason: ${cleanReason}`,
+          1000
+        ),
+        isRead: false,
+        createdByUid: uid,
+        createdAt: serverTimestamp(),
+      });
+    }
+
+    const stuNotifId = makeSafeId('ntf');
+    sideBatch.set(doc(db, 'notifications', stuNotifId), {
+      notificationId: stuNotifId,
+      targetRole: 'student',
+      targetUid: complaint.studentUid,
       complaintId: complaint.complaintId,
       ticketNumber: complaint.ticketNumber,
       eventType: 'COMPLAINT_REMOVED',
-      title: clampText(`Complaint Removed by Management: ${complaint.ticketNumber}`, 160),
+      title: clampText(`Complaint Removed: ${complaint.ticketNumber}`, 160),
       message: clampText(
-        `"${complaint.title}" was removed from active lists by Management. Reason: ${cleanReason}`,
+        `Your complaint "${complaint.title}" was closed/removed by Management. Reason: ${cleanReason}`,
         1000
       ),
       isRead: false,
@@ -1566,31 +2099,40 @@ export async function updateStudentProfile(
   }
 }
 
+export type ProvisionableStaffRole = HodRoleType | 'principal';
+
 export async function provisionStaffMemberByManagement(input: {
   fullName: string;
   email: string;
   password: string;
-  role: 'admin1' | 'admin2';
-  department: string;
-  designation: string;
+  role: ProvisionableStaffRole;
+  department?: string;
+  designation?: string;
 }): Promise<{ uid: string; verificationSent: boolean }> {
   const { uid: managerUid } = await requireAuthenticatedUser();
 
-  if (input.role !== 'admin1' && input.role !== 'admin2') {
-    throw new Error('Only unassigned Admin 1 or Admin 2 slots can be provisioned here.');
+  if (!isHodRole(input.role) && input.role !== 'principal') {
+    throw new Error('Only unassigned HOD/Coordinator or Principal slots can be provisioned here.');
   }
 
   const existingSlotSnap = await getDoc(doc(db, 'roleSlots', input.role));
   if (existingSlotSnap.exists()) {
     throw new Error(
-      `${input.role === 'admin1' ? 'Admin 1' : 'Admin 2'} already has a registered authorized account (${existingSlotSnap.data().activeEmail}). Only one account per role is permitted.`
+      `${roleLabel(input.role)} already has a registered authorized account (${existingSlotSnap.data().activeEmail}). Only one account per role is permitted.`
     );
   }
 
   const cleanName = clampText(input.fullName, BLUEPRINT_LIMITS.fullName.max);
   const cleanEmail = clampText(input.email.toLowerCase(), BLUEPRINT_LIMITS.email.max);
-  const cleanDept = clampText(input.department || 'Administration', BLUEPRINT_LIMITS.department.max);
-  const cleanDesig = clampText(input.designation || input.role.toUpperCase(), BLUEPRINT_LIMITS.designation.max);
+  const defaultDept = isHodRole(input.role)
+    ? HOD_ROLE_META[input.role].department
+    : 'Office of the Principal';
+  const defaultDesig = isHodRole(input.role)
+    ? HOD_ROLE_META[input.role].designation
+    : 'Principal';
+
+  const cleanDept = clampText(input.department || defaultDept, BLUEPRINT_LIMITS.department.max);
+  const cleanDesig = clampText(input.designation || defaultDesig, BLUEPRINT_LIMITS.designation.max);
 
   const { uid, verificationSent } = await createStaffAuthAccountWithoutSignOut(cleanEmail, input.password);
 
@@ -1645,7 +2187,7 @@ export async function provisionStaffMemberByManagement(input: {
     targetType: 'role',
     targetId: input.role,
     ticketNumber: '',
-    details: `Provisioned initial singleton ${input.role} account for ${cleanName} (${cleanEmail}, UID: ${uid}).`,
+    details: `Provisioned initial singleton ${roleLabel(input.role)} account for ${cleanName} (${cleanEmail}, UID: ${uid}).`,
     createdAt: serverTimestamp(),
   });
 
@@ -1671,7 +2213,7 @@ export async function updateUserRoleByManagement(
   const auditId = makeSafeId('aud');
 
   try {
-    if (newRole === 'admin1' || newRole === 'admin2') {
+    if (isHodRole(newRole) || newRole === 'principal' || newRole === 'admin1' || newRole === 'admin2') {
       if (!isActive) {
         const batch = writeBatch(db);
         batch.update(doc(db, 'userRoles', targetUid), {
@@ -1685,21 +2227,25 @@ export async function updateUserRoleByManagement(
           logId: auditId,
           actorUid: managerUid,
           actorRole: 'management',
-          action: 'LEGACY_STAFF_DEACTIVATED',
+          action: 'STAFF_ACCOUNT_DEACTIVATED',
           targetType: 'role',
           targetId: targetUid,
           ticketNumber: '',
-          details: `Deactivated legacy ${newRole} record for ${targetEmail}.`,
+          details: `Deactivated ${roleLabel(newRole)} record for ${targetEmail}.`,
           createdAt: serverTimestamp(),
         });
         await batch.commit();
         return;
       }
 
+      if (newRole === 'admin1' || newRole === 'admin2') {
+        throw new Error('Legacy Admin 1/Admin 2 slots cannot be newly assigned. Choose an HOD/Coordinator or Principal role.');
+      }
+
       const slotSnap = await getDoc(doc(db, 'roleSlots', newRole));
       if (slotSnap.exists()) {
         throw new Error(
-          `${newRole === 'admin1' ? 'Admin 1' : 'Admin 2'} is already assigned to ${slotSnap.data().activeEmail}. Multiple accounts cannot hold the same privileged role.`
+          `${roleLabel(newRole)} is already assigned to ${slotSnap.data().activeEmail}. Multiple accounts cannot hold the same privileged role.`
         );
       }
 
@@ -1745,7 +2291,7 @@ export async function updateUserRoleByManagement(
         targetType: 'role',
         targetId: newRole,
         ticketNumber: '',
-        details: `Bound ${targetEmail} (UID: ${targetUid}) as the authorized ${newRole} account.`,
+        details: `Bound ${targetEmail} (UID: ${targetUid}) as the authorized ${roleLabel(newRole)} account.`,
         createdAt: serverTimestamp(),
       });
       await batch.commit();

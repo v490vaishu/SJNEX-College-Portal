@@ -47,9 +47,8 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
             >
               Privacy Policy
             </button>
-            <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
+            <div className="flex items-center pl-2 border-l border-slate-200">
               <CollegeLogo size="sm" />
-              <span className="text-xs font-extrabold text-[#172554]">SJNEX</span>
             </div>
           </div>
         </div>
@@ -67,7 +66,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
                 St. John&apos;s College of Engineering and Technology (SJCET)
               </p>
               <p className="text-xs text-slate-300">
-                SJNEX – Smart College Complaint Management &amp; Resolution System
+                BrightMove – Smart College Grievance Management &amp; Resolution System
               </p>
             </div>
           </div>
@@ -75,9 +74,9 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
             Terms &amp; Conditions
           </h1>
           <p className="text-sm sm:text-base text-slate-200 mt-3 max-w-3xl leading-relaxed">
-            By registering for and using the SJNEX portal, students and institutional users agree to
-            follow these Terms &amp; Conditions so campus grievances are handled fairly, respectfully,
-            and responsibly.
+            By registering for and using the BrightMove portal, students and institutional users
+            agree to follow these Terms &amp; Conditions so campus grievances are handled fairly,
+            respectfully, and responsibly.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-5 text-xs text-slate-200">
             <span>
@@ -164,12 +163,12 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
                 </h2>
               </div>
               <p className="text-sm text-slate-700 leading-relaxed">
-                The SJNEX portal is established exclusively for reporting genuine, verifiable,
+                The BrightMove portal is established exclusively for reporting genuine, verifiable,
                 college-related issues at St. John&apos;s College of Engineering and Technology
-                (SJCET), including classrooms, laboratories, library facilities, hostels, electrical
-                systems, drinking water, sanitation, campus infrastructure, and college
-                transportation. Students must provide accurate descriptions and campus locations so
-                administrative teams can investigate and resolve issues promptly.
+                (SJCET) across the Civil, CAI, CSE, ECE, CSE-DS, EEE, Mechanical, and Others campus
+                categories. Students must provide accurate descriptions and campus locations so
+                the responsible Branch HOD/Coordinator, Principal, and Management can investigate
+                and resolve issues promptly.
               </p>
             </section>
 
@@ -255,7 +254,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
                 Any attempt to bypass authentication, probe or exploit database security rules,
                 access restricted staff or Management dashboards, tamper with complaint statuses or
                 ticket counters, automate bulk spam submissions, or otherwise disrupt the normal
-                availability of the SJNEX portal is strictly prohibited.
+                availability of the BrightMove portal is strictly prohibited.
               </p>
             </section>
 
@@ -280,7 +279,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
 
               <div className="space-y-4 text-sm sm:text-[15px] text-slate-100 leading-relaxed bg-white/8 border border-white/15 rounded-xl p-5">
                 <p>
-                  Students are strictly expected to use the SJNEX portal responsibly and submit only
+                  Students are strictly expected to use the BrightMove portal responsibly and submit only
                   genuine complaints. Any misuse of the platform, including false complaints,
                   intentional misinformation, impersonation, abusive behaviour or unauthorized
                   access, will be taken seriously.
@@ -314,7 +313,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               </h2>
               <p className="text-sm text-slate-700 leading-relaxed">
                 When a student accepts the Privacy Policy and these Terms &amp; Conditions during
-                registration, SJNEX securely records the confirmation status, policy version (
+                registration, BrightMove securely records the confirmation status, policy version (
                 <span className="font-mono text-xs">{LEGAL_POLICY_VERSION}</span>), and server
                 timestamp inside the student&apos;s private profile record. St. John&apos;s College
                 of Engineering and Technology (SJCET) reserves the right to update these terms to
@@ -348,7 +347,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
       <footer className="bg-[#172554] text-slate-300 border-t border-white/10 mt-12">
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
           <p className="text-white font-semibold">
-            SJNEX · St. John&apos;s College of Engineering and Technology, Yemmiganur
+            BrightMove · St. John&apos;s College of Engineering and Technology, Yemmiganur
           </p>
           <p className="text-[#FEF3C7]">Terms &amp; Conditions · Version {LEGAL_POLICY_VERSION}</p>
         </div>

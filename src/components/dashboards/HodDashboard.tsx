@@ -14,6 +14,7 @@ import {
   AlertCircle,
   ArrowLeft,
   FolderKanban,
+  MessageSquare,
 } from 'lucide-react';
 import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../../firebase/config';
@@ -22,19 +23,23 @@ import {
   BLUEPRINT_LIMITS,
   ComplaintHistoryItem,
   ComplaintRecord,
+  HOD_ROLE_META,
+  HodRoleType,
   NotificationRecord,
   formatShortDate,
   formatTimestamp,
+  isAwaitingStudentConfirmation,
   isPendingStatus,
   isResolvedStatus,
+  isStudentConfirmedStatus,
   isTerminalStatus,
   tsToMillis,
 } from '../../types/sjnex';
 import {
-  acknowledgeComplaintByAdmin1,
-  forwardComplaintToAdmin2,
+  acknowledgeComplaintByHod,
+  forwardComplaintToPrincipal,
   markAllNotificationsRead,
-  recordAdmin1Viewed,
+  recordHodViewed,
   resolveComplaintDirectly,
   toggleNotificationRead,
   updateComplaintStatus,
@@ -48,21 +53,26 @@ import {
 } from '../common/BrandAssets';
 import { ComplaintPhotoCard } from '../common/ComplaintPhotoCard';
 
-type Admin1Tab =
+type HodTab =
   | 'dashboard'
   | 'new'
   | 'all'
   | 'pending'
   | 'in-process'
   | 'solved'
-  | 'forward'
+  | 'forwarded'
   | 'notifications'
   | 'history';
 
-export const Admin1Dashboard: React.FC = () => {
-  const { profile, logout } = useAuth();
+interface HodDashboardProps {
+  hodRole: HodRoleType;
+}
 
-  const [activeTab, setActiveTab] = useState<Admin1Tab>('dashboard');
+export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
+  const { profile, logout } = useAuth();
+  const meta = HOD_ROLE_META[hodRole];
+
+  const [activeTab, setActiveTab] = useState<HodTab>('dashboard');
   const [complaints, setComplaints] = useState<ComplaintRecord[]>([]);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [selectedComplaintId, setSelectedComplaintId] = useState<string | null>(null);
@@ -80,11 +90,11 @@ export const Admin1Dashboard: React.FC = () => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
-  // Privacy-safe subscriptions: NEVER touches `users` or `complaintPrivateLinks`
+  // Privacy-safe & category-isolated real-time subscription (single equality filter for Spark plan)
   useEffect(() => {
     const complaintsQ = query(
       collection(db, 'complaints'),
-      where('isRemoved', '==', false),
+      where('category', '==', meta.category),
       limit(250)
     );
     const unsubComplaints = onSnapshot(
@@ -92,6 +102,7 @@ export const Admin1Dashboard: React.FC = () => {
       (snap) => {
         const rows = snap.docs
           .map((d) => d.data() as ComplaintRecord)
+          .filter((c) => !c.isRemoved)
           .sort((a, b) => tsToMillis(b.createdAt) - tsToMillis(a.createdAt));
         setComplaints(rows);
       },
@@ -100,7 +111,7 @@ export const Admin1Dashboard: React.FC = () => {
 
     const notifQ = query(
       collection(db, 'notifications'),
-      where('targetRole', '==', 'admin1'),
+      where('targetRole', '==', hodRole),
       limit(100)
     );
     const unsubNotifs = onSnapshot(
@@ -118,9 +129,8 @@ export const Admin1Dashboard: React.FC = () => {
       unsubComplaints();
       unsubNotifs();
     };
-  }, []);
+  }, [hodRole, meta.category]);
 
-  // Load selected complaint timeline (zero PII)
   useEffect(() => {
     if (!selectedComplaintId) {
       setSelectedTimeline([]);
@@ -130,7 +140,7 @@ export const Admin1Dashboard: React.FC = () => {
     const histQ = query(
       collection(db, 'complaintHistory'),
       where('complaintId', '==', selectedComplaintId),
-      limit(50)
+      limit(60)
     );
     const unsub = onSnapshot(
       histQ,
@@ -146,7 +156,7 @@ export const Admin1Dashboard: React.FC = () => {
         setLoadingTimeline(false);
         console.warn('Unable to load complaint timeline:', err);
         setActionError(
-          'Unable to load workflow timeline. If your session expired or was signed out in another tab, please sign in again.'
+          'Unable to load workflow timeline. Please ensure your session is active and retry.'
         );
       }
     );
@@ -157,15 +167,15 @@ export const Admin1Dashboard: React.FC = () => {
     const total = complaints.length;
     const newCount = complaints.filter(
       (c) =>
-        c.currentHandlerRole === 'admin1' &&
         !isTerminalStatus(c.status) &&
-        !c.adminAcknowledged &&
-        c.escalationStatus !== 'Escalated'
+        !isAwaitingStudentConfirmation(c) &&
+        (!c.hodAcknowledged || c.status === 'Reopened / Pending')
     ).length;
     const pending = complaints.filter((c) => isPendingStatus(c.status)).length;
     const inProcess = complaints.filter((c) => c.status === 'In Process').length;
     const solved = complaints.filter((c) => isResolvedStatus(c.status)).length;
-    return { total, newCount, pending, inProcess, solved };
+    const forwarded = complaints.filter((c) => c.forwardedToPrincipal === true).length;
+    return { total, newCount, pending, inProcess, solved, forwarded };
   }, [complaints]);
 
   const unreadCount = useMemo(
@@ -180,22 +190,19 @@ export const Admin1Dashboard: React.FC = () => {
 
   const recordedViewIdsRef = useRef<Set<string>>(new Set());
 
-  // Automatically record Admin 1 view timestamp once per ticket when Admin 1 opens an unviewed ticket
   useEffect(() => {
     if (
       selectedComplaint &&
-      selectedComplaint.admin1Viewed !== true &&
-      selectedComplaint.currentHandlerRole === 'admin1' &&
-      selectedComplaint.escalationStatus !== 'Escalated' &&
+      selectedComplaint.hodViewed !== true &&
       !isTerminalStatus(selectedComplaint.status) &&
       !recordedViewIdsRef.current.has(selectedComplaint.complaintId)
     ) {
       recordedViewIdsRef.current.add(selectedComplaint.complaintId);
-      void recordAdmin1Viewed(selectedComplaint).catch((err) => {
-        console.warn('Unable to record Admin 1 view timestamp:', err);
+      void recordHodViewed(selectedComplaint, hodRole).catch((err) => {
+        console.warn('Unable to record HOD view timestamp:', err);
       });
     }
-  }, [selectedComplaint]);
+  }, [selectedComplaint, hodRole]);
 
   const openComplaintDetail = (complaintId: string) => {
     setSelectedComplaintId(complaintId);
@@ -209,15 +216,14 @@ export const Admin1Dashboard: React.FC = () => {
     setActionSuccess(null);
   };
 
-  const getFilteredList = (tab: Admin1Tab): ComplaintRecord[] => {
+  const getFilteredList = (tab: HodTab): ComplaintRecord[] => {
     let base = complaints;
     if (tab === 'new') {
       base = complaints.filter(
         (c) =>
-          c.currentHandlerRole === 'admin1' &&
           !isTerminalStatus(c.status) &&
-          !c.adminAcknowledged &&
-          c.escalationStatus !== 'Escalated'
+          !isAwaitingStudentConfirmation(c) &&
+          (!c.hodAcknowledged || c.status === 'Reopened / Pending')
       );
     } else if (tab === 'pending') {
       base = complaints.filter((c) => isPendingStatus(c.status));
@@ -225,14 +231,8 @@ export const Admin1Dashboard: React.FC = () => {
       base = complaints.filter((c) => c.status === 'In Process');
     } else if (tab === 'solved') {
       base = complaints.filter((c) => isResolvedStatus(c.status));
-    } else if (tab === 'forward') {
-      base = complaints.filter(
-        (c) =>
-          !isTerminalStatus(c.status) &&
-          c.currentHandlerRole === 'admin1' &&
-          !c.forwardedToAdmin2 &&
-          c.escalationStatus !== 'Escalated'
-      );
+    } else if (tab === 'forwarded') {
+      base = complaints.filter((c) => c.forwardedToPrincipal === true);
     }
 
     if (!searchQuery.trim()) return base;
@@ -241,7 +241,6 @@ export const Admin1Dashboard: React.FC = () => {
       (c) =>
         c.ticketNumber.toLowerCase().includes(q) ||
         c.title.toLowerCase().includes(q) ||
-        c.category.toLowerCase().includes(q) ||
         c.location.toLowerCase().includes(q)
     );
   };
@@ -253,9 +252,11 @@ export const Admin1Dashboard: React.FC = () => {
     setActionError(null);
     setActionSuccess(null);
     try {
-      await acknowledgeComplaintByAdmin1(selectedComplaint, ackRemarks);
+      await acknowledgeComplaintByHod(selectedComplaint, hodRole, ackRemarks);
       setAckRemarks('');
-      setActionSuccess('Complaint acknowledged by Admin 1. In-app notification sent to Student.');
+      setActionSuccess(
+        `Complaint acknowledged by ${meta.label}. Notification sent to Student.`
+      );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to acknowledge complaint.');
     } finally {
@@ -270,10 +271,10 @@ export const Admin1Dashboard: React.FC = () => {
     setActionError(null);
     setActionSuccess(null);
     try {
-      await updateComplaintStatus(selectedComplaint, 'admin1', statusChoice, statusRemarks);
+      await updateComplaintStatus(selectedComplaint, hodRole, statusChoice, statusRemarks);
       setStatusRemarks('');
       setActionSuccess(
-        `Complaint status updated to ${statusChoice}. In-app notification sent to Student.`
+        `Complaint status updated to ${statusChoice}. Notification sent to Student.`
       );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to update status.');
@@ -282,36 +283,43 @@ export const Admin1Dashboard: React.FC = () => {
     }
   };
 
-  const handleDirectSolve = async (e: React.FormEvent) => {
+  const handleMarkSolved = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedComplaint) return;
     setActionBusy(true);
     setActionError(null);
     setActionSuccess(null);
     try {
-      await resolveComplaintDirectly(selectedComplaint, 'admin1', resolutionText);
+      await resolveComplaintDirectly(selectedComplaint, hodRole, resolutionText);
       setResolutionText('');
       setActionSuccess(
-        'Complaint marked as Resolved. In-app notifications sent to Student, Admin 2, and Management.'
+        'Complaint marked as Solved. The student has been notified to confirm resolution or request reopening.'
       );
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to resolve complaint.');
+      setActionError(err instanceof Error ? err.message : 'Unable to mark complaint Solved.');
     } finally {
       setActionBusy(false);
     }
   };
 
-  const handleForwardToAdmin2 = async (e: React.FormEvent) => {
+  const handleForwardToPrincipal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedComplaint) return;
     setActionBusy(true);
     setActionError(null);
     setActionSuccess(null);
     try {
-      await forwardComplaintToAdmin2(selectedComplaint, forwardReason, forwardNote);
+      await forwardComplaintToPrincipal(
+        selectedComplaint,
+        hodRole,
+        forwardReason,
+        forwardNote
+      );
       setForwardReason('');
       setForwardNote('');
-      setActionSuccess('Complaint forwarded to Admin 2. In-app notifications sent.');
+      setActionSuccess(
+        'Complaint forwarded to the Principal with your mandatory reason. Notifications dispatched.'
+      );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to forward complaint.');
     } finally {
@@ -323,22 +331,22 @@ export const Admin1Dashboard: React.FC = () => {
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
     {
       id: 'new',
-      label: 'New Complaints',
+      label: 'Action Required',
       icon: <Inbox className="w-4 h-4" />,
       badgeCount: counts.newCount,
     },
-    { id: 'all', label: 'All Assigned Complaints', icon: <FolderOpen className="w-4 h-4" /> },
-    { id: 'pending', label: 'Pending', icon: <Clock className="w-4 h-4" /> },
+    { id: 'all', label: `${meta.category} Complaints`, icon: <FolderOpen className="w-4 h-4" /> },
+    { id: 'pending', label: 'Pending / Reopened', icon: <Clock className="w-4 h-4" /> },
     { id: 'in-process', label: 'In Process', icon: <RefreshCw className="w-4 h-4" /> },
-    { id: 'solved', label: 'Solved', icon: <CheckCircle2 className="w-4 h-4" /> },
-    { id: 'forward', label: 'Forward to Admin 2', icon: <Send className="w-4 h-4" /> },
+    { id: 'solved', label: 'Solved & Confirmed', icon: <CheckCircle2 className="w-4 h-4" /> },
+    { id: 'forwarded', label: 'Forwarded to Principal', icon: <Send className="w-4 h-4" /> },
     {
       id: 'notifications',
       label: 'Notifications',
       icon: <Bell className="w-4 h-4" />,
       badgeCount: unreadCount,
     },
-    { id: 'history', label: 'Complaint History', icon: <History className="w-4 h-4" /> },
+    { id: 'history', label: 'Branch History', icon: <History className="w-4 h-4" /> },
   ];
 
   const renderTable = (rows: ComplaintRecord[], emptyMessage: string) => (
@@ -350,7 +358,7 @@ export const Admin1Dashboard: React.FC = () => {
           </div>
           <p className="text-sm font-bold text-[#172554]">{emptyMessage}</p>
           <p className="text-xs text-slate-500 mt-1">
-            All records reflect live privacy-safe Firestore data.
+            Only {meta.category} category complaints are shown in this branch portal.
           </p>
         </div>
       ) : (
@@ -360,7 +368,6 @@ export const Admin1Dashboard: React.FC = () => {
               <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/80 text-xs font-semibold text-slate-500">
                 <th className="py-3.5 px-4">Ticket Number</th>
                 <th className="py-3.5 px-4">Complaint Title</th>
-                <th className="py-3.5 px-4">Category</th>
                 <th className="py-3.5 px-4">Location</th>
                 <th className="py-3.5 px-4">Submitted Date</th>
                 <th className="py-3.5 px-4">Current Status</th>
@@ -376,8 +383,7 @@ export const Admin1Dashboard: React.FC = () => {
                   <td className="py-3.5 px-4 font-semibold text-[#172554] max-w-xs truncate">
                     {c.title}
                   </td>
-                  <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">{c.category}</td>
-                  <td className="py-3.5 px-4 text-xs text-slate-700 max-w-[160px] truncate">
+                  <td className="py-3.5 px-4 text-xs text-slate-700 max-w-[180px] truncate">
                     {c.location}
                   </td>
                   <td className="py-3.5 px-4 text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
@@ -386,15 +392,19 @@ export const Admin1Dashboard: React.FC = () => {
                   <td className="py-3.5 px-4">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge status={c.status} />
-                      {c.escalationStatus === 'Escalated' ? (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300">
-                          Auto-Escalated (72h)
+                      {c.status === 'Reopened / Pending' ? (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                          Reopened #{c.reopenCount || 1}
                         </span>
-                      ) : c.adminAcknowledged ? (
+                      ) : c.forwardedToPrincipal ? (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-[#7C3AED] border border-purple-200">
+                          Principal Notified
+                        </span>
+                      ) : c.hodAcknowledged ? (
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                           Acknowledged
                         </span>
-                      ) : !isTerminalStatus(c.status) && c.currentHandlerRole === 'admin1' ? (
+                      ) : !isTerminalStatus(c.status) ? (
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                           Needs Ack
                         </span>
@@ -407,7 +417,7 @@ export const Admin1Dashboard: React.FC = () => {
                       onClick={() => openComplaintDetail(c.complaintId)}
                       className="px-3.5 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-semibold hover:bg-[#172554] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      Inspect & Act
+                      Inspect &amp; Act
                     </button>
                   </td>
                 </tr>
@@ -419,11 +429,16 @@ export const Admin1Dashboard: React.FC = () => {
     </div>
   );
 
-  // Complaint Details & Workflow Action Workspace
   const renderDetailView = (c: ComplaintRecord) => {
     const isTerminal = isTerminalStatus(c.status);
-    const isEscalatedAway = c.escalationStatus === 'Escalated' || c.currentHandlerRole !== 'admin1';
-    const canAdmin1Act = !isTerminal && !isEscalatedAway;
+    const awaitingConfirm = isAwaitingStudentConfirmation(c);
+    const isWithPrincipalOrMgmt =
+      c.forwardedToPrincipal === true &&
+      (c.currentHandlerRole === 'principal' || c.currentHandlerRole === 'management') &&
+      c.status !== 'Reopened / Pending';
+    const canHodAct = !isTerminal && !awaitingConfirm && !isWithPrincipalOrMgmt;
+    const isReopened =
+      c.status === 'Reopened / Pending' || c.studentConfirmationStatus === 'Reopened';
 
     return (
       <div className="space-y-6">
@@ -433,16 +448,15 @@ export const Admin1Dashboard: React.FC = () => {
           className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F766E] hover:text-[#172554] hover:underline cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Complaint List
+          Back to {meta.category} Complaints
         </button>
 
-        {/* Privacy Notice Banner */}
         <div className="bg-gradient-to-r from-[#172554] to-[#0F766E] text-white rounded-2xl p-4 shadow-sm flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-white/10 text-[#FEF3C7] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <p className="text-xs text-teal-50 leading-relaxed">
-            <strong className="text-[#FEF3C7]">Privacy-Enforced Admin 1 View:</strong> Student personal identity (name, roll number, email) is strictly isolated by Firestore Security Rules and never loaded on this console.
+            <strong className="text-[#FEF3C7]">Privacy-Enforced {meta.label} View:</strong> Student personal identity (name, roll number, email) is strictly isolated by Firestore Security Rules and never exposed in this console.
           </p>
         </div>
 
@@ -460,7 +474,6 @@ export const Admin1Dashboard: React.FC = () => {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left: Details + Timeline */}
           <div className="lg:col-span-7 space-y-6">
             <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -472,21 +485,38 @@ export const Admin1Dashboard: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap gap-3 text-xs text-slate-500">
-                <span>Category: <strong className="text-[#172554]">{c.category}</strong></span>
+                <span>
+                  Category: <strong className="text-[#172554]">{c.category}</strong>
+                </span>
                 <span aria-hidden="true">·</span>
-                <span>Location: <strong className="text-[#172554]">{c.location}</strong></span>
+                <span>
+                  Location: <strong className="text-[#172554]">{c.location}</strong>
+                </span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums">{formatTimestamp(c.createdAt)}</span>
               </div>
 
-              {/* SLA / View / Acknowledgement Indicators */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+              {isReopened && (
+                <div className="p-4 rounded-xl bg-amber-50 border-2 border-amber-300 space-y-1">
+                  <p className="text-xs font-extrabold text-amber-900">
+                    Reopened by Student (Attempt #{c.reopenCount || 1})
+                  </p>
+                  <p className="text-xs text-amber-900/90 leading-relaxed">
+                    Student reported: &ldquo;{c.studentReopenNote || 'Complaint still not yet resolved. Please look into it.'}&rdquo;
+                  </p>
+                  <p className="text-[11px] text-amber-800 font-medium">
+                    Same Ticket ID {c.ticketNumber} remains active until resolved and confirmed by the student.
+                  </p>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                 <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
                   <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                    Admin 1 Viewed
+                    HOD Viewed
                   </p>
                   <p className="text-xs font-bold text-[#172554] mt-1">
-                    {c.admin1Viewed ? `Yes · ${formatShortDate(c.admin1ViewedAt)}` : 'Recording View...'}
+                    {c.hodViewed ? `Yes · ${formatShortDate(c.hodViewedAt)}` : 'Recording View...'}
                   </p>
                 </div>
                 <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
@@ -495,35 +525,35 @@ export const Admin1Dashboard: React.FC = () => {
                   </p>
                   <p
                     className={`text-xs font-bold mt-1 ${
-                      c.adminAcknowledged ? 'text-emerald-700' : 'text-orange-600'
+                      c.hodAcknowledged ? 'text-emerald-700' : 'text-orange-600'
                     }`}
                   >
-                    {c.adminAcknowledged
-                      ? `Acknowledged · ${formatShortDate(c.adminAcknowledgedAt)}`
-                      : 'Pending Admin 1 Acknowledgement'}
+                    {c.hodAcknowledged
+                      ? `Acknowledged · ${formatShortDate(c.hodAcknowledgedAt)}`
+                      : 'Pending Acknowledgement'}
                   </p>
                 </div>
                 <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
                   <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
-                    Escalation Mode
+                    Principal Escalation
                   </p>
                   <p
                     className={`text-xs font-bold mt-1 ${
-                      c.escalationStatus === 'Escalated' ? 'text-orange-700' : 'text-slate-700'
+                      c.forwardedToPrincipal ? 'text-[#7C3AED]' : 'text-slate-700'
                     }`}
                   >
-                    {c.escalationStatus === 'Escalated'
-                      ? 'Escalated to Admin 2'
-                      : c.adminAcknowledged
-                        ? 'Acknowledged by Admin 1'
-                        : 'Manual Escalation (Spark Free Plan)'}
+                    {c.forwardedToPrincipal ? 'Forwarded to Principal' : 'Branch Level Review'}
                   </p>
                 </div>
               </div>
 
               <div className="pt-3 border-t border-slate-100">
-                <h3 className="text-xs font-semibold text-slate-500 mb-1.5">Full Complaint Description</h3>
-                <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">{c.description}</p>
+                <h3 className="text-xs font-semibold text-slate-500 mb-1.5">
+                  Full Complaint Description
+                </h3>
+                <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                  {c.description}
+                </p>
               </div>
 
               {c.evidenceNotes && (
@@ -535,19 +565,34 @@ export const Admin1Dashboard: React.FC = () => {
 
               <ComplaintPhotoCard complaintId={c.complaintId} />
 
-              {c.approvalForwardedToAdmin1 && c.managementDecisionNotes && (
-                <div className="p-4 rounded-xl bg-[#FEF3C7]/70 border border-amber-300/70">
-                  <p className="text-xs font-bold text-[#172554]">
-                    Management Decision Forwarded via Admin 2 ({c.approvalStatus})
+              {c.principalReplyToHod && (
+                <div className="p-4 rounded-xl bg-purple-50 border border-purple-200 space-y-1">
+                  <p className="text-xs font-bold text-[#5B21B6] flex items-center gap-1.5">
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    Principal Reply &amp; Instructions
                   </p>
-                  <p className="text-sm text-slate-700 mt-1">{c.managementDecisionNotes}</p>
+                  <p className="text-sm text-slate-700 leading-relaxed">{c.principalReplyToHod}</p>
+                </div>
+              )}
+
+              {c.managementReplyToPrincipal && (
+                <div className="p-4 rounded-xl bg-[#FEF3C7]/70 border border-amber-300/70 space-y-1">
+                  <p className="text-xs font-bold text-[#172554]">
+                    Management Response ({c.approvalStatus})
+                  </p>
+                  <p className="text-sm text-slate-700">{c.managementReplyToPrincipal}</p>
                 </div>
               )}
 
               {c.resolutionDetails && (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
                   <p className="text-xs font-bold text-emerald-700">Recorded Resolution</p>
-                  <p className="text-sm text-slate-700 mt-1">{c.resolutionDetails}</p>
+                  <p className="text-sm text-slate-700">{c.resolutionDetails}</p>
+                  {isStudentConfirmedStatus(c.status) && c.studentConfirmedAt && (
+                    <p className="text-[11px] font-mono text-emerald-800 pt-1">
+                      Student confirmed on {formatTimestamp(c.studentConfirmedAt)}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -558,39 +603,48 @@ export const Admin1Dashboard: React.FC = () => {
             </div>
           </div>
 
-          {/* Right: Admin 1 Actions */}
           <div className="lg:col-span-5 space-y-5">
             {isTerminal ? (
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
-                <h3 className="text-base font-bold text-[#172554]">Ticket Closed</h3>
-                <p className="text-sm text-slate-500 mt-1">
-                  This complaint has reached a terminal state ({c.status}) and is locked against further edits.
-                </p>
-              </div>
-            ) : !canAdmin1Act ? (
-              <div className="bg-white border-2 border-orange-200 rounded-2xl p-6 shadow-sm space-y-2">
-                <h3 className="text-base font-bold text-[#172554]">
-                  {c.escalationStatus === 'Escalated'
-                    ? 'Transferred — Auto-Escalated to Admin 2 (72h)'
-                    : `Transferred — Currently With ${c.currentHandlerRole.toUpperCase()}`}
+              <div className="bg-white border border-emerald-200 rounded-2xl p-6 shadow-sm space-y-1.5">
+                <h3 className="text-base font-bold text-emerald-800">
+                  {isStudentConfirmedStatus(c.status)
+                    ? 'Closed — Confirmed by Student'
+                    : 'Ticket Closed'}
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  {c.escalationStatus === 'Escalated'
-                    ? 'This complaint was automatically transferred to Admin 2 because it was not both viewed and acknowledged within 72 hours. Admin 1 edit actions are locked.'
-                    : 'This ticket has been forwarded to Admin 2 / Management. Once Management approves and Admin 2 forwards the directive back, Admin 1 execution actions will re-activate automatically.'}
+                  {isStudentConfirmedStatus(c.status)
+                    ? 'The student selected "Complaint successfully resolved." The complete resolution history is preserved.'
+                    : `This complaint has reached status "${c.status}" and is closed.`}
+                </p>
+              </div>
+            ) : awaitingConfirm ? (
+              <div className="bg-teal-50 border-2 border-teal-200 rounded-2xl p-6 shadow-sm space-y-2">
+                <h3 className="text-base font-bold text-[#0F766E]">
+                  Marked Solved — Awaiting Student Confirmation
+                </h3>
+                <p className="text-sm text-slate-700 leading-relaxed">
+                  The student has been asked whether the issue was resolved successfully. If they report it unresolved, this same ticket will reopen automatically into your queue.
+                </p>
+              </div>
+            ) : !canHodAct ? (
+              <div className="bg-white border-2 border-purple-200 rounded-2xl p-6 shadow-sm space-y-2">
+                <h3 className="text-base font-bold text-[#172554]">
+                  Forwarded to Principal for Review
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Reason recorded: &ldquo;{c.principalForwardReason}&rdquo;. When the Principal sends instructions back to {meta.label}, your action controls will re-enable here.
                 </p>
               </div>
             ) : (
               <>
-                {/* Step 1: Approve / Acknowledge Complaint (Cancels 72h Escalation) */}
-                {!c.adminAcknowledged && (
+                {(!c.hodAcknowledged || isReopened) && (
                   <div className="bg-gradient-to-br from-teal-50/80 to-white border-2 border-[#0F766E]/40 rounded-2xl p-6 shadow-sm space-y-3">
                     <div>
                       <h3 className="text-base font-bold text-[#172554]">
-                        Step 1: Approve / Acknowledge Complaint
+                        Step 1: Acknowledge Complaint
                       </h3>
                       <p className="text-xs text-slate-600 mt-1">
-                        Explicitly acknowledges receipt and sends an in-app update to the student. Does <strong>not</strong> mark the complaint as Resolved.
+                        Confirm review of this {meta.category} issue and notify the student.
                       </p>
                     </div>
                     <form onSubmit={handleAcknowledge} className="space-y-3">
@@ -598,7 +652,7 @@ export const Admin1Dashboard: React.FC = () => {
                         type="text"
                         value={ackRemarks}
                         onChange={(e) => setAckRemarks(e.target.value)}
-                        placeholder="Optional acknowledgement remarks (e.g., Scheduled site inspection)"
+                        placeholder="Optional acknowledgement remarks (e.g., Inspected lab / classroom)"
                         className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-teal-200 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 focus:border-[#0F766E]"
                       />
                       <button
@@ -606,18 +660,17 @@ export const Admin1Dashboard: React.FC = () => {
                         disabled={actionBusy}
                         className="w-full py-2.5 px-4 rounded-xl bg-[#0F766E] text-white text-sm font-bold hover:bg-[#115E59] shadow-sm transition-colors cursor-pointer disabled:opacity-60"
                       >
-                        {actionBusy ? 'Acknowledging...' : 'Approve / Acknowledge Complaint'}
+                        {actionBusy ? 'Acknowledging...' : 'Acknowledge Complaint'}
                       </button>
                     </form>
                   </div>
                 )}
 
-                {/* Step 2: Status Management (Pending / In Process + Remarks) */}
                 <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
                   <div>
                     <h3 className="text-base font-bold text-[#172554]">Update Status &amp; Remarks</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Update status to Pending or In Process with remarks and notify the student automatically.
+                      Set status to Pending or In Process with remarks and notify the student.
                     </p>
                   </div>
                   <form onSubmit={handleStatusUpdate} className="space-y-3">
@@ -650,25 +703,21 @@ export const Admin1Dashboard: React.FC = () => {
                     <button
                       type="submit"
                       disabled={actionBusy}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-xs transition-colors cursor-pointer disabled:opacity-60"
                     >
                       {actionBusy ? 'Updating...' : `Save Status as ${statusChoice}`}
                     </button>
                   </form>
                 </div>
 
-                {/* Step 3: Direct Resolution (Universal 3-Party Resolution Emails) */}
                 <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
                   <div>
-                    <h3 className="text-base font-bold text-[#172554]">Mark as Resolved</h3>
+                    <h3 className="text-base font-bold text-[#172554]">Mark as Solved</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Closes the complaint and sends in-app notifications to Student, Admin 2, and Management.
+                      Records your resolution details and prompts the student to confirm resolution.
                     </p>
                   </div>
-                  <form onSubmit={handleDirectSolve} className="space-y-3">
-                    <label className="block text-xs font-semibold text-[#172554]">
-                      Resolution Remarks <span className="text-rose-600">*</span>
-                    </label>
+                  <form onSubmit={handleMarkSolved} className="space-y-3">
                     <textarea
                       required
                       rows={3}
@@ -676,7 +725,7 @@ export const Admin1Dashboard: React.FC = () => {
                       maxLength={BLUEPRINT_LIMITS.resolutionDetails.max}
                       value={resolutionText}
                       onChange={(e) => setResolutionText(e.target.value)}
-                      placeholder="Describe the concrete action taken to resolve this complaint..."
+                      placeholder="Describe the action taken to resolve this complaint (min 10 chars)..."
                       className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
                     />
                     <button
@@ -684,61 +733,51 @@ export const Admin1Dashboard: React.FC = () => {
                       disabled={actionBusy}
                       className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
                     >
-                      {actionBusy ? 'Saving...' : 'Mark as Resolved & Notify All'}
+                      {actionBusy ? 'Saving...' : 'Mark as Solved'}
                     </button>
                   </form>
                 </div>
 
-                {/* Step 4: Forward to Admin 2 */}
-                {!c.forwardedToAdmin2 && (
-                  <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
-                    <div>
-                      <h3 className="text-base font-bold text-[#172554]">Forward to Admin 2</h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Manually transfer to Admin 2 with reason and remarks. Sends privacy-safe alerts to Admin 2, Student, and Admin 1.
-                      </p>
-                    </div>
-                    <form onSubmit={handleForwardToAdmin2} className="space-y-3">
-                      <div>
-                        <label className="block text-xs font-semibold text-[#172554] mb-1">
-                          Forwarding Reason <span className="text-rose-600">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          minLength={BLUEPRINT_LIMITS.forwardingReason.min}
-                          maxLength={BLUEPRINT_LIMITS.forwardingReason.max}
-                          value={forwardReason}
-                          onChange={(e) => setForwardReason(e.target.value)}
-                          placeholder="e.g., Requires departmental approval or maintenance vendor"
-                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 focus:border-[#0F766E]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-[#172554] mb-1">
-                          Forwarding Remarks <span className="text-rose-600">*</span>
-                        </label>
-                        <textarea
-                          required
-                          rows={3}
-                          minLength={BLUEPRINT_LIMITS.forwardingNote.min}
-                          maxLength={BLUEPRINT_LIMITS.forwardingNote.max}
-                          value={forwardNote}
-                          onChange={(e) => setForwardNote(e.target.value)}
-                          placeholder="Add context and observations for Admin 2 (do not include student personal details)..."
-                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 focus:border-[#0F766E]"
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        disabled={actionBusy}
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#172554] text-white text-sm font-semibold hover:bg-[#0F766E] shadow-sm transition-colors cursor-pointer disabled:opacity-60"
-                      >
-                        {actionBusy ? 'Forwarding...' : 'Forward to Admin 2'}
-                      </button>
-                    </form>
+                <div className="bg-white border border-purple-200/90 rounded-2xl p-6 shadow-sm space-y-3">
+                  <div>
+                    <h3 className="text-base font-bold text-[#172554]">Forward to Principal</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Escalate this issue to the Principal with a mandatory institutional reason.
+                    </p>
                   </div>
-                )}
+                  <form onSubmit={handleForwardToPrincipal} className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#172554] mb-1">
+                        Mandatory Forwarding Reason <span className="text-rose-600">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        minLength={BLUEPRINT_LIMITS.forwardingReason.min}
+                        maxLength={BLUEPRINT_LIMITS.forwardingReason.max}
+                        value={forwardReason}
+                        onChange={(e) => setForwardReason(e.target.value)}
+                        placeholder="e.g., Requires cross-department sanction / Principal approval"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/30 focus:border-[#7C3AED]"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      maxLength={BLUEPRINT_LIMITS.forwardingNote.max}
+                      value={forwardNote}
+                      onChange={(e) => setForwardNote(e.target.value)}
+                      placeholder="Optional additional context or preliminary inspection findings..."
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/30 focus:border-[#7C3AED]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={actionBusy}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#7C3AED] text-white text-sm font-semibold hover:bg-[#6D28D9] shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      {actionBusy ? 'Forwarding...' : 'Forward to Principal'}
+                    </button>
+                  </form>
+                </div>
               </>
             )}
           </div>
@@ -749,15 +788,17 @@ export const Admin1Dashboard: React.FC = () => {
 
   return (
     <DashboardShell
-      role="admin1"
-      portalTitle="Admin 1 Operations"
-      welcomeSubtitle="Admin 1 Dashboard"
-      userName={profile?.fullName || 'Admin 1 Officer'}
+      role={hodRole}
+      portalTitle={`${meta.label} Portal`}
+      welcomeSubtitle={`${meta.department}`}
+      userName={profile?.fullName || meta.label}
       navItems={navItems}
       activeTab={activeTab}
       onTabChange={(id) => {
         setSelectedComplaintId(null);
-        setActiveTab(id as Admin1Tab);
+        setActionError(null);
+        setActionSuccess(null);
+        setActiveTab(id as HodTab);
       }}
       unreadNotifications={unreadCount}
       onOpenNotifications={() => {
@@ -784,27 +825,27 @@ export const Admin1Dashboard: React.FC = () => {
           <div className="rounded-2xl bg-gradient-to-r from-[#172554] via-[#133A5E] to-[#0F766E] p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-teal-200">
-                Admin 1 Operations Desk
+                {meta.category} Category · Single-Authority Branch Console
               </p>
               <h2 className="text-2xl font-extrabold tracking-tight mt-1">
                 {activeTab === 'dashboard'
-                  ? 'Admin 1 Overview'
+                  ? `${meta.label} Dashboard`
                   : activeTab === 'new'
-                    ? 'New Complaints'
-                    : activeTab === 'all'
-                      ? 'All Assigned Complaints'
-                      : activeTab === 'pending'
-                        ? 'Pending Complaints'
-                        : activeTab === 'in-process'
-                          ? 'In Process Complaints'
-                          : activeTab === 'solved'
-                            ? 'Solved Complaints'
-                            : activeTab === 'forward'
-                              ? 'Ready to Forward to Admin 2'
-                              : 'Complaint History'}
+                    ? 'Action Required (Unacknowledged / Reopened)'
+                    : activeTab === 'pending'
+                      ? 'Pending & Reopened Complaints'
+                      : activeTab === 'in-process'
+                        ? 'In Process Complaints'
+                        : activeTab === 'solved'
+                          ? 'Solved & Confirmed Complaints'
+                          : activeTab === 'forwarded'
+                            ? 'Forwarded to Principal'
+                            : activeTab === 'history'
+                              ? `${meta.category} Branch History`
+                              : `All ${meta.category} Complaints`}
               </h2>
-              <p className="text-xs sm:text-sm text-teal-100/90 mt-1">
-                First-level operations desk · Student identity strictly hidden by Firestore rules
+              <p className="text-xs sm:text-sm text-teal-100 mt-1">
+                Authorized exclusively for {meta.category} category complaints · Zero student PII exposed
               </p>
             </div>
             <div className="relative w-full sm:w-72 shrink-0">
@@ -820,79 +861,66 @@ export const Admin1Dashboard: React.FC = () => {
           </div>
 
           {activeTab === 'dashboard' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#172554] via-[#1E3A8A] to-[#1D4ED8] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-blue-400/30">
-                <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10" />
-                <div className="relative flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-blue-100">
-                    Total Complaints
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#172554] via-[#133A5E] to-[#0F766E] p-5 sm:p-6 text-white shadow-md border border-teal-400/30">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-teal-100">
+                    Total {meta.shortLabel}
                   </p>
                   <span className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
                     <FolderKanban className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                <p className="text-3xl font-extrabold text-white mt-3 tabular-nums">
                   {counts.total}
                 </p>
+                <p className="text-xs text-teal-100/90 mt-1">Assigned to {meta.label}</p>
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#991B1B] via-[#DC2626] to-[#EF4444] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-red-300/40">
-                <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15" />
-                <div className="relative flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-red-50">
-                    New Intake
-                  </p>
-                  <span className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
-                    <Inbox className="w-5 h-5" />
-                  </span>
-                </div>
-                <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
-                  {counts.newCount}
-                </p>
-              </div>
-
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#C2410C] via-[#EA580C] to-[#F97316] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-orange-300/40">
-                <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15" />
-                <div className="relative flex items-center justify-between gap-2">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#C2410C] via-[#EA580C] to-[#F97316] p-5 sm:p-6 text-white shadow-md border border-orange-300/40">
+                <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-orange-50">
-                    Pending
+                    Pending / Reopened
                   </p>
                   <span className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
                     <Clock className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                <p className="text-3xl font-extrabold text-white mt-3 tabular-nums">
                   {counts.pending}
                 </p>
+                <p className="text-xs text-orange-50/90 mt-1">Awaiting review or action</p>
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#075985] via-[#0284C7] to-[#0EA5E9] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-sky-300/40">
-                <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15" />
-                <div className="relative flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-sky-50">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E3A8A] via-[#2563EB] to-[#0284C7] p-5 sm:p-6 text-white shadow-md border border-blue-300/40">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-blue-50">
                     In Process
                   </p>
                   <span className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
                     <RefreshCw className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                <p className="text-3xl font-extrabold text-white mt-3 tabular-nums">
                   {counts.inProcess}
                 </p>
+                <p className="text-xs text-blue-50/90 mt-1">Currently under work</p>
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#9D174D] via-[#DB2777] to-[#EC4899] p-5 sm:p-6 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-pink-300/40 sm:col-span-2 lg:col-span-1">
-                <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/15" />
-                <div className="relative flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-pink-50">
-                    Solved
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#065F46] via-[#059669] to-[#10B981] p-5 sm:p-6 text-white shadow-md border border-emerald-300/40">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-50">
+                    Solved &amp; Confirmed
                   </p>
                   <span className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
                     <CheckCircle2 className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="relative text-4xl font-extrabold text-white mt-3 tabular-nums">
+                <p className="text-3xl font-extrabold text-white mt-3 tabular-nums">
                   {counts.solved}
+                </p>
+                <p className="text-xs text-emerald-50/90 mt-1">
+                  {counts.forwarded} forwarded to Principal
                 </p>
               </div>
             </div>
@@ -901,10 +929,8 @@ export const Admin1Dashboard: React.FC = () => {
           {renderTable(
             getFilteredList(activeTab),
             activeTab === 'new'
-              ? 'No new complaints awaiting intake.'
-              : activeTab === 'forward'
-                ? 'No unforwarded active complaints available.'
-                : 'No complaints in this view yet.'
+              ? `No pending unacknowledged or reopened complaints in ${meta.category}.`
+              : `No complaints found in ${meta.category}.`
           )}
         </div>
       )}

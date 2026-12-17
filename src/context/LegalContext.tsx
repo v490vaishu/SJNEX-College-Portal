@@ -31,7 +31,7 @@ export const LegalProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [activeLegalPage, setActiveLegalPage] = useState<LegalPageType | null>(() =>
     detectLegalPageFromLocation()
   );
-  const [returnLabel, setReturnLabel] = useState<string>('Return to SJNEX Portal');
+  const [returnLabel, setReturnLabel] = useState<string>('Return to BrightMove Portal');
 
   useEffect(() => {
     const handleRouteChange = () => {

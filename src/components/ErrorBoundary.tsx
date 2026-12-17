@@ -24,7 +24,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    console.error('SJNEX ErrorBoundary caught error:', error, errorInfo);
+    console.error('BrightMove ErrorBoundary caught error:', error, errorInfo);
   }
 
   public render(): ReactNode {
@@ -47,7 +47,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <h1 className="text-lg font-bold text-[#0B1F3A]">Security or Data Access Notice</h1>
             </div>
             <p className="text-sm text-[#64748B] leading-relaxed mb-4">
-              SJNEX encountered a protected operation error. If this was a database authorization check, verify that your email is verified and your account has the required institutional role.
+              BrightMove encountered a protected operation error. If this was a database authorization check, verify that your email is verified and your account has the required institutional role.
             </p>
             <div className="bg-[#F4F7FB] border border-[#E2E8F0] rounded-lg p-3 text-xs font-mono text-[#172B4D] break-words mb-6">
               {friendlyDetail}

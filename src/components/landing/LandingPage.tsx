@@ -18,7 +18,11 @@ import {
 import { CollegeCampusImage, CollegeLogo } from '../common/BrandAssets';
 import { FIREBASE_PROJECT_ID } from '../../firebase/config';
 import { useLegalNavigation } from '../../context/LegalContext';
-import { LoginPortalType } from '../../types/sjnex';
+import {
+  HOD_ROLES,
+  HOD_ROLE_META,
+  LoginPortalType,
+} from '../../types/sjnex';
 
 interface LandingPageProps {
   onOpenAuth: (portal: LoginPortalType, mode?: 'login' | 'register') => void;
@@ -26,38 +30,36 @@ interface LandingPageProps {
 
 const WORKFLOW_TABS = [
   {
-    id: 'main',
-    label: 'Main Approval Workflow',
-    summary: 'Used when resolution requires budget allocation, policy sign-off, or executive authorization.',
+    id: 'hod',
+    label: 'Branch HOD Resolution',
+    summary: 'Complaints route directly to the assigned Branch HOD or Others Coordinator for swift action.',
     steps: [
-      { actor: 'Student', detail: 'Submits complaint and receives unique ticket (SJNEX-2026-XXXX).' },
-      { actor: 'Admin 1', detail: 'Reviews privacy-safe details and forwards to Admin 2 with note.' },
-      { actor: 'Admin 2', detail: 'Evaluates scope and submits formal Approval Request to Management.' },
-      { actor: 'Management', detail: 'Approves or rejects with recorded decision notes (not auto-solved).' },
-      { actor: 'Admin 2', detail: 'Forwards Management decision back to Admin 1 for execution.' },
-      { actor: 'Admin 1', detail: 'Completes resolution, records proof notes, and marks ticket Solved.' },
-      { actor: 'Student', detail: 'Receives real-time notification and reviews final resolution timeline.' },
+      { actor: 'Student', detail: 'Submits grievance under Civil, CAI, CSE, ECE, CSE-DS, EEE, Mechanical, or Others.' },
+      { actor: 'Branch HOD', detail: 'Acknowledges, updates status (Pending / In Process), and marks Solved.' },
+      { actor: 'Student Confirmation', detail: 'Confirms successful resolution or reopens the same Ticket ID if unresolved.' },
     ],
   },
   {
-    id: 'directA',
-    label: 'Direct Workflow A (Admin 1)',
-    summary: 'Routine campus issues resolved immediately by Admin 1 without unnecessary escalation.',
+    id: 'principal',
+    label: 'Principal Escalation Workflow',
+    summary: 'HODs/Coordinators escalate cross-branch or unresolved matters to the Principal with a mandatory reason.',
     steps: [
-      { actor: 'Student', detail: 'Logs classroom, water, electrical, or sanitation issue.' },
-      { actor: 'Admin 1', detail: 'Moves ticket to In Process and resolves issue directly.' },
-      { actor: 'System Alerts', detail: 'Automatically notifies Student, Admin 2, and Management.' },
+      { actor: 'Student', detail: 'Submits complaint and tracks live workflow updates.' },
+      { actor: 'Branch HOD', detail: 'Reviews category ticket and forwards to Principal with a mandatory reason.' },
+      { actor: 'Principal', detail: 'Views all forwarded complaints, sends instructions to HOD, or resolves directly.' },
+      { actor: 'Student Confirmation', detail: 'Reviews final resolution and confirms closure or requests reopening.' },
     ],
   },
   {
-    id: 'directB',
-    label: 'Direct Workflow B (Admin 2)',
-    summary: 'Department-level or facility escalations within Admin 2 authority without Management approval.',
+    id: 'management',
+    label: 'Management Escalation Path',
+    summary: 'Used when matters require executive approval, budget sanction, or college-wide governance.',
     steps: [
-      { actor: 'Student', detail: 'Submits complaint and tracks live ticket status.' },
-      { actor: 'Admin 1', detail: 'Performs intake review and forwards to Admin 2.' },
-      { actor: 'Admin 2', detail: 'Executes direct resolution within authorized responsibility.' },
-      { actor: 'System Alerts', detail: 'Notifies Student, Admin 1, and Management with audit record.' },
+      { actor: 'Student', detail: 'Files grievance with unique sequential ticket number (identity protected).' },
+      { actor: 'Branch HOD', detail: 'Performs branch-level review and forwards to the Principal.' },
+      { actor: 'Principal', detail: 'Escalates to Management with justification when executive approval is required.' },
+      { actor: 'Management', detail: 'Reviews college-wide records, replies to Principal, approves/rejects, or marks Solved.' },
+      { actor: 'Student Confirmation', detail: 'Confirms resolution successfully closed or reopens the same Ticket ID.' },
     ],
   },
 ] as const;
@@ -65,7 +67,7 @@ const WORKFLOW_TABS = [
 export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
   const { openLegalPage } = useLegalNavigation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [activeWorkflow, setActiveWorkflow] = useState<'main' | 'directA' | 'directB'>('main');
+  const [activeWorkflow, setActiveWorkflow] = useState<'hod' | 'principal' | 'management'>('hod');
   const [showGuideModal, setShowGuideModal] = useState(false);
 
   const selectedWorkflow = WORKFLOW_TABS.find((w) => w.id === activeWorkflow) ?? WORKFLOW_TABS[0];
@@ -75,9 +77,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       {/* Strict 3-Zone Institutional Top Navigation */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-          <a href="#home" className="flex items-center gap-3 whitespace-nowrap shrink-0">
+          <a href="#home" className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
             <CollegeLogo size="sm" />
-            <span className="text-lg font-extrabold tracking-tight text-[#172554]">SJNEX</span>
+            <div className="leading-tight">
+              <div className="text-base font-extrabold tracking-tight">
+                <span className="text-[#172554]">Bright</span>
+                <span className="text-[#2563EB]">Move</span>
+              </div>
+              <div className="hidden sm:block text-[11px] font-semibold text-slate-500">
+                SJCET Yemmiganur
+              </div>
+            </div>
           </a>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
@@ -85,7 +95,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               Home
             </a>
             <a href="#about" className="hover:text-[#2563EB] transition-colors whitespace-nowrap shrink-0">
-              About SJNEX
+              About BrightMove
             </a>
             <a href="#how-it-works" className="hover:text-[#2563EB] transition-colors whitespace-nowrap shrink-0">
               How It Works
@@ -118,7 +128,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
           <div className="md:hidden bg-white border-t border-slate-200 px-4 py-4 space-y-1.5">
             {[
               { href: '#home', label: 'Home' },
-              { href: '#about', label: 'About SJNEX' },
+              { href: '#about', label: 'About BrightMove' },
               { href: '#how-it-works', label: 'How It Works' },
               { href: '#contact', label: 'Contact / Help' },
             ].map((link) => (
@@ -141,13 +151,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center">
               <p className="text-xs font-bold text-[#FEF3C7] tracking-wide mb-3">
-                St. John&apos;s College of Engineering and Technology · Yemmiganur
+                BrightMove · St. John&apos;s College of Engineering and Technology, Yemmiganur
               </p>
-              <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight leading-[1.12] text-white">
-                Smart College Complaint Management
+              <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight leading-[1.12] text-white">
+                BrightMove – Smart College Grievance Management
               </h1>
               <p className="mt-5 text-base sm:text-lg text-blue-100 leading-relaxed max-w-xl font-medium">
-                A Transparent, Secure and Accountable Complaint Resolution System.
+                A Transparent, Secure and Accountable Grievance Resolution System.
               </p>
               <p className="mt-3 text-sm text-blue-100/85 leading-relaxed max-w-xl">
                 Built for SJCET students, operational administrators, and college management with strict role-isolated student privacy, transactional ticket numbering, and real-time status tracking.
@@ -172,30 +182,45 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 </button>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-white/15 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-blue-100">
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth('admin1', 'login')}
-                  className="text-[#FEF3C7] hover:underline font-bold cursor-pointer"
-                >
-                  Admin 1 Login
-                </button>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth('admin2', 'login')}
-                  className="text-[#FEF3C7] hover:underline font-bold cursor-pointer"
-                >
-                  Admin 2 Login
-                </button>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth('management', 'login')}
-                  className="text-[#FEF3C7] hover:underline font-bold cursor-pointer"
-                >
-                  Management Login
-                </button>
+              <div className="mt-8 pt-6 border-t border-white/15 space-y-2.5 text-xs text-blue-100">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpenAuth('student', 'login')}
+                    className="text-[#FEF3C7] hover:underline font-bold cursor-pointer"
+                  >
+                    Student Login
+                  </button>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAuth('principal', 'login')}
+                    className="text-[#FEF3C7] hover:underline font-bold cursor-pointer"
+                  >
+                    Principal Login
+                  </button>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAuth('management', 'login')}
+                    className="text-[#FEF3C7] hover:underline font-bold cursor-pointer"
+                  >
+                    Management Login
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
+                  <span className="text-blue-200 font-semibold">Branch Portals:</span>
+                  {HOD_ROLES.map((hodRole) => (
+                    <button
+                      key={hodRole}
+                      type="button"
+                      onClick={() => onOpenAuth(hodRole, 'login')}
+                      className="text-white/95 hover:text-[#FEF3C7] hover:underline font-semibold cursor-pointer"
+                    >
+                      {HOD_ROLE_META[hodRole].label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -218,48 +243,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
         </div>
       </section>
 
-      {/* Institutional Trust Strip — Dark Vibrant Colour Boxes */}
-      <section className="bg-white border-b border-slate-200/80 shadow-2xs">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#172554] via-[#1E3A8A] to-[#1D4ED8] p-5 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-blue-400/30">
-            <div className="pointer-events-none absolute -right-5 -top-5 w-20 h-20 rounded-full bg-white/10" />
-            <p className="relative text-2xl font-extrabold text-white tabular-nums">4 Portals</p>
-            <p className="relative text-xs text-blue-100 mt-1.5 leading-relaxed">
-              Dedicated Student, Admin 1, Admin 2 &amp; Management views
-            </p>
-          </div>
-
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#059669] p-5 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-emerald-400/30">
-            <div className="pointer-events-none absolute -right-5 -top-5 w-20 h-20 rounded-full bg-white/10" />
-            <p className="relative text-2xl font-extrabold text-white tabular-nums">10 Categories</p>
-            <p className="relative text-xs text-emerald-50 mt-1.5 leading-relaxed">
-              Classroom, Lab, Hostel, Water, Transport &amp; Campus facilities
-            </p>
-          </div>
-
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#7F1D1D] via-[#B91C1C] to-[#DC2626] p-5 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-red-400/30">
-            <div className="pointer-events-none absolute -right-5 -top-5 w-20 h-20 rounded-full bg-white/10" />
-            <p className="relative text-2xl font-extrabold text-white tabular-nums">Zero PII Leak</p>
-            <p className="relative text-xs text-red-50 mt-1.5 leading-relaxed">
-              Database-enforced student identity isolation from Admin staff
-            </p>
-          </div>
-
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#713F12] via-[#854D0E] to-[#A16207] p-5 text-white shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border border-yellow-300/35">
-            <div className="pointer-events-none absolute -right-5 -top-5 w-20 h-20 rounded-full bg-white/10" />
-            <p className="relative text-2xl font-extrabold text-[#FEF3C7] tabular-nums">₹0 Budget</p>
-            <p className="relative text-xs text-amber-50 mt-1.5 leading-relaxed">
-              Spark free-tier Firebase Auth &amp; Firestore architecture
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* How SJNEX Works — Interactive Workflow Paths */}
+      {/* How BrightMove Works — Interactive Workflow Paths */}
       <section id="how-it-works" className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-16 w-full">
         <div className="max-w-2xl mb-8">
           <p className="text-xs font-bold text-[#2563EB] mb-1.5">Structured Resolution Paths</p>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#172554]">How SJNEX Works</h2>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#172554]">How BrightMove Works</h2>
           <p className="text-sm text-slate-600 mt-2 leading-relaxed">
             Every grievance follows a documented institutional workflow. Routine complaints resolve directly without delay, while major escalations pass through formal Management approval before final execution.
           </p>
@@ -347,7 +335,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 </div>
                 <h3 className="text-base font-bold text-white">01. Student Portal</h3>
                 <p className="text-sm text-blue-100 mt-2 leading-relaxed">
-                  Raise campus grievances with automatic sequential ticket generation, view real-time notifications, and follow a live vertical resolution timeline.
+                  Submit grievances across all 8 campus categories, track live progress, and confirm final resolution or reopen the same Ticket ID if unresolved.
                 </p>
               </div>
               <button
@@ -359,45 +347,50 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               </button>
             </div>
 
-            {/* Admin 1: Deep Dark Emerald Green */}
+            {/* Branch HOD / Coordinator Consoles: Deep Dark Emerald Green */}
             <div className="relative overflow-hidden bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#047857] text-white border border-emerald-400/35 rounded-2xl p-6 flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
               <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10" />
               <div className="relative">
                 <div className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shadow-xs mb-4">
                   <ClipboardCheck className="w-5 h-5" />
                 </div>
-                <h3 className="text-base font-bold text-white">02. Admin 1 Console</h3>
+                <h3 className="text-base font-bold text-white">02. Branch HOD &amp; Coordinator</h3>
                 <p className="text-sm text-emerald-50 mt-2 leading-relaxed">
-                  First-level intake and operations desk. Resolves routine complaints directly or forwards escalated cases to Admin 2 without ever seeing student personal identity.
+                  Eight isolated branch portals (Civil, CAI, CSE, ECE, CSE-DS, EEE, Mechanical, Others). Each HOD reviews only their assigned category without student PII.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onOpenAuth('admin1', 'login')}
-                className="relative mt-6 text-xs font-bold text-[#FEF3C7] hover:text-white hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-              >
-                Admin 1 Login <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              <div className="relative mt-5 flex flex-wrap gap-1.5">
+                {HOD_ROLES.map((hodRole) => (
+                  <button
+                    key={hodRole}
+                    type="button"
+                    onClick={() => onOpenAuth(hodRole, 'login')}
+                    className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold text-[#FEF3C7] cursor-pointer transition-colors"
+                  >
+                    {HOD_ROLE_META[hodRole].shortLabel}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Admin 2: Deep Dark Pink / Magenta */}
+            {/* Principal Console: Deep Dark Pink / Magenta */}
             <div className="relative overflow-hidden bg-gradient-to-br from-[#831843] via-[#9D174D] to-[#BE185D] text-white border border-pink-400/35 rounded-2xl p-6 flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
               <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10" />
               <div className="relative">
                 <div className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shadow-xs mb-4">
                   <Building2 className="w-5 h-5" />
                 </div>
-                <h3 className="text-base font-bold text-white">03. Admin 2 Console</h3>
+                <h3 className="text-base font-bold text-white">03. Principal Console</h3>
                 <p className="text-sm text-pink-50 mt-2 leading-relaxed">
-                  Handles forwarded issues, resolves matters within department authority, submits formal Management approval requests, and relays approved directives back to Admin 1.
+                  Reviews only HOD-forwarded complaints across all eight categories, issues instructions back to HODs, resolves cases, or forwards to Management.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => onOpenAuth('admin2', 'login')}
+                onClick={() => onOpenAuth('principal', 'login')}
                 className="relative mt-6 text-xs font-bold text-[#FEF3C7] hover:text-white hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
-                Admin 2 Login <ArrowRight className="w-3.5 h-3.5" />
+                Principal Login <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
@@ -410,7 +403,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 </div>
                 <h3 className="text-base font-bold text-white">04. Management Suite</h3>
                 <p className="text-sm text-orange-50 mt-2 leading-relaxed">
-                  Executive governance console with live analytics, exclusive student identity lookup, approval decisions, immutable audit logs, soft-removal control, and staff provisioning.
+                  College-wide console across all eight categories with student identity lookup, branch reports, Principal replies, approvals, audit logs, and role slot control.
                 </p>
               </div>
               <button
@@ -434,7 +427,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               Database-Enforced Student Confidentiality
             </h2>
             <p className="text-sm text-slate-600 mt-3 leading-relaxed">
-              Privacy in SJNEX is never a cosmetic frontend toggle. Student identity records are stored in separate collections (<span className="font-mono text-xs text-[#172554]">users</span> and <span className="font-mono text-xs text-[#172554]">complaintPrivateLinks</span>) locked by Cloud Firestore Security Rules so Admin 1 and Admin 2 receive <span className="font-mono text-xs text-[#172554]">PERMISSION_DENIED</span> on any direct identity lookup.
+              Privacy in BrightMove is never a cosmetic frontend toggle. Student identity records are stored in separate collections (<span className="font-mono text-xs text-[#172554]">users</span> and <span className="font-mono text-xs text-[#172554]">complaintPrivateLinks</span>) locked by Cloud Firestore Security Rules so Branch HODs/Coordinators and the Principal receive <span className="font-mono text-xs text-[#172554]">PERMISSION_DENIED</span> on any direct identity lookup.
             </p>
             <div className="mt-6 space-y-3">
               {[
@@ -488,7 +481,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               </div>
               <h3 className="relative text-sm font-bold text-white">Sequential Ticket Ledger</h3>
               <p className="relative text-xs text-orange-50 mt-1.5 leading-relaxed">
-                Atomic Firestore transactions generate sequential identifiers like <span className="font-mono text-[#FEF3C7] font-semibold">SJNEX-2026-0001</span> with zero collisions.
+                Atomic Firestore transactions generate sequential yearly ticket identifiers with zero collisions or duplicates.
               </p>
             </div>
 
@@ -527,7 +520,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
             <div className="relative">
               <p className="text-xs font-bold text-[#FEF3C7] mb-1">Contact &amp; Institutional Support</p>
               <h2 className="text-xl sm:text-2xl font-extrabold text-white">
-                Need Help Accessing Your SJNEX Portal?
+                Need Help Accessing Your BrightMove Portal?
               </h2>
               <p className="text-sm text-blue-100 mt-1.5 max-w-2xl leading-relaxed">
                 St. John&apos;s College of Engineering and Technology (SJCET), Yerrakota, Yemmiganur, Kurnool District, Andhra Pradesh, India. For staff provisioning or account recovery, contact the SJCET Management Office.
@@ -559,10 +552,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <CollegeLogo size="sm" />
+              <CollegeLogo size="sm" className="ring-1 ring-white/20" />
               <div>
                 <p className="text-sm font-bold text-white">
-                  SJNEX – Smart College Complaint Management &amp; Resolution System.
+                  BrightMove – Smart College Grievance Management &amp; Resolution System.
                 </p>
                 <p className="text-xs text-blue-100/80 mt-0.5">
                   St. John&apos;s College of Engineering and Technology, Yemmiganur.
@@ -606,7 +599,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
           <div className="bg-white border border-[#E2E8F0] rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
             <div className="px-6 py-4 bg-[#0B1F3A] text-white flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold">SJNEX Firebase & Application Setup Guide</h3>
+                <h3 className="text-base font-bold">BrightMove Firebase &amp; Application Setup Guide</h3>
                 <p className="text-xs text-[#F5E6B3]">
                   Connected Project: {FIREBASE_PROJECT_ID} · Strict ₹0 Free-Tier Policy
                 </p>
@@ -622,20 +615,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
             </div>
             <div className="p-6 overflow-y-auto space-y-3 text-xs sm:text-sm text-[#172B4D]">
               {[
-                'Step 1: Verified existing Firebase project sjnex-1a8b9 without creating a second project or upgrading to Blaze.',
+                `Step 1: Verified connected Firebase project (${FIREBASE_PROJECT_ID}) without creating a second project or upgrading to Blaze.`,
                 'Step 2: Connected Cloud Firestore via firebase-applet-config.json with explicit database ID and startup connectivity validation.',
                 'Step 3: Firebase Authentication configured for Email/Password (ensure Email/Password sign-in is enabled in Firebase Console → Authentication → Sign-in method) and Google Sign-In.',
                 'Step 4: Collections modeled in Cloud Firestore: roleSlots, users, userRoles, complaints, complaintHistory, complaintPrivateLinks, counters, approvalRequests, notifications, auditLogs, emailLogs, complaintPhotos, and userPhotos.',
                 'Step 5: Deployed hardened Firestore Security Rules via free-tier DeployRules workflow and verified with @firebase/eslint-plugin-security-rules.',
                 'Step 6: Single-field equality queries prevent missing composite index errors; optional composite indexes are documented in firestore.indexes.json.',
                 'Step 7: Zero hardcoded admin emails. Register the first authorized Management account once via /management-login → Secure Initial Management Setup (stored atomically in /roleSlots/management).',
-                'Step 8: Register the first Admin 1 email via /admin1-login and the first Admin 2 email independently via /admin2-login (or initialize vacant Admin 1/2 slots from Management → Staff & Roles).',
+                'Step 8: Register each Branch HOD/Coordinator independently (/civil-hod-login, /cai-hod-login, /cse-hod-login, /ece-hod-login, /cse-ds-hod-login, /eee-hod-login, /mechanical-hod-login, /others-coordinator-login) and /principal-login (or provision vacant slots from Management → Staff & Roles).',
                 'Step 9: Test Student registration at /student-login with College Email (@sjcet.ac.in), verify email via link, and confirm student-only role assignment.',
-                'Step 10: Verify strict route isolation across /student-dashboard, /admin1-dashboard, /admin2-dashboard, and /management-dashboard — unauthorized emails and direct URL visits are blocked.',
-                'Step 11: Test Direct Workflow A, Direct Workflow B, and the full Main Approval Workflow (Student → Admin 1 → Admin 2 → Management → Admin 2 → Admin 1 → Solved).',
-                'Step 12: Verify Admin 1 and Admin 2 are denied access to users and complaintPrivateLinks by Firestore rules.',
-                'Step 13: Confirm real-time Firestore notification bell updates and unread counts across all four dashboards.',
-                'Step 14: Paid-billing features intentionally disabled under ₹0 policy: Firebase Storage binary photo uploads (replaced with structured Evidence Notes) and paid Cloud Functions SMTP email dispatch (recorded transparently in emailLogs as pending_free_tier).',
+                'Step 10: Verify strict route isolation across Student, all 8 Branch HOD/Coordinator portals, Principal, and Management — unauthorized emails and direct URL visits are blocked.',
+                'Step 11: Test Branch HOD resolution, Principal forwarding & instructions, Management escalation, and Student Resolution Confirmation (reopening preserves the exact same Ticket ID and full history).',
+                'Step 12: Verify Branch HODs/Coordinators and the Principal are denied access to users and complaintPrivateLinks by Firestore rules.',
+                'Step 13: Confirm real-time Firestore notification bell updates and unread counts across all portals.',
+                'Step 14: Paid-billing features intentionally disabled under ₹0 policy: Firebase Storage binary photo uploads (replaced with compressed Firestore image records & Evidence Notes) and paid Cloud Functions SMTP email dispatch (recorded transparently in emailLogs as pending_free_tier).',
               ].map((line) => (
                 <div key={line} className="p-3 rounded-lg bg-[#F4F7FB] border border-[#E2E8F0] leading-relaxed">
                   {line}

@@ -47,9 +47,8 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
             >
               Terms &amp; Conditions
             </button>
-            <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200">
+            <div className="flex items-center pl-2 border-l border-slate-200">
               <CollegeLogo size="sm" />
-              <span className="text-xs font-extrabold text-[#172554]">SJNEX</span>
             </div>
           </div>
         </div>
@@ -67,7 +66,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 St. John&apos;s College of Engineering and Technology (SJCET)
               </p>
               <p className="text-xs text-slate-300">
-                SJNEX – Smart College Complaint Management &amp; Resolution System
+                BrightMove – Smart College Grievance Management &amp; Resolution System
               </p>
             </div>
           </div>
@@ -75,9 +74,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
             Privacy Policy
           </h1>
           <p className="text-sm sm:text-base text-slate-200 mt-3 max-w-3xl leading-relaxed">
-            This Privacy Policy explains what student information is collected in SJNEX, why it is
-            needed, how it is isolated and protected at the database level, and who is authorized to
-            view it across SJCET Yemmiganur.
+            This Privacy Policy explains what student information is collected in BrightMove, why it
+            is needed, how it is isolated and protected at the database level, and who is authorized
+            to view it across SJCET Yemmiganur.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-5 text-xs text-slate-200">
             <span>
@@ -109,7 +108,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   { id: 'collected', label: '1. Student Information Collected & Why' },
                   { id: 'storage', label: '2. Storage & Database Protection' },
                   { id: 'management-only', label: '3. Management-Only Identity Access' },
-                  { id: 'admin-isolation', label: '4. Zero Access for Admin 1 & Admin 2' },
+                  { id: 'admin-isolation', label: '4. Zero Access for HODs & Principal' },
                   { id: 'workflow-records', label: '5. Complaints, Notifications & Audit Logs' },
                   { id: 'usage-rights', label: '6. How Student Data Is Used & Protected' },
                 ].map((item) => (
@@ -130,7 +129,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 Core Confidentiality Promise
               </div>
               <p className="text-xs text-slate-200 leading-relaxed">
-                Admin 1 and Admin 2 resolve campus issues using only the ticket number, category,
+                Branch HODs/Coordinators and the Principal resolve campus issues using only the ticket number, category,
                 location, and issue description. They can never view your name, roll number, or email
                 address.
               </p>
@@ -160,7 +159,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 </h2>
               </div>
               <p className="text-sm text-slate-700 leading-relaxed mb-4">
-                SJNEX collects only the minimum institutional information needed to verify that a
+                BrightMove collects only the minimum institutional information needed to verify that a
                 complaint is filed by a genuine student of St. John&apos;s College of Engineering and
                 Technology (SJCET) and to maintain accountability:
               </p>
@@ -205,7 +204,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 <span>
                   <strong>Data Minimization Commitment:</strong> Phone numbers, residential
                   addresses, financial details, and uploaded personal media files are{' '}
-                  <strong>never collected</strong> anywhere on the SJNEX platform.
+                  <strong>never collected</strong> anywhere on the BrightMove platform.
                 </span>
               </div>
             </section>
@@ -224,8 +223,8 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 </h2>
               </div>
               <p className="text-sm text-slate-700 leading-relaxed mb-4">
-                SJNEX uses a split-collection privacy architecture powered by Firebase Authentication
-                and Cloud Firestore with strict server-side Security Rules:
+                BrightMove uses a split-collection privacy architecture powered by Firebase
+                Authentication and Cloud Firestore with strict server-side Security Rules:
               </p>
               <ul className="space-y-2.5 text-sm text-slate-700">
                 {[
@@ -280,13 +279,13 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   <EyeOff className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-white">
-                  4. Admin 1 and Admin 2 Never Access Student Personal Information
+                  4. Branch HODs/Coordinators and Principal Never Access Student Personal Information
                 </h2>
               </div>
               <p className="text-sm text-slate-200 leading-relaxed">
                 To ensure impartial, bias-free campus complaint resolution,{' '}
                 <strong className="text-[#FEF3C7]">
-                  Admin 1 and Admin 2 must never access student personal information
+                  Branch HODs/Coordinators and the Principal must never access student personal information
                 </strong>
                 . This protection is not merely hidden in the user interface—it is enforced directly
                 by Cloud Firestore Security Rules:
@@ -295,7 +294,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 <li className="flex items-start gap-2.5">
                   <Lock className="w-4 h-4 text-[#FEF3C7] shrink-0 mt-1" />
                   <span>
-                    Any attempt by Admin 1 or Admin 2 to read the <span className="font-mono text-xs text-[#FEF3C7]">users</span> or{' '}
+                    Any attempt by a Branch HOD/Coordinator or the Principal to read the <span className="font-mono text-xs text-[#FEF3C7]">users</span> or{' '}
                     <span className="font-mono text-xs text-[#FEF3C7]">complaintPrivateLinks</span>{' '}
                     collections is automatically rejected with <span className="font-mono text-xs text-[#FEF3C7]">PERMISSION_DENIED</span>.
                   </span>
@@ -303,10 +302,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 <li className="flex items-start gap-2.5">
                   <Lock className="w-4 h-4 text-[#FEF3C7] shrink-0 mt-1" />
                   <span>
-                    Admin 1 and Admin 2 view only the ticket number (e.g.,{' '}
-                    <span className="font-mono text-xs text-[#FEF3C7]">SJNEX-2026-0001</span>),
-                    category, campus location, issue description, and workflow history needed to fix
-                    the problem.
+                    Branch HODs/Coordinators and the Principal view only the unique sequential ticket number, category,
+                    campus location, issue description, and workflow history needed to fix the
+                    problem.
                   </span>
                 </li>
               </ul>
@@ -330,8 +328,8 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   <h3 className="font-bold text-[#172554] text-sm">Complaints &amp; Workflow History</h3>
                   <p className="text-slate-600 mt-0.5">
                     Every submitted complaint receives a unique sequential ticket number and an
-                    append-only timeline recording each genuine stage (Submitted, Admin 1 Review,
-                    Forwarded to Admin 2, Management Approval, In Process, Solved, or Removed).
+                    append-only timeline recording each genuine stage (Submitted, HOD Review,
+                    Forwarded to Principal, Management Review, In Process, Solved, Student Confirmation or Reopening, or Removed).
                     Complaints cannot be permanently deleted; only Management may soft-remove a
                     complaint with a mandatory written reason.
                   </p>
@@ -372,7 +370,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               <ul className="space-y-2.5 text-sm text-slate-700 leading-relaxed">
                 {[
                   'Institutional Purpose Only: Student records are used solely to operate the SJCET campus grievance resolution workflow, verify authenticity, and uphold fair institutional governance.',
-                  'Zero Third-Party Commercial Sharing: SJNEX never sells, rents, or shares student personal information with advertisers, external marketers, or unauthorized third parties.',
+                  'Zero Third-Party Commercial Sharing: BrightMove never sells, rents, or shares student personal information with advertisers, external marketers, or unauthorized third parties.',
                   'Student Account Control: Students may review and update their academic profile details, verify their institutional email, and change their account password directly inside the Student Dashboard.',
                   'Questions & Data Concerns: For privacy inquiries, account deactivation questions, or identity verification requests, students may contact the SJCET Management Office, Yemmiganur.',
                 ].map((item) => (
@@ -410,7 +408,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       <footer className="bg-[#172554] text-slate-300 border-t border-white/10 mt-12">
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
           <p className="text-white font-semibold">
-            SJNEX · St. John&apos;s College of Engineering and Technology, Yemmiganur
+            BrightMove · St. John&apos;s College of Engineering and Technology, Yemmiganur
           </p>
           <p className="text-[#FEF3C7]">Privacy Policy · Version {LEGAL_POLICY_VERSION}</p>
         </div>

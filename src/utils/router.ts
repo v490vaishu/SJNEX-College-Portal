@@ -1,14 +1,35 @@
 import { useCallback, useEffect, useState } from 'react';
-import { LoginPortalType, UserRoleType } from '../types/sjnex';
+import {
+  ActivePrivilegedRoleType,
+  HodRoleType,
+  LoginPortalType,
+  UserRoleType,
+  isActivePrivilegedRole,
+  isHodRole,
+} from '../types/sjnex';
 
 export type AppRoute =
   | '/'
   | '/student-login'
   | '/student-dashboard'
-  | '/admin1-login'
-  | '/admin1-dashboard'
-  | '/admin2-login'
-  | '/admin2-dashboard'
+  | '/civil-hod-login'
+  | '/civil-hod-dashboard'
+  | '/cai-hod-login'
+  | '/cai-hod-dashboard'
+  | '/cse-hod-login'
+  | '/cse-hod-dashboard'
+  | '/ece-hod-login'
+  | '/ece-hod-dashboard'
+  | '/cse-ds-hod-login'
+  | '/cse-ds-hod-dashboard'
+  | '/eee-hod-login'
+  | '/eee-hod-dashboard'
+  | '/mechanical-hod-login'
+  | '/mechanical-hod-dashboard'
+  | '/others-coordinator-login'
+  | '/others-coordinator-dashboard'
+  | '/principal-login'
+  | '/principal-dashboard'
   | '/management-login'
   | '/management-dashboard';
 
@@ -16,108 +37,160 @@ export const VALID_ROUTES: readonly AppRoute[] = [
   '/',
   '/student-login',
   '/student-dashboard',
-  '/admin1-login',
-  '/admin1-dashboard',
-  '/admin2-login',
-  '/admin2-dashboard',
+  '/civil-hod-login',
+  '/civil-hod-dashboard',
+  '/cai-hod-login',
+  '/cai-hod-dashboard',
+  '/cse-hod-login',
+  '/cse-hod-dashboard',
+  '/ece-hod-login',
+  '/ece-hod-dashboard',
+  '/cse-ds-hod-login',
+  '/cse-ds-hod-dashboard',
+  '/eee-hod-login',
+  '/eee-hod-dashboard',
+  '/mechanical-hod-login',
+  '/mechanical-hod-dashboard',
+  '/others-coordinator-login',
+  '/others-coordinator-dashboard',
+  '/principal-login',
+  '/principal-dashboard',
   '/management-login',
   '/management-dashboard',
 ] as const;
 
-const ROUTE_CHANGE_EVENT = 'sjnex:route-change';
+const ROUTE_CHANGE_EVENT = 'brightmove:route-change';
 
-export function getRoleLoginRoute(role: LoginPortalType): AppRoute {
-  switch (role) {
-    case 'student':
-      return '/student-login';
-    case 'admin1':
-      return '/admin1-login';
-    case 'admin2':
-      return '/admin2-login';
-    case 'management':
-      return '/management-login';
+const ROLE_LOGIN_ROUTES: Record<LoginPortalType, AppRoute> = {
+  student: '/student-login',
+  hod_civil: '/civil-hod-login',
+  hod_cai: '/cai-hod-login',
+  hod_cse: '/cse-hod-login',
+  hod_ece: '/ece-hod-login',
+  hod_cse_ds: '/cse-ds-hod-login',
+  hod_eee: '/eee-hod-login',
+  hod_mechanical: '/mechanical-hod-login',
+  coordinator_others: '/others-coordinator-login',
+  principal: '/principal-login',
+  management: '/management-login',
+};
+
+const ROLE_DASHBOARD_ROUTES: Record<LoginPortalType, AppRoute> = {
+  student: '/student-dashboard',
+  hod_civil: '/civil-hod-dashboard',
+  hod_cai: '/cai-hod-dashboard',
+  hod_cse: '/cse-hod-dashboard',
+  hod_ece: '/ece-hod-dashboard',
+  hod_cse_ds: '/cse-ds-hod-dashboard',
+  hod_eee: '/eee-hod-dashboard',
+  hod_mechanical: '/mechanical-hod-dashboard',
+  coordinator_others: '/others-coordinator-dashboard',
+  principal: '/principal-dashboard',
+  management: '/management-dashboard',
+};
+
+export function getRoleLoginRoute(role: UserRoleType): AppRoute {
+  if (role === 'admin1') return '/others-coordinator-login';
+  if (role === 'admin2') return '/principal-login';
+  if (role === 'student' || isActivePrivilegedRole(role)) {
+    return ROLE_LOGIN_ROUTES[role];
   }
+  return '/';
 }
 
 export function getRoleDashboardRoute(role: UserRoleType): AppRoute {
-  switch (role) {
-    case 'student':
-      return '/student-dashboard';
-    case 'admin1':
-      return '/admin1-dashboard';
-    case 'admin2':
-      return '/admin2-dashboard';
-    case 'management':
-      return '/management-dashboard';
+  if (role === 'admin1') return '/others-coordinator-dashboard';
+  if (role === 'admin2') return '/principal-dashboard';
+  if (role === 'student' || isActivePrivilegedRole(role)) {
+    return ROLE_DASHBOARD_ROUTES[role];
   }
+  return '/';
 }
 
-export function getDashboardRequiredRole(route: AppRoute): UserRoleType | null {
-  switch (route) {
-    case '/student-dashboard':
-      return 'student';
-    case '/admin1-dashboard':
-      return 'admin1';
-    case '/admin2-dashboard':
-      return 'admin2';
-    case '/management-dashboard':
-      return 'management';
-    default:
-      return null;
+export function getDashboardRequiredRole(route: AppRoute): LoginPortalType | null {
+  for (const [role, dashRoute] of Object.entries(ROLE_DASHBOARD_ROUTES) as [
+    LoginPortalType,
+    AppRoute,
+  ][]) {
+    if (dashRoute === route) return role;
   }
+  return null;
 }
 
 export function getLoginRoutePortal(route: AppRoute): LoginPortalType | null {
-  switch (route) {
-    case '/student-login':
-      return 'student';
-    case '/admin1-login':
-      return 'admin1';
-    case '/admin2-login':
-      return 'admin2';
-    case '/management-login':
-      return 'management';
-    default:
-      return null;
+  for (const [role, loginRoute] of Object.entries(ROLE_LOGIN_ROUTES) as [
+    LoginPortalType,
+    AppRoute,
+  ][]) {
+    if (loginRoute === route) return role;
   }
+  return null;
+}
+
+export function getHodLoginRoute(role: HodRoleType): AppRoute {
+  return ROLE_LOGIN_ROUTES[role];
+}
+
+export function isPrivilegedLoginPortal(
+  portal: LoginPortalType
+): portal is ActivePrivilegedRoleType {
+  return isActivePrivilegedRole(portal);
+}
+
+export function isHodPortal(portal: LoginPortalType): portal is HodRoleType {
+  return isHodRole(portal);
 }
 
 function normalizeCandidateRoute(rawPath: string): AppRoute {
   const clean = rawPath.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
   const lower = clean.toLowerCase();
 
-  // Direct canonical matches
   for (const valid of VALID_ROUTES) {
     if (lower === valid || lower.endsWith(valid)) {
       return valid;
     }
   }
 
-  // Legacy / guessed privileged URL aliases -> map safely to guarded dashboard routes
-  if (lower.endsWith('/admin1') || lower.endsWith('/admin-1')) return '/admin1-dashboard';
-  if (lower.endsWith('/admin2') || lower.endsWith('/admin-2')) return '/admin2-dashboard';
+  // Friendly short aliases -> guarded dashboard routes
+  if (lower.endsWith('/civil-hod') || lower.endsWith('/hod-civil')) return '/civil-hod-dashboard';
+  if (lower.endsWith('/cai-hod') || lower.endsWith('/hod-cai')) return '/cai-hod-dashboard';
+  if (lower.endsWith('/cse-hod') || lower.endsWith('/hod-cse')) return '/cse-hod-dashboard';
+  if (lower.endsWith('/ece-hod') || lower.endsWith('/hod-ece')) return '/ece-hod-dashboard';
+  if (lower.endsWith('/cse-ds-hod') || lower.endsWith('/hod-cse-ds')) return '/cse-ds-hod-dashboard';
+  if (lower.endsWith('/eee-hod') || lower.endsWith('/hod-eee')) return '/eee-hod-dashboard';
+  if (lower.endsWith('/mechanical-hod') || lower.endsWith('/hod-mechanical'))
+    return '/mechanical-hod-dashboard';
+  if (lower.endsWith('/others-coordinator')) return '/others-coordinator-dashboard';
+  if (lower.endsWith('/principal') || lower.endsWith('/admin2') || lower.endsWith('/admin2-dashboard'))
+    return '/principal-dashboard';
+  if (lower.endsWith('/admin2-login')) return '/principal-login';
+  if (lower.endsWith('/admin1-login')) return '/others-coordinator-login';
+  if (lower.endsWith('/admin1') || lower.endsWith('/admin1-dashboard'))
+    return '/others-coordinator-dashboard';
   if (lower.endsWith('/management') || lower.endsWith('/admin')) return '/management-dashboard';
   if (lower.endsWith('/student')) return '/student-dashboard';
 
   return '/';
 }
 
-/**
- * Detects subpath hosting prefix (e.g. "/SJNEX-College-Portal" on GitHub Pages)
- * while remaining "" when served at root "/".
- */
 function detectBasePrefix(): string {
   if (typeof window === 'undefined') return '';
   const pathname = window.location.pathname;
   const knownSuffixes = [
-    '/student-login',
-    '/student-dashboard',
+    ...VALID_ROUTES.filter((r) => r !== '/'),
+    '/civil-hod',
+    '/cai-hod',
+    '/cse-hod',
+    '/ece-hod',
+    '/cse-ds-hod',
+    '/eee-hod',
+    '/mechanical-hod',
+    '/others-coordinator',
+    '/principal',
     '/admin1-login',
     '/admin1-dashboard',
     '/admin2-login',
     '/admin2-dashboard',
-    '/management-login',
-    '/management-dashboard',
     '/admin1',
     '/admin2',
     '/management',
@@ -128,12 +201,10 @@ function detectBasePrefix(): string {
   const lower = pathname.toLowerCase();
   for (const suffix of knownSuffixes) {
     if (lower.endsWith(suffix)) {
-      const prefix = pathname.slice(0, pathname.length - suffix.length).replace(/\/+$/, '');
-      return prefix;
+      return pathname.slice(0, pathname.length - suffix.length).replace(/\/+$/, '');
     }
   }
 
-  // If served on GitHub Pages root like /SJNEX-College-Portal/
   const trimmed = pathname.replace(/\/+$/, '');
   if (trimmed && trimmed !== '/' && !VALID_ROUTES.includes(trimmed as AppRoute)) {
     return trimmed;
@@ -146,7 +217,6 @@ const APP_BASE_PREFIX = detectBasePrefix();
 export function readCurrentRoute(): AppRoute {
   if (typeof window === 'undefined') return '/';
 
-  // 1. Check GitHub Pages 404.html redirect query param (?p=/admin1-dashboard)
   const params = new URLSearchParams(window.location.search);
   const redirectedPath = params.get('p');
   if (redirectedPath) {
@@ -160,16 +230,15 @@ export function readCurrentRoute(): AppRoute {
     return resolved;
   }
 
-  // 2. Check hash-based route fallback (#/admin1-dashboard)
   if (window.location.hash && window.location.hash.startsWith('#/')) {
     return normalizeCandidateRoute(window.location.hash.slice(1));
   }
 
-  // 3. Standard pathname route
   const pathname = window.location.pathname;
-  const relative = APP_BASE_PREFIX && pathname.startsWith(APP_BASE_PREFIX)
-    ? pathname.slice(APP_BASE_PREFIX.length) || '/'
-    : pathname;
+  const relative =
+    APP_BASE_PREFIX && pathname.startsWith(APP_BASE_PREFIX)
+      ? pathname.slice(APP_BASE_PREFIX.length) || '/'
+      : pathname;
 
   return normalizeCandidateRoute(relative);
 }
@@ -187,11 +256,14 @@ export function navigateToRoute(route: AppRoute, options?: { replace?: boolean }
   try {
     if (options?.replace) {
       window.history.replaceState(null, '', targetUrl);
-    } else if (window.location.pathname !== targetUrl || window.location.search || window.location.hash) {
+    } else if (
+      window.location.pathname !== targetUrl ||
+      window.location.search ||
+      window.location.hash
+    ) {
       window.history.pushState(null, '', targetUrl);
     }
   } catch {
-    // Fallback to hash routing if history API is restricted
     window.location.hash = `#${route}`;
   }
   window.dispatchEvent(new CustomEvent(ROUTE_CHANGE_EVENT, { detail: route }));
