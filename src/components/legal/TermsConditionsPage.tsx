@@ -29,12 +29,12 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
     <div className="min-h-screen bg-[#EBF1F9] text-[#1E293B] flex flex-col">
       {/* Top Institutional Navigation Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#D4E0F0]/85 shadow-xs">
-        <div className="h-1 bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
+        <div className="h-1 bg-[linear-gradient(to_right,#2857CC,#238DBB,#128653,#D4A900,#D97324,#D92D43,#D92E7A)]" />
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#356AE6] hover:text-[#E83E8C] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#2857CC] hover:text-[#D92E7A] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
             <span className="truncate">{returnLabel}</span>
@@ -44,7 +44,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
             <button
               type="button"
               onClick={onSwitchToPrivacy}
-              className="px-3.5 py-1.5 rounded-xl border border-[#356AE6]/25 text-xs font-semibold text-[#356AE6] hover:bg-[#356AE6]/8 transition-colors cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-xl border border-[#2857CC]/25 text-xs font-semibold text-[#2857CC] hover:bg-[#2857CC]/8 transition-colors cursor-pointer whitespace-nowrap"
             >
               Privacy Policy
             </button>
@@ -101,8 +101,8 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
           {/* Quick Navigation Sidebar */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
             <div className="bg-white border border-[#D4E0F0] rounded-2xl p-5 shadow-sm overflow-hidden relative">
-              <div className="h-1 bg-[linear-gradient(to_right,#356AE6,#ED8533,#E6B800)] -mx-5 -mt-5 mb-4" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[#356AE6] mb-3">
+              <div className="h-1 bg-[linear-gradient(to_right,#2857CC,#D97324,#D4A900)] -mx-5 -mt-5 mb-4" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#2857CC] mb-3">
                 Document Sections
               </h2>
               <nav className="space-y-1 text-xs font-medium">
@@ -120,8 +120,8 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
                     href={`#${item.id}`}
                     className={`block px-3 py-2 rounded-xl transition-colors ${
                       item.id === 'misuse-disciplinary'
-                        ? 'bg-[#E53950]/12 text-[#B32438] font-bold hover:bg-[#E53950]/20'
-                        : 'text-[#1E293B] hover:bg-[#32A9D6]/12 hover:text-[#356AE6]'
+                        ? 'bg-[#D92D43]/12 text-[#9E1D2F] font-bold hover:bg-[#D92D43]/20'
+                        : 'text-[#1E293B] hover:bg-[#238DBB]/12 hover:text-[#2857CC]'
                     }`}
                   >
                     {item.label}
@@ -130,10 +130,10 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               </nav>
             </div>
 
-            <div className="bg-white border border-[#16A765]/35 rounded-2xl p-5 shadow-sm space-y-2.5 overflow-hidden relative">
-              <div className="h-1 bg-gradient-to-r from-[#16A765] to-[#32A9D6] -mx-5 -mt-5 mb-3" />
-              <div className="flex items-center gap-2 text-[#0E6F43] text-xs font-bold">
-                <ShieldCheck className="w-4 h-4 text-[#16A765] shrink-0" />
+            <div className="bg-white border border-[#128653]/35 rounded-2xl p-5 shadow-sm space-y-2.5 overflow-hidden relative">
+              <div className="h-1 bg-gradient-to-r from-[#128653] to-[#238DBB] -mx-5 -mt-5 mb-3" />
+              <div className="flex items-center gap-2 text-[#0B5D38] text-xs font-bold">
+                <ShieldCheck className="w-4 h-4 text-[#128653] shrink-0" />
                 Good-Faith Protection
               </div>
               <p className="text-xs text-[#334155] leading-relaxed">
@@ -143,7 +143,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               <button
                 type="button"
                 onClick={onSwitchToPrivacy}
-                className="w-full mt-2 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#356AE6] to-[#ED8533] text-white text-xs font-bold hover:from-[#16A765] hover:to-[#356AE6] transition-all cursor-pointer shadow-xs"
+                className="w-full mt-2 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#2857CC] to-[#D97324] text-white text-xs font-bold hover:from-[#128653] hover:to-[#2857CC] transition-all cursor-pointer shadow-xs"
               >
                 Read Privacy Policy
               </button>
@@ -157,9 +157,9 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               id="genuine-complaints"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#356AE6] to-[#32A9D6] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#2857CC] to-[#238DBB] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-[#356AE6]/10 text-[#356AE6] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#2857CC]/10 text-[#2857CC] flex items-center justify-center shrink-0">
                   <FileCheck2 className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -181,9 +181,9 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               id="false-prohibited"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#E53950] to-[#ED8533] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#D92D43] to-[#D97324] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-[#E53950]/10 text-[#B32438] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#D92D43]/10 text-[#9E1D2F] flex items-center justify-center shrink-0">
                   <Ban className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -204,9 +204,9 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               id="respectful-language"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-[linear-gradient(to_right,#E83E8C,#F2C94C)] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-[linear-gradient(to_right,#D92E7A,#EBC130)] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-[#E83E8C]/12 text-[#C22B72] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#D92E7A]/12 text-[#AD2263] flex items-center justify-center shrink-0">
                   <MessageSquareWarning className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -226,9 +226,9 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               id="account-integrity"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#32A9D6] to-[#16A765] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#238DBB] to-[#128653] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-[#32A9D6]/14 text-[#1B7CA0] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#238DBB]/14 text-[#156A8B] flex items-center justify-center shrink-0">
                   <UserX className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -249,9 +249,9 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               id="system-security"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#ED8533] to-[#E53950] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#D97324] to-[#D92D43] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-[#ED8533]/14 text-[#B85914] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#D97324]/14 text-[#A34C0F] flex items-center justify-center shrink-0">
                   <ShieldAlert className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -272,7 +272,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               className="bg-[linear-gradient(135deg,#E53950_0%,#F05B68_45%,#ED8533_100%)] text-white border border-white/25 rounded-2xl p-6 sm:p-8 shadow-md scroll-mt-24"
             >
               <div className="flex items-start gap-3.5 mb-5">
-                <div className="w-11 h-11 rounded-xl bg-[#F2C94C] text-[#3B2B00] flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-11 h-11 rounded-xl bg-[#EBC130] text-[#3B2B00] flex items-center justify-center shrink-0 shadow-xs">
                   <AlertTriangle className="w-6 h-6" />
                 </div>
                 <div>
@@ -316,7 +316,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               id="governance"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#16A765] to-[#356AE6] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#128653] to-[#2857CC] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <h2 className="text-lg font-bold text-[#1E293B] mb-3">
                 7. Institutional Governance &amp; Policy Acceptance
               </h2>
@@ -335,7 +335,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#356AE6] to-[#ED8533] text-white text-sm font-semibold hover:from-[#16A765] hover:to-[#356AE6] shadow-sm transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2857CC] to-[#D97324] text-white text-sm font-semibold hover:from-[#128653] hover:to-[#2857CC] shadow-sm transition-all cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 {returnLabel}
@@ -343,7 +343,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               <button
                 type="button"
                 onClick={onSwitchToPrivacy}
-                className="px-5 py-2.5 rounded-xl border border-[#356AE6]/30 bg-white text-sm font-semibold text-[#356AE6] hover:bg-[#356AE6]/8 transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-xl border border-[#2857CC]/30 bg-white text-sm font-semibold text-[#2857CC] hover:bg-[#2857CC]/8 transition-colors cursor-pointer"
               >
                 ← View Privacy Policy
               </button>
@@ -353,7 +353,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
       </main>
 
       {/* Footer */}
-      <footer className="bg-[linear-gradient(135deg,#356AE6,#32A9D6)] text-white/95 border-t-4 border-[#E83E8C] mt-12">
+      <footer className="bg-[linear-gradient(135deg,#2857CC,#238DBB)] text-white/95 border-t-4 border-[#D92E7A] mt-12">
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
           <p className="text-white font-semibold">
             BrightMove · St. John&apos;s College of Engineering and Technology, Yemmiganur

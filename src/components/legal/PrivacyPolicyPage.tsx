@@ -29,12 +29,12 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
     <div className="min-h-screen bg-[#EBF1F9] text-[#1E293B] flex flex-col">
       {/* Top Institutional Navigation Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#D4E0F0]/85 shadow-xs">
-        <div className="h-1 bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
+        <div className="h-1 bg-[linear-gradient(to_right,#2857CC,#238DBB,#128653,#D4A900,#D97324,#D92D43,#D92E7A)]" />
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#356AE6] hover:text-[#E83E8C] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#2857CC] hover:text-[#D92E7A] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
             <span className="truncate">{returnLabel}</span>
@@ -44,7 +44,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
             <button
               type="button"
               onClick={onSwitchToTerms}
-              className="px-3.5 py-1.5 rounded-xl border border-[#356AE6]/25 text-xs font-semibold text-[#356AE6] hover:bg-[#356AE6]/8 transition-colors cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-xl border border-[#2857CC]/25 text-xs font-semibold text-[#2857CC] hover:bg-[#2857CC]/8 transition-colors cursor-pointer whitespace-nowrap"
             >
               Terms &amp; Conditions
             </button>
@@ -101,8 +101,8 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
           {/* Quick Navigation Sidebar */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
             <div className="bg-white border border-[#D4E0F0] rounded-2xl p-5 shadow-sm overflow-hidden relative">
-              <div className="h-1 bg-[linear-gradient(to_right,#356AE6,#32A9D6,#356AE6)] -mx-5 -mt-5 mb-4" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[#356AE6] mb-3">
+              <div className="h-1 bg-[linear-gradient(to_right,#2857CC,#238DBB,#2857CC)] -mx-5 -mt-5 mb-4" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#2857CC] mb-3">
                 Policy Sections
               </h2>
               <nav className="space-y-1 text-xs font-medium">
@@ -117,7 +117,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   <a
                     key={item.id}
                     href={`#${item.id}`}
-                    className="block px-3 py-2 rounded-xl text-[#1E293B] hover:bg-[#32A9D6]/12 hover:text-[#356AE6] transition-colors"
+                    className="block px-3 py-2 rounded-xl text-[#1E293B] hover:bg-[#238DBB]/12 hover:text-[#2857CC] transition-colors"
                   >
                     {item.label}
                   </a>
@@ -138,7 +138,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               <button
                 type="button"
                 onClick={onSwitchToTerms}
-                className="w-full mt-2 py-2.5 px-3 rounded-xl bg-[#F2C94C] text-[#3B2B00] text-xs font-bold hover:bg-[#E6B800] transition-colors cursor-pointer shadow-xs"
+                className="w-full mt-2 py-2.5 px-3 rounded-xl bg-[#EBC130] text-[#3B2B00] text-xs font-bold hover:bg-[#D4A900] transition-colors cursor-pointer shadow-xs"
               >
                 Read Terms &amp; Conditions
               </button>
@@ -152,9 +152,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               id="collected"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#356AE6] to-[#32A9D6] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#2857CC] to-[#238DBB] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#356AE6]/10 text-[#356AE6] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#2857CC]/10 text-[#2857CC] flex items-center justify-center shrink-0">
                   <UserCheck className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -199,7 +199,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                     'bg-[linear-gradient(135deg,#E83E8C_0%,#F064A6_100%)] text-white border-white/25',
                     'bg-[linear-gradient(135deg,#16A765_0%,#28B982_100%)] text-white border-white/25',
                     'bg-[linear-gradient(135deg,#ED8533_0%,#F29B50_100%)] text-white border-white/25',
-                    'bg-[linear-gradient(135deg,#E6B800_0%,#F2C94C_100%)] text-[#3B2B00] border-[#C49A00]/40',
+                    'bg-[linear-gradient(135deg,#E6B800_0%,#EBC130_100%)] text-[#3B2B00] border-[#AD8800]/40',
                   ];
                   const isYellow = idx === 5;
                   return (
@@ -217,8 +217,8 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   );
                 })}
               </div>
-              <div className="p-3.5 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 flex items-start gap-2.5 text-xs text-[#0E6F43]">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#16A765]" />
+              <div className="p-3.5 rounded-xl bg-[#128653]/12 border border-[#128653]/35 flex items-start gap-2.5 text-xs text-[#0B5D38]">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#128653]" />
                 <span>
                   <strong>Data Minimization Commitment:</strong> Phone numbers, residential
                   addresses, financial details, and uploaded personal media files are{' '}
@@ -232,9 +232,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               id="storage"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#32A9D6] to-[#16A765] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#238DBB] to-[#128653] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#32A9D6]/14 text-[#1B7CA0] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#238DBB]/14 text-[#156A8B] flex items-center justify-center shrink-0">
                   <Database className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -253,7 +253,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   'Role-Based Access Control (RBAC): Authoritative roles are verified server-side via Firestore Security Rules, mathematically preventing self-escalation to staff or management roles.',
                 ].map((point) => (
                   <li key={point} className="flex items-start gap-2.5 leading-relaxed">
-                    <CheckCircle2 className="w-4 h-4 text-[#16A765] shrink-0 mt-1" />
+                    <CheckCircle2 className="w-4 h-4 text-[#128653] shrink-0 mt-1" />
                     <span>{point}</span>
                   </li>
                 ))}
@@ -265,9 +265,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               id="management-only"
               className="bg-white border border-[#D4E0F0]/70 rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-[linear-gradient(to_right,#E6B800,#ED8533)] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-[linear-gradient(to_right,#D4A900,#D97324)] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#F2C94C]/25 text-[#8A6D00] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#EBC130]/25 text-[#785E00] flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -295,7 +295,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               className="bg-[linear-gradient(135deg,#356AE6_0%,#527FEA_50%,#E83E8C_100%)] text-white border border-white/25 rounded-2xl p-6 sm:p-7 shadow-md scroll-mt-24"
             >
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#F2C94C] text-[#3B2B00] flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-10 h-10 rounded-xl bg-[#EBC130] text-[#3B2B00] flex items-center justify-center shrink-0 shadow-xs">
                   <EyeOff className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-white">
@@ -335,9 +335,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               id="workflow-records"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#356AE6] to-[#ED8533] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#2857CC] to-[#D97324] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#E83E8C]/12 text-[#C22B72] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#D92E7A]/12 text-[#AD2263] flex items-center justify-center shrink-0">
                   <Bell className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -380,9 +380,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               id="usage-rights"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#ED8533] to-[#356AE6] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#D97324] to-[#2857CC] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#ED8533]/14 text-[#B85914] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#D97324]/14 text-[#A34C0F] flex items-center justify-center shrink-0">
                   <ShieldAlert className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -397,7 +397,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   'Questions & Data Concerns: For privacy inquiries, account deactivation questions, or identity verification requests, students may contact the SJCET Management Office, Yemmiganur.',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <FileText className="w-4 h-4 text-[#356AE6] shrink-0 mt-1" />
+                    <FileText className="w-4 h-4 text-[#2857CC] shrink-0 mt-1" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -409,7 +409,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#356AE6] to-[#ED8533] text-white text-sm font-semibold hover:from-[#16A765] hover:to-[#356AE6] shadow-sm transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2857CC] to-[#D97324] text-white text-sm font-semibold hover:from-[#128653] hover:to-[#2857CC] shadow-sm transition-all cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 {returnLabel}
@@ -417,7 +417,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               <button
                 type="button"
                 onClick={onSwitchToTerms}
-                className="px-5 py-2.5 rounded-xl border border-[#E83E8C]/35 bg-white text-sm font-semibold text-[#C22B72] hover:bg-[#E83E8C]/8 transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-xl border border-[#D92E7A]/35 bg-white text-sm font-semibold text-[#AD2263] hover:bg-[#D92E7A]/8 transition-colors cursor-pointer"
               >
                 View Terms &amp; Conditions →
               </button>
@@ -427,7 +427,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       </main>
 
       {/* Footer */}
-      <footer className="bg-[linear-gradient(135deg,#356AE6,#32A9D6)] text-white/95 border-t-4 border-[#E83E8C] mt-12">
+      <footer className="bg-[linear-gradient(135deg,#2857CC,#238DBB)] text-white/95 border-t-4 border-[#D92E7A] mt-12">
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
           <p className="text-white font-semibold">
             BrightMove · St. John&apos;s College of Engineering and Technology, Yemmiganur

@@ -563,14 +563,14 @@ export const ManagementDashboard: React.FC = () => {
   };
 
   const renderComplaintsTable = (rows: ComplaintRecord[]) => (
-    <div className="bg-white border border-[#32A9D6]/25 rounded-2xl shadow-sm overflow-hidden">
-      <div className="h-1 bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
+    <div className="bg-white border border-[#238DBB]/25 rounded-2xl shadow-sm overflow-hidden">
+      <div className="h-1 bg-[linear-gradient(to_right,#2857CC,#238DBB,#128653,#D4A900,#D97324,#D92D43,#D92E7A)]" />
       {rows.length === 0 ? (
         <div className="p-12 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-[#F2C94C]/25 text-[#0E6F43] flex items-center justify-center mx-auto mb-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#EBC130]/25 text-[#0B5D38] flex items-center justify-center mx-auto mb-3">
             <FileStack className="w-6 h-6" />
           </div>
-          <p className="text-sm font-bold text-[#356AE6]">No complaints found</p>
+          <p className="text-sm font-bold text-[#2857CC]">No complaints found</p>
           <p className="text-xs text-[#475569] mt-1">
             Live Cloud Firestore complaints and Management-only identity links appear here automatically.
           </p>
@@ -579,7 +579,7 @@ export const ManagementDashboard: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#32A9D6]/20 bg-[#EBF1F9] text-xs font-bold text-[#356AE6]">
+              <tr className="border-b border-[#238DBB]/20 bg-[#EBF1F9] text-xs font-bold text-[#2857CC]">
                 <th className="py-3.5 px-4">Ticket Number</th>
                 <th className="py-3.5 px-4">Student Name</th>
                 <th className="py-3.5 px-4">Roll Number</th>
@@ -595,8 +595,8 @@ export const ManagementDashboard: React.FC = () => {
               {rows.map((c) => {
                 const identity = privateLinks.get(c.complaintId);
                 return (
-                  <tr key={c.complaintId} className="hover:bg-[#32A9D6]/8 transition-colors">
-                    <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#16A765] whitespace-nowrap">
+                  <tr key={c.complaintId} className="hover:bg-[#238DBB]/8 transition-colors">
+                    <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#128653] whitespace-nowrap">
                       {c.ticketNumber}
                     </td>
                     <td className="py-3.5 px-4 font-semibold text-[#1E293B] whitespace-nowrap">
@@ -611,7 +611,7 @@ export const ManagementDashboard: React.FC = () => {
                     <td className="py-3.5 px-4 font-medium text-[#1E293B] max-w-[200px] truncate">
                       {c.title}
                     </td>
-                    <td className="py-3.5 px-4 text-xs font-medium text-[#C22B72] whitespace-nowrap">{c.category}</td>
+                    <td className="py-3.5 px-4 text-xs font-medium text-[#AD2263] whitespace-nowrap">{c.category}</td>
                     <td className="py-3.5 px-4 text-xs font-mono tabular-nums text-[#475569] whitespace-nowrap">
                       {formatShortDate(c.createdAt)}
                     </td>
@@ -622,7 +622,7 @@ export const ManagementDashboard: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setSelectedComplaintId(c.complaintId)}
-                        className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-[#356AE6] to-[#16A765] text-white text-xs font-semibold hover:from-[#16A765] hover:to-[#C22B72] shadow-xs transition-all cursor-pointer whitespace-nowrap"
+                        className="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-[#2857CC] to-[#128653] text-white text-xs font-semibold hover:from-[#128653] hover:to-[#AD2263] shadow-xs transition-all cursor-pointer whitespace-nowrap"
                       >
                         Inspect
                       </button>
@@ -648,29 +648,29 @@ export const ManagementDashboard: React.FC = () => {
         <button
           type="button"
           onClick={() => setSelectedComplaintId(null)}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#356AE6] hover:text-[#356AE6] hover:underline cursor-pointer transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#2857CC] hover:text-[#2857CC] hover:underline cursor-pointer transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Management Console
         </button>
 
         {errorMsg && (
-          <div className="p-3.5 rounded-xl bg-[#E53950]/10 border border-[#E53950]/30 text-xs font-medium text-[#B32438]">
+          <div className="p-3.5 rounded-xl bg-[#D92D43]/10 border border-[#D92D43]/30 text-xs font-medium text-[#9E1D2F]">
             {errorMsg}
           </div>
         )}
         {successMsg && (
-          <div className="p-3.5 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 text-xs font-medium text-[#0E6F43]">
+          <div className="p-3.5 rounded-xl bg-[#128653]/12 border border-[#128653]/35 text-xs font-medium text-[#0B5D38]">
             {successMsg}
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 space-y-6">
-            <div className="bg-white border border-[#32A9D6]/25 rounded-2xl p-6 shadow-sm space-y-4">
+            <div className="bg-white border border-[#238DBB]/25 rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-mono text-sm font-bold text-[#16A765]">{c.ticketNumber}</p>
+                  <p className="font-mono text-sm font-bold text-[#128653]">{c.ticketNumber}</p>
                   <h2 className="text-xl font-extrabold text-[#1E293B] mt-1">{c.title}</h2>
                 </div>
                 <StatusBadge status={c.status} />
@@ -699,29 +699,29 @@ export const ManagementDashboard: React.FC = () => {
               <ComplaintPhotoCard complaintId={c.complaintId} />
 
               {c.resolutionDetails && (
-                <div className="p-4 rounded-xl bg-[#16A765]/10 border border-[#16A765]/30">
-                  <p className="text-xs font-bold text-[#0E6F43]">Resolution Summary</p>
+                <div className="p-4 rounded-xl bg-[#128653]/10 border border-[#128653]/30">
+                  <p className="text-xs font-bold text-[#0B5D38]">Resolution Summary</p>
                   <p className="text-sm text-[#1E293B] mt-1">{c.resolutionDetails}</p>
                 </div>
               )}
 
               {c.isRemoved && (
-                <div className="p-4 rounded-xl bg-[#E53950]/10 border border-[#E53950]/30">
-                  <p className="text-xs font-bold text-[#B32438]">Soft-Removed by Management</p>
+                <div className="p-4 rounded-xl bg-[#D92D43]/10 border border-[#D92D43]/30">
+                  <p className="text-xs font-bold text-[#9E1D2F]">Soft-Removed by Management</p>
                   <p className="text-sm text-[#1E293B] mt-1">{c.removalReason}</p>
                 </div>
               )}
             </div>
 
-            <div className="bg-white border border-[#32A9D6]/25 rounded-2xl p-6 shadow-sm">
-              <h3 className="text-base font-bold text-[#356AE6] mb-4">Complete Audit Timeline</h3>
+            <div className="bg-white border border-[#238DBB]/25 rounded-2xl p-6 shadow-sm">
+              <h3 className="text-base font-bold text-[#2857CC] mb-4">Complete Audit Timeline</h3>
               <WorkflowTimeline events={selectedTimeline} loading={loadingTimeline} />
             </div>
           </div>
 
           <div className="lg:col-span-5 space-y-5">
             {/* Management-Only Student Identity Card */}
-            <div className="bg-gradient-to-br from-[#356AE6] via-[#356AE6] to-[#32A9D6] text-white rounded-2xl p-6 shadow-md border border-[#32A9D6]/40 space-y-3">
+            <div className="bg-gradient-to-br from-[#2857CC] via-[#2857CC] to-[#238DBB] text-white rounded-2xl p-6 shadow-md border border-[#238DBB]/40 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 text-[#F2C94C]">
                   <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center">
@@ -780,7 +780,7 @@ export const ManagementDashboard: React.FC = () => {
             {/* Pending Approval Action */}
             {pendingReq && (
               <div className="bg-white border-2 border-[#D4E0F0] rounded-2xl p-6 shadow-sm space-y-3">
-                <h3 className="text-base font-bold text-[#0E6F43]">
+                <h3 className="text-base font-bold text-[#0B5D38]">
                   Pending Approval: {pendingReq.approvalCode}
                 </h3>
                 <p className="text-xs text-[#334155]">
@@ -796,14 +796,14 @@ export const ManagementDashboard: React.FC = () => {
                     }))
                   }
                   placeholder="Enter mandatory Management decision notes..."
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E6B800]/60 focus:outline-none focus:ring-2 focus:ring-[#D4E0F0]/50"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4A900]/60 focus:outline-none focus:ring-2 focus:ring-[#D4E0F0]/50"
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => void handleApprovalDecision(pendingReq, 'Approved')}
-                    className="py-2.5 px-4 rounded-xl bg-[#16A765] text-white text-xs font-bold hover:bg-[#356AE6] shadow-xs cursor-pointer disabled:opacity-60 transition-colors"
+                    className="py-2.5 px-4 rounded-xl bg-[#128653] text-white text-xs font-bold hover:bg-[#2857CC] shadow-xs cursor-pointer disabled:opacity-60 transition-colors"
                   >
                     Approve Request
                   </button>
@@ -811,7 +811,7 @@ export const ManagementDashboard: React.FC = () => {
                     type="button"
                     disabled={busy}
                     onClick={() => void handleApprovalDecision(pendingReq, 'Rejected')}
-                    className="py-2.5 px-4 rounded-xl bg-[#E53950] text-white text-xs font-bold hover:bg-[#C92A3F] shadow-xs cursor-pointer disabled:opacity-60 transition-colors"
+                    className="py-2.5 px-4 rounded-xl bg-[#D92D43] text-white text-xs font-bold hover:bg-[#B52336] shadow-xs cursor-pointer disabled:opacity-60 transition-colors"
                   >
                     Reject Request
                   </button>
@@ -821,11 +821,11 @@ export const ManagementDashboard: React.FC = () => {
 
             {/* Reply to Principal (for tickets forwarded to Principal or Management) */}
             {(c.forwardedToPrincipal || c.forwardedToManagement) && (
-              <div className="bg-white border border-[#356AE6]/25 rounded-2xl overflow-hidden shadow-sm">
-                <div className="h-1 bg-gradient-to-r from-[#ED8533] to-[#356AE6]" />
+              <div className="bg-white border border-[#2857CC]/25 rounded-2xl overflow-hidden shadow-sm">
+                <div className="h-1 bg-gradient-to-r from-[#D97324] to-[#2857CC]" />
                 <div className="p-6 space-y-3">
                   <div>
-                    <h3 className="text-base font-bold text-[#C22B72]">
+                    <h3 className="text-base font-bold text-[#AD2263]">
                       Reply / Directive to Principal
                     </h3>
                     <p className="text-xs text-[#475569] mt-0.5">
@@ -833,8 +833,8 @@ export const ManagementDashboard: React.FC = () => {
                     </p>
                   </div>
                   {c.managementReplyToPrincipal && (
-                    <div className="p-3 rounded-xl bg-[#ED8533]/10 border border-[#ED8533]/30 text-xs text-[#1E293B]">
-                      <strong className="text-[#C22B72]">Latest Management Reply:</strong>{' '}
+                    <div className="p-3 rounded-xl bg-[#D97324]/10 border border-[#D97324]/30 text-xs text-[#1E293B]">
+                      <strong className="text-[#AD2263]">Latest Management Reply:</strong>{' '}
                       {c.managementReplyToPrincipal}
                     </div>
                   )}
@@ -851,12 +851,12 @@ export const ManagementDashboard: React.FC = () => {
                         value={principalReplyText}
                         onChange={(e) => setPrincipalReplyText(e.target.value)}
                         placeholder="Enter official Management reply or guidance for the Principal..."
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#ED8533]/35 focus:outline-none focus:ring-2 focus:ring-[#ED8533]/35"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D97324]/35 focus:outline-none focus:ring-2 focus:ring-[#D97324]/35"
                       />
                       <button
                         type="submit"
                         disabled={busy}
-                        className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#ED8533] to-[#32A9D6] text-white text-xs font-bold hover:from-[#32A9D6] hover:to-[#16A765] shadow-xs cursor-pointer disabled:opacity-60 transition-all"
+                        className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#D97324] to-[#238DBB] text-white text-xs font-bold hover:from-[#238DBB] hover:to-[#128653] shadow-xs cursor-pointer disabled:opacity-60 transition-all"
                       >
                         {busy ? 'Sending...' : 'Send Reply to Principal'}
                       </button>
@@ -869,11 +869,11 @@ export const ManagementDashboard: React.FC = () => {
             {/* Management Executive Status Update & Direct Resolution */}
             {!isTerminalStatus(c.status) && (
               <>
-                <div className="bg-white border border-[#356AE6]/20 rounded-2xl overflow-hidden shadow-sm">
-                  <div className="h-1 bg-gradient-to-r from-[#E6B800] to-[#ED8533]" />
+                <div className="bg-white border border-[#2857CC]/20 rounded-2xl overflow-hidden shadow-sm">
+                  <div className="h-1 bg-gradient-to-r from-[#D4A900] to-[#D97324]" />
                   <div className="p-6 space-y-3">
                     <div>
-                      <h3 className="text-base font-bold text-[#356AE6]">
+                      <h3 className="text-base font-bold text-[#2857CC]">
                         Update Status &amp; Remarks
                       </h3>
                       <p className="text-xs text-[#475569] mt-0.5">
@@ -893,9 +893,9 @@ export const ManagementDashboard: React.FC = () => {
                             className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                               mgmtStatusChoice === st
                                 ? st === 'In Process'
-                                  ? 'bg-[#ED8533] text-white border-[#ED8533] shadow-xs'
-                                  : 'bg-[#F2C94C] text-[#3B2B00] border-[#ED8533] shadow-xs'
-                                : 'bg-[#EBF1F9] text-[#334155] border-[#D4E0F0] hover:bg-[#32A9D6]/10'
+                                  ? 'bg-[#D97324] text-white border-[#D97324] shadow-xs'
+                                  : 'bg-[#EBC130] text-[#3B2B00] border-[#D97324] shadow-xs'
+                                : 'bg-[#EBF1F9] text-[#334155] border-[#D4E0F0] hover:bg-[#238DBB]/10'
                             }`}
                           >
                             {st}
@@ -908,12 +908,12 @@ export const ManagementDashboard: React.FC = () => {
                         value={mgmtStatusRemarks}
                         onChange={(e) => setMgmtStatusRemarks(e.target.value)}
                         placeholder="Enter Management status update remarks..."
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#356AE6]/20 focus:outline-none focus:ring-2 focus:ring-[#356AE6]/25"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#2857CC]/20 focus:outline-none focus:ring-2 focus:ring-[#2857CC]/25"
                       />
                       <button
                         type="submit"
                         disabled={busy}
-                        className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#356AE6] to-[#16A765] text-white text-xs font-semibold hover:from-[#16A765] hover:to-[#C22B72] shadow-xs cursor-pointer disabled:opacity-60 transition-all"
+                        className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#2857CC] to-[#128653] text-white text-xs font-semibold hover:from-[#128653] hover:to-[#AD2263] shadow-xs cursor-pointer disabled:opacity-60 transition-all"
                       >
                         {busy ? 'Updating...' : `Save Status as ${mgmtStatusChoice}`}
                       </button>
@@ -921,11 +921,11 @@ export const ManagementDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="bg-white border border-[#16A765]/30 rounded-2xl overflow-hidden shadow-sm">
-                  <div className="h-1 bg-[#16A765]" />
+                <div className="bg-white border border-[#128653]/30 rounded-2xl overflow-hidden shadow-sm">
+                  <div className="h-1 bg-[#128653]" />
                   <div className="p-6 space-y-3">
                     <div>
-                      <h3 className="text-base font-bold text-[#0E6F43]">
+                      <h3 className="text-base font-bold text-[#0B5D38]">
                         Direct Executive Resolution
                       </h3>
                       <p className="text-xs text-[#475569] mt-0.5">
@@ -944,12 +944,12 @@ export const ManagementDashboard: React.FC = () => {
                         value={mgmtResolutionText}
                         onChange={(e) => setMgmtResolutionText(e.target.value)}
                         placeholder="Enter final Management resolution remarks..."
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#16A765]/30 focus:outline-none focus:ring-2 focus:ring-[#16A765]/30"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#128653]/30 focus:outline-none focus:ring-2 focus:ring-[#128653]/30"
                       />
                       <button
                         type="submit"
                         disabled={busy}
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#16A765] text-white text-sm font-semibold hover:bg-[#356AE6] shadow-sm cursor-pointer disabled:opacity-60 transition-colors"
+                        className="w-full py-2.5 px-4 rounded-xl bg-[#128653] text-white text-sm font-semibold hover:bg-[#2857CC] shadow-sm cursor-pointer disabled:opacity-60 transition-colors"
                       >
                         {busy ? 'Resolving...' : 'Mark as Solved & Notify Student'}
                       </button>
@@ -961,9 +961,9 @@ export const ManagementDashboard: React.FC = () => {
 
             {/* Quick link to Remove Complaint */}
             {!c.isRemoved && (
-              <div className="bg-white border border-[#E53950]/25 rounded-2xl p-5 shadow-sm flex items-center justify-between gap-3">
+              <div className="bg-white border border-[#D92D43]/25 rounded-2xl p-5 shadow-sm flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-bold text-[#B32438]">Exclusive Governance Removal</p>
+                  <p className="text-xs font-bold text-[#9E1D2F]">Exclusive Governance Removal</p>
                   <p className="text-[11px] text-[#475569]">Soft-delete with mandatory reason &amp; audit trail</p>
                 </div>
                 <button
@@ -973,7 +973,7 @@ export const ManagementDashboard: React.FC = () => {
                     setSelectedComplaintId(null);
                     setActiveTab('remove');
                   }}
-                  className="px-3.5 py-2 rounded-xl border border-[#E53950]/35 bg-[#E53950]/8 text-[#B32438] text-xs font-semibold hover:bg-[#E53950] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-2 rounded-xl border border-[#D92D43]/35 bg-[#D92D43]/8 text-[#9E1D2F] text-xs font-semibold hover:bg-[#D92D43] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Remove Ticket
                 </button>
@@ -1023,7 +1023,7 @@ export const ManagementDashboard: React.FC = () => {
         <ManagementAnalytics complaints={complaints} />
       ) : activeTab === 'approvals' ? (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-gradient-to-r from-[#ED8533] via-[#32A9D6] to-[#356AE6] p-6 text-white shadow-md border border-[#ED8533]/40">
+          <div className="rounded-2xl bg-gradient-to-r from-[#D97324] via-[#238DBB] to-[#2857CC] p-6 text-white shadow-md border border-[#D97324]/40">
             <p className="text-xs font-bold uppercase tracking-wider text-[#F2C94C]">
               Executive Authorization Desk
             </p>
@@ -1036,40 +1036,40 @@ export const ManagementDashboard: React.FC = () => {
           </div>
 
           {errorMsg && (
-            <div className="p-3.5 rounded-xl bg-[#E53950]/10 border border-[#E53950]/30 text-xs font-medium text-[#B32438]">
+            <div className="p-3.5 rounded-xl bg-[#D92D43]/10 border border-[#D92D43]/30 text-xs font-medium text-[#9E1D2F]">
               {errorMsg}
             </div>
           )}
           {successMsg && (
-            <div className="p-3.5 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 text-xs font-medium text-[#0E6F43]">
+            <div className="p-3.5 rounded-xl bg-[#128653]/12 border border-[#128653]/35 text-xs font-medium text-[#0B5D38]">
               {successMsg}
             </div>
           )}
 
           {approvals.length === 0 ? (
-            <div className="bg-white border border-[#E6B800]/45 rounded-2xl p-12 text-center shadow-sm">
-              <div className="w-12 h-12 rounded-2xl bg-[#F2C94C]/25 text-[#0E6F43] flex items-center justify-center mx-auto mb-3">
+            <div className="bg-white border border-[#D4A900]/45 rounded-2xl p-12 text-center shadow-sm">
+              <div className="w-12 h-12 rounded-2xl bg-[#EBC130]/25 text-[#0B5D38] flex items-center justify-center mx-auto mb-3">
                 <FileSignature className="w-6 h-6" />
               </div>
-              <p className="text-sm font-bold text-[#356AE6]">No approval requests submitted yet</p>
+              <p className="text-sm font-bold text-[#2857CC]">No approval requests submitted yet</p>
             </div>
           ) : (
             <div className="space-y-4">
               {approvals.map((req) => (
                 <div
                   key={req.requestId}
-                  className="bg-white border border-[#ED8533]/30 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+                  className="bg-white border border-[#D97324]/30 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow"
                 >
-                  <div className="h-1 bg-gradient-to-r from-[#E6B800] via-[#ED8533] to-[#356AE6]" />
+                  <div className="h-1 bg-gradient-to-r from-[#D4A900] via-[#D97324] to-[#2857CC]" />
                   <div className="p-6 space-y-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-mono font-bold text-[#C22B72]">{req.approvalCode}</span>
+                          <span className="font-mono font-bold text-[#AD2263]">{req.approvalCode}</span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono font-semibold text-[#16A765]">{req.ticketNumber}</span>
+                          <span className="font-mono font-semibold text-[#128653]">{req.ticketNumber}</span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-medium text-[#C22B72]">{req.category}</span>
+                          <span className="font-medium text-[#AD2263]">{req.category}</span>
                           <span aria-hidden="true">·</span>
                           <span className="font-mono tabular-nums text-[#475569]">
                             {formatTimestamp(req.createdAt)}
@@ -1080,8 +1080,8 @@ export const ManagementDashboard: React.FC = () => {
                       <StatusBadge status={req.status} />
                     </div>
 
-                    <div className="bg-[#32A9D6]/8 border border-[#32A9D6]/25 rounded-xl p-4">
-                      <p className="text-xs font-bold text-[#C22B72]">Principal Justification</p>
+                    <div className="bg-[#238DBB]/8 border border-[#238DBB]/25 rounded-xl p-4">
+                      <p className="text-xs font-bold text-[#AD2263]">Principal Justification</p>
                       <p className="text-sm text-[#1E293B] mt-1">{req.reason}</p>
                     </div>
 
@@ -1097,14 +1097,14 @@ export const ManagementDashboard: React.FC = () => {
                             }))
                           }
                           placeholder="Enter mandatory executive decision notes (budget sanctioned, conditions, or rejection reason)..."
-                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E6B800]/60 focus:outline-none focus:ring-2 focus:ring-[#D4E0F0]/50"
+                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4A900]/60 focus:outline-none focus:ring-2 focus:ring-[#D4E0F0]/50"
                         />
                         <div className="flex flex-wrap items-center gap-3">
                           <button
                             type="button"
                             disabled={busy}
                             onClick={() => void handleApprovalDecision(req, 'Approved')}
-                            className="px-4 py-2.5 rounded-xl bg-[#16A765] text-white text-xs font-bold hover:bg-[#356AE6] shadow-xs cursor-pointer disabled:opacity-60 transition-colors"
+                            className="px-4 py-2.5 rounded-xl bg-[#128653] text-white text-xs font-bold hover:bg-[#2857CC] shadow-xs cursor-pointer disabled:opacity-60 transition-colors"
                           >
                             Approve &amp; Notify Principal
                           </button>
@@ -1112,14 +1112,14 @@ export const ManagementDashboard: React.FC = () => {
                             type="button"
                             disabled={busy}
                             onClick={() => void handleApprovalDecision(req, 'Rejected')}
-                            className="px-4 py-2.5 rounded-xl bg-[#E53950] text-white text-xs font-bold hover:bg-[#C92A3F] shadow-xs cursor-pointer disabled:opacity-60 transition-colors"
+                            className="px-4 py-2.5 rounded-xl bg-[#D92D43] text-white text-xs font-bold hover:bg-[#B52336] shadow-xs cursor-pointer disabled:opacity-60 transition-colors"
                           >
                             Reject &amp; Notify Principal
                           </button>
                           <button
                             type="button"
                             onClick={() => setSelectedComplaintId(req.complaintId)}
-                            className="px-4 py-2.5 rounded-xl border border-[#356AE6]/25 bg-[#356AE6]/5 text-xs font-semibold text-[#356AE6] hover:bg-[#356AE6]/12 cursor-pointer transition-colors"
+                            className="px-4 py-2.5 rounded-xl border border-[#2857CC]/25 bg-[#2857CC]/5 text-xs font-semibold text-[#2857CC] hover:bg-[#2857CC]/12 cursor-pointer transition-colors"
                           >
                             View Complaint &amp; Student Details
                           </button>
@@ -1133,7 +1133,7 @@ export const ManagementDashboard: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedComplaintId(req.complaintId)}
-                          className="font-semibold text-[#16A765] hover:text-[#356AE6] hover:underline cursor-pointer"
+                          className="font-semibold text-[#128653] hover:text-[#2857CC] hover:underline cursor-pointer"
                         >
                           Inspect Ticket
                         </button>
@@ -1147,7 +1147,7 @@ export const ManagementDashboard: React.FC = () => {
         </div>
       ) : activeTab === 'students' ? (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-gradient-to-r from-[#32A9D6] via-[#32A9D6] to-[#356AE6] p-6 text-white shadow-md border border-[#32A9D6]/40">
+          <div className="rounded-2xl bg-gradient-to-r from-[#238DBB] via-[#238DBB] to-[#2857CC] p-6 text-white shadow-md border border-[#238DBB]/40">
             <p className="text-xs font-bold uppercase tracking-wider text-[#F2C94C]">
               Protected Student Identity Vault
             </p>
@@ -1158,8 +1158,8 @@ export const ManagementDashboard: React.FC = () => {
               Protected student records (Name, Roll Number, College Email, Department, Academic Year, Section). Phone numbers are never collected.
             </p>
           </div>
-          <div className="bg-white border border-[#32A9D6]/30 rounded-2xl shadow-sm overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-[#32A9D6] via-[#356AE6] to-[#16A765]" />
+          <div className="bg-white border border-[#238DBB]/30 rounded-2xl shadow-sm overflow-hidden">
+            <div className="h-1 bg-gradient-to-r from-[#238DBB] via-[#2857CC] to-[#128653]" />
             {studentDirectory.length === 0 ? (
               <div className="p-12 text-center text-sm text-[#475569]">
                 No registered student profiles found yet.
@@ -1168,7 +1168,7 @@ export const ManagementDashboard: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#32A9D6]/20 bg-[#EBF1F9] text-xs font-bold text-[#356AE6]">
+                    <tr className="border-b border-[#238DBB]/20 bg-[#EBF1F9] text-xs font-bold text-[#2857CC]">
                       <th className="py-3.5 px-4">Student Name</th>
                       <th className="py-3.5 px-4">Roll Number</th>
                       <th className="py-3.5 px-4">College Email (@sjcet.ac.in)</th>
@@ -1181,12 +1181,12 @@ export const ManagementDashboard: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">
                     {studentDirectory.map((stu) => (
-                      <tr key={stu.uid} className="hover:bg-[#32A9D6]/8 transition-colors">
+                      <tr key={stu.uid} className="hover:bg-[#238DBB]/8 transition-colors">
                         <td className="py-3.5 px-4 font-semibold text-[#1E293B]">{stu.fullName}</td>
-                        <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#16A765]">
+                        <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#128653]">
                           {stu.rollNumber || '—'}
                         </td>
-                        <td className="py-3.5 px-4 font-mono text-xs font-semibold text-[#C22B72]">
+                        <td className="py-3.5 px-4 font-mono text-xs font-semibold text-[#AD2263]">
                           {stu.collegeEmail || '—'}
                         </td>
                         <td className="py-3.5 px-4 font-mono text-xs text-[#475569]">{stu.email}</td>
@@ -1196,13 +1196,13 @@ export const ManagementDashboard: React.FC = () => {
                         <td className="py-3.5 px-4 text-xs whitespace-nowrap">
                           {stu.privacyPolicyAccepted && stu.termsAccepted ? (
                             <span className="inline-flex flex-col">
-                              <span className="font-semibold text-[#0E6F43]">Accepted</span>
+                              <span className="font-semibold text-[#0B5D38]">Accepted</span>
                               <span className="text-[11px] font-mono text-[#475569]">
                                 {formatShortDate(stu.policyAcceptedAt)}
                               </span>
                             </span>
                           ) : (
-                            <span className="text-[#C22B72] font-semibold">Pending Re-Confirm</span>
+                            <span className="text-[#AD2263] font-semibold">Pending Re-Confirm</span>
                           )}
                         </td>
                       </tr>
@@ -1215,7 +1215,7 @@ export const ManagementDashboard: React.FC = () => {
         </div>
       ) : activeTab === 'audit-logs' ? (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-gradient-to-r from-[#356AE6] via-[#356AE6] to-[#356AE6] p-6 text-white shadow-md border border-[#356AE6]/35">
+          <div className="rounded-2xl bg-gradient-to-r from-[#2857CC] via-[#2857CC] to-[#2857CC] p-6 text-white shadow-md border border-[#2857CC]/35">
             <p className="text-xs font-bold uppercase tracking-wider text-[#F2C94C]">
               Institutional Compliance Trail
             </p>
@@ -1226,8 +1226,8 @@ export const ManagementDashboard: React.FC = () => {
               Append-only administrative activity log protected against modification or deletion by Firestore Security Rules.
             </p>
           </div>
-          <div className="bg-white border border-[#356AE6]/25 rounded-2xl shadow-sm overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-[#356AE6] via-[#356AE6] to-[#32A9D6]" />
+          <div className="bg-white border border-[#2857CC]/25 rounded-2xl shadow-sm overflow-hidden">
+            <div className="h-1 bg-gradient-to-r from-[#2857CC] via-[#2857CC] to-[#238DBB]" />
             {auditLogs.length === 0 ? (
               <div className="p-12 text-center text-sm text-[#475569]">
                 No audit log events recorded yet.
@@ -1236,7 +1236,7 @@ export const ManagementDashboard: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#356AE6]/15 bg-[#EBF1F9] text-xs font-bold text-[#356AE6]">
+                    <tr className="border-b border-[#2857CC]/15 bg-[#EBF1F9] text-xs font-bold text-[#2857CC]">
                       <th className="py-3.5 px-4">Timestamp</th>
                       <th className="py-3.5 px-4">Actor Role</th>
                       <th className="py-3.5 px-4">Action</th>
@@ -1246,17 +1246,17 @@ export const ManagementDashboard: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-xs">
                     {auditLogs.map((log) => (
-                      <tr key={log.logId} className="hover:bg-[#356AE6]/5 transition-colors">
+                      <tr key={log.logId} className="hover:bg-[#2857CC]/5 transition-colors">
                         <td className="py-3 px-4 font-mono tabular-nums text-[#475569] whitespace-nowrap">
                           {formatTimestamp(log.createdAt)}
                         </td>
                         <td className="py-3 px-4 font-semibold text-[#1E293B] whitespace-nowrap">
                           {roleLabel(log.actorRole)}
                         </td>
-                        <td className="py-3 px-4 font-mono font-bold text-[#C22B72] whitespace-nowrap">
+                        <td className="py-3 px-4 font-mono font-bold text-[#AD2263] whitespace-nowrap">
                           {log.action}
                         </td>
-                        <td className="py-3 px-4 font-mono font-semibold text-[#16A765] whitespace-nowrap">
+                        <td className="py-3 px-4 font-mono font-semibold text-[#128653] whitespace-nowrap">
                           {log.ticketNumber || '—'}
                         </td>
                         <td className="py-3 px-4 text-[#1E293B] max-w-md">{log.details}</td>
@@ -1270,7 +1270,7 @@ export const ManagementDashboard: React.FC = () => {
         </div>
       ) : activeTab === 'remove' ? (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-gradient-to-r from-[#E53950] via-[#C92A3F] to-[#356AE6] p-6 text-white shadow-md border border-[#E53950]/40">
+          <div className="rounded-2xl bg-gradient-to-r from-[#D92D43] via-[#B52336] to-[#2857CC] p-6 text-white shadow-md border border-[#D92D43]/40">
             <p className="text-xs font-bold uppercase tracking-wider text-[#F2C94C]">
               Exclusive Governance Control
             </p>
@@ -1283,18 +1283,18 @@ export const ManagementDashboard: React.FC = () => {
           </div>
 
           {errorMsg && (
-            <div className="p-3.5 rounded-xl bg-[#E53950]/10 border border-[#E53950]/30 text-xs font-medium text-[#B32438]">
+            <div className="p-3.5 rounded-xl bg-[#D92D43]/10 border border-[#D92D43]/30 text-xs font-medium text-[#9E1D2F]">
               {errorMsg}
             </div>
           )}
           {successMsg && (
-            <div className="p-3.5 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 text-xs font-medium text-[#0E6F43]">
+            <div className="p-3.5 rounded-xl bg-[#128653]/12 border border-[#128653]/35 text-xs font-medium text-[#0B5D38]">
               {successMsg}
             </div>
           )}
 
-          <div className="bg-white border border-[#E53950]/25 rounded-2xl overflow-hidden shadow-sm max-w-3xl">
-            <div className="h-1 bg-gradient-to-r from-[#E53950] to-[#ED8533]" />
+          <div className="bg-white border border-[#D92D43]/25 rounded-2xl overflow-hidden shadow-sm max-w-3xl">
+            <div className="h-1 bg-gradient-to-r from-[#D92D43] to-[#D97324]" />
             <div className="p-6 space-y-5">
               <div>
                 <label className="block text-xs font-bold text-[#1E293B] mb-1.5">
@@ -1303,7 +1303,7 @@ export const ManagementDashboard: React.FC = () => {
                 <select
                   value={removeTargetId}
                   onChange={(e) => setRemoveTargetId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E53950]/25 bg-white focus:outline-none focus:ring-2 focus:ring-[#E53950]/25 focus:border-[#E53950]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D92D43]/25 bg-white focus:outline-none focus:ring-2 focus:ring-[#D92D43]/25 focus:border-[#D92D43]"
                 >
                   <option value="">— Choose a complaint to review —</option>
                   {activeComplaints.map((c) => (
@@ -1315,13 +1315,13 @@ export const ManagementDashboard: React.FC = () => {
               </div>
 
               {removeTarget && (
-                <div className="p-4 rounded-xl bg-[#E53950]/6 border border-[#E53950]/20 space-y-2 text-xs">
-                  <p className="font-bold text-[#B32438]">
+                <div className="p-4 rounded-xl bg-[#D92D43]/6 border border-[#D92D43]/20 space-y-2 text-xs">
+                  <p className="font-bold text-[#9E1D2F]">
                     2. Review Selected Complaint: {removeTarget.ticketNumber}
                   </p>
                   <p className="text-sm font-semibold text-[#1E293B]">{removeTarget.title}</p>
                   <p className="text-[#334155]">{removeTarget.description}</p>
-                  <p className="text-[#16A765] font-semibold">
+                  <p className="text-[#128653] font-semibold">
                     Student: {privateLinks.get(removeTarget.complaintId)?.studentName || 'Unknown'} (
                     {privateLinks.get(removeTarget.complaintId)?.rollNumber || 'N/A'})
                   </p>
@@ -1330,14 +1330,14 @@ export const ManagementDashboard: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-[#1E293B] mb-1.5">
-                  3. Mandatory Removal Reason <span className="text-[#E53950]">*</span>
+                  3. Mandatory Removal Reason <span className="text-[#D92D43]">*</span>
                 </label>
                 <textarea
                   rows={3}
                   value={removalReason}
                   onChange={(e) => setRemovalReason(e.target.value)}
                   placeholder="State the institutional reason for soft-removing this ticket (e.g., Duplicate submission, invalid test ticket)..."
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#E53950]/25 focus:outline-none focus:ring-2 focus:ring-[#E53950]/25 focus:border-[#E53950]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D92D43]/25 focus:outline-none focus:ring-2 focus:ring-[#D92D43]/25 focus:border-[#D92D43]"
                 />
               </div>
 
@@ -1345,7 +1345,7 @@ export const ManagementDashboard: React.FC = () => {
                 type="button"
                 disabled={!removeTarget || removalReason.trim().length < BLUEPRINT_LIMITS.removalReason.min}
                 onClick={() => setConfirmRemoveOpen(true)}
-                className="px-5 py-2.5 rounded-xl bg-[#E53950] text-white text-sm font-semibold hover:bg-[#C92A3F] shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-[#D92D43] text-white text-sm font-semibold hover:bg-[#B52336] shadow-sm transition-colors cursor-pointer disabled:opacity-50"
               >
                 Proceed to Confirmation
               </button>
@@ -1353,9 +1353,9 @@ export const ManagementDashboard: React.FC = () => {
           </div>
 
           {/* Removed Complaints Archive */}
-          <div className="bg-white border border-[#E53950]/20 rounded-2xl shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#D4E0F0]/85 bg-[#E53950]/5">
-              <h3 className="text-base font-bold text-[#B32438]">
+          <div className="bg-white border border-[#D92D43]/20 rounded-2xl shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#D4E0F0]/85 bg-[#D92D43]/5">
+              <h3 className="text-base font-bold text-[#9E1D2F]">
                 Soft-Removed Complaints Archive ({removedComplaints.length})
               </h3>
             </div>
@@ -1367,7 +1367,7 @@ export const ManagementDashboard: React.FC = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#D4E0F0]/85 bg-[#EBF1F9] text-xs font-bold text-[#356AE6]">
+                    <tr className="border-b border-[#D4E0F0]/85 bg-[#EBF1F9] text-xs font-bold text-[#2857CC]">
                       <th className="py-3.5 px-4">Ticket</th>
                       <th className="py-3.5 px-4">Title</th>
                       <th className="py-3.5 px-4">Removal Reason</th>
@@ -1376,10 +1376,10 @@ export const ManagementDashboard: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-xs">
                     {removedComplaints.map((c) => (
-                      <tr key={c.complaintId} className="hover:bg-[#E53950]/5 transition-colors">
-                        <td className="py-3 px-4 font-mono font-bold text-[#16A765]">{c.ticketNumber}</td>
+                      <tr key={c.complaintId} className="hover:bg-[#D92D43]/5 transition-colors">
+                        <td className="py-3 px-4 font-mono font-bold text-[#128653]">{c.ticketNumber}</td>
                         <td className="py-3 px-4 font-semibold text-[#1E293B]">{c.title}</td>
-                        <td className="py-3 px-4 text-[#B32438] font-medium">{c.removalReason}</td>
+                        <td className="py-3 px-4 text-[#9E1D2F] font-medium">{c.removalReason}</td>
                         <td className="py-3 px-4 font-mono tabular-nums text-[#475569]">
                           {formatTimestamp(c.updatedAt)}
                         </td>
@@ -1394,19 +1394,19 @@ export const ManagementDashboard: React.FC = () => {
           {/* Confirmation Modal */}
           {confirmRemoveOpen && removeTarget && (
             <div className="fixed inset-0 z-50 bg-[#1E293B]/65 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="bg-white border border-[#E53950]/30 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-                <div className="h-1.5 bg-[#E53950]" />
+              <div className="bg-white border border-[#D92D43]/30 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+                <div className="h-1.5 bg-[#D92D43]" />
                 <div className="p-6 space-y-4">
-                  <div className="flex items-center gap-3 text-[#E53950]">
-                    <div className="w-10 h-10 rounded-xl bg-[#E53950]/10 flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-3 text-[#D92D43]">
+                    <div className="w-10 h-10 rounded-xl bg-[#D92D43]/10 flex items-center justify-center shrink-0">
                       <AlertTriangle className="w-5 h-5" />
                     </div>
                     <h3 className="text-base font-bold text-[#1E293B]">Confirm Soft-Removal</h3>
                   </div>
                   <p className="text-sm text-[#334155]">
-                    You are about to remove <strong className="font-mono text-[#16A765]">{removeTarget.ticketNumber}</strong> from active queues. Its audit trail will remain intact, and the responsible Branch HOD/Coordinator &amp; Principal (where forwarded) will be notified.
+                    You are about to remove <strong className="font-mono text-[#128653]">{removeTarget.ticketNumber}</strong> from active queues. Its audit trail will remain intact, and the responsible Branch HOD/Coordinator &amp; Principal (where forwarded) will be notified.
                   </p>
-                  <div className="p-3.5 rounded-xl bg-[#EBF1F9] border border-[#32A9D6]/25 text-xs text-[#1E293B]">
+                  <div className="p-3.5 rounded-xl bg-[#EBF1F9] border border-[#238DBB]/25 text-xs text-[#1E293B]">
                     <strong>Recorded Reason:</strong> {removalReason}
                   </div>
                   <div className="flex justify-end gap-3 pt-2">
@@ -1421,7 +1421,7 @@ export const ManagementDashboard: React.FC = () => {
                       type="button"
                       disabled={busy}
                       onClick={() => void handleConfirmRemoval()}
-                      className="px-4 py-2 rounded-xl bg-[#E53950] text-white text-xs font-bold hover:bg-[#C92A3F] shadow-xs cursor-pointer disabled:opacity-60"
+                      className="px-4 py-2 rounded-xl bg-[#D92D43] text-white text-xs font-bold hover:bg-[#B52336] shadow-xs cursor-pointer disabled:opacity-60"
                     >
                       {busy ? 'Removing...' : 'Confirm Soft-Remove'}
                     </button>
@@ -1433,7 +1433,7 @@ export const ManagementDashboard: React.FC = () => {
         </div>
       ) : activeTab === 'staff-roles' ? (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-gradient-to-r from-[#356AE6] via-[#ED8533] to-[#356AE6] p-6 text-white shadow-md border border-[#32A9D6]/35">
+          <div className="rounded-2xl bg-gradient-to-r from-[#2857CC] via-[#D97324] to-[#2857CC] p-6 text-white shadow-md border border-[#238DBB]/35">
             <p className="text-xs font-bold uppercase tracking-wider text-[#F2C94C]">
               Strict Single-Account Governance
             </p>
@@ -1495,8 +1495,8 @@ export const ManagementDashboard: React.FC = () => {
                       <span
                         className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md shrink-0 ${
                           slot
-                            ? 'bg-white text-[#0E6F43]'
-                            : 'bg-[#F2C94C] text-[#3B2B00]'
+                            ? 'bg-white text-[#0B5D38]'
+                            : 'bg-[#EBC130] text-[#3B2B00]'
                         }`}
                       >
                         {slot ? 'LOCKED (1/1)' : 'VACANT (0/1)'}
@@ -1520,28 +1520,28 @@ export const ManagementDashboard: React.FC = () => {
           </div>
 
           {errorMsg && (
-            <div className="p-3.5 rounded-xl bg-[#E53950]/10 border border-[#E53950]/30 text-xs font-medium text-[#B32438] flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-[#E53950]" />
+            <div className="p-3.5 rounded-xl bg-[#D92D43]/10 border border-[#D92D43]/30 text-xs font-medium text-[#9E1D2F] flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#D92D43]" />
               <span>{errorMsg}</span>
             </div>
           )}
           {successMsg && (
-            <div className="p-3.5 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 text-xs font-medium text-[#0E6F43] flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-[#16A765]" />
+            <div className="p-3.5 rounded-xl bg-[#128653]/12 border border-[#128653]/35 text-xs font-medium text-[#0B5D38] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-[#128653]" />
               <span>{successMsg}</span>
             </div>
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Provision Initial Vacant Branch HOD/Coordinator or Principal Account */}
-            <div className="lg:col-span-5 bg-white border border-[#356AE6]/20 rounded-2xl overflow-hidden shadow-sm">
-              <div className="h-1 bg-gradient-to-r from-[#356AE6] to-[#32A9D6]" />
+            <div className="lg:col-span-5 bg-white border border-[#2857CC]/20 rounded-2xl overflow-hidden shadow-sm">
+              <div className="h-1 bg-gradient-to-r from-[#2857CC] to-[#238DBB]" />
               <div className="p-6 space-y-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#356AE6] to-[#32A9D6] text-white flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#2857CC] to-[#238DBB] text-white flex items-center justify-center shrink-0">
                     <UserPlus className="w-4 h-4" />
                   </div>
-                  <h3 className="text-base font-bold text-[#356AE6]">Initialize Vacant Authority Slot</h3>
+                  <h3 className="text-base font-bold text-[#2857CC]">Initialize Vacant Authority Slot</h3>
                 </div>
                 <p className="text-xs text-[#475569] leading-relaxed">
                   Provision an <strong>unassigned</strong> Branch HOD/Coordinator or Principal slot. Once a slot is locked, duplicate accounts for that role are strictly blocked by Firestore Security Rules.
@@ -1556,7 +1556,7 @@ export const ManagementDashboard: React.FC = () => {
                       value={staffName}
                       onChange={(e) => setStaffName(e.target.value)}
                       placeholder="e.g., Dr. K. Ramesh"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#356AE6]/20 focus:outline-none focus:ring-2 focus:ring-[#356AE6]/25 focus:border-[#356AE6]"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#2857CC]/20 focus:outline-none focus:ring-2 focus:ring-[#2857CC]/25 focus:border-[#2857CC]"
                     />
                   </div>
                   <div>
@@ -1567,7 +1567,7 @@ export const ManagementDashboard: React.FC = () => {
                       value={staffEmail}
                       onChange={(e) => setStaffEmail(e.target.value)}
                       placeholder="hod.cse@sjcet.ac.in"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#356AE6]/20 focus:outline-none focus:ring-2 focus:ring-[#356AE6]/25 focus:border-[#356AE6]"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#2857CC]/20 focus:outline-none focus:ring-2 focus:ring-[#2857CC]/25 focus:border-[#2857CC]"
                     />
                   </div>
                   <div>
@@ -1579,7 +1579,7 @@ export const ManagementDashboard: React.FC = () => {
                       value={staffPassword}
                       onChange={(e) => setStaffPassword(e.target.value)}
                       placeholder="Minimum 6 characters"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#356AE6]/20 focus:outline-none focus:ring-2 focus:ring-[#356AE6]/25 focus:border-[#356AE6]"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#2857CC]/20 focus:outline-none focus:ring-2 focus:ring-[#2857CC]/25 focus:border-[#2857CC]"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1588,7 +1588,7 @@ export const ManagementDashboard: React.FC = () => {
                       <select
                         value={staffRole}
                         onChange={(e) => handleSelectStaffRole(e.target.value as ProvisionableStaffRole)}
-                        className="w-full px-3 py-2.5 text-sm rounded-xl border border-[#356AE6]/20 bg-white focus:outline-none focus:ring-2 focus:ring-[#356AE6]/25"
+                        className="w-full px-3 py-2.5 text-sm rounded-xl border border-[#2857CC]/20 bg-white focus:outline-none focus:ring-2 focus:ring-[#2857CC]/25"
                       >
                         {HOD_ROLES.map((r) => (
                           <option key={r} value={r}>
@@ -1606,7 +1606,7 @@ export const ManagementDashboard: React.FC = () => {
                         type="text"
                         value={staffDepartment}
                         onChange={(e) => setStaffDepartment(e.target.value)}
-                        className="w-full px-3 py-2.5 text-sm rounded-xl border border-[#356AE6]/20 bg-white focus:outline-none focus:ring-2 focus:ring-[#356AE6]/25"
+                        className="w-full px-3 py-2.5 text-sm rounded-xl border border-[#2857CC]/20 bg-white focus:outline-none focus:ring-2 focus:ring-[#2857CC]/25"
                       />
                     </div>
                   </div>
@@ -1617,11 +1617,11 @@ export const ManagementDashboard: React.FC = () => {
                       value={staffDesignation}
                       onChange={(e) => setStaffDesignation(e.target.value)}
                       placeholder="e.g., Head of Department"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#356AE6]/20 focus:outline-none focus:ring-2 focus:ring-[#356AE6]/25"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#2857CC]/20 focus:outline-none focus:ring-2 focus:ring-[#2857CC]/25"
                     />
                   </div>
                   {roleSlots[staffRole] && (
-                    <p className="text-xs text-[#C22B72] bg-[#F2C94C]/20 border border-[#E6B800]/60 rounded-xl p-3">
+                    <p className="text-xs text-[#AD2263] bg-[#EBC130]/20 border border-[#D4A900]/60 rounded-xl p-3">
                       {roleLabel(staffRole)} is already locked to{' '}
                       <span className="font-mono font-bold">{roleSlots[staffRole]?.activeEmail}</span>.
                       Multiple accounts cannot be created for this role.
@@ -1630,7 +1630,7 @@ export const ManagementDashboard: React.FC = () => {
                   <button
                     type="submit"
                     disabled={busy || Boolean(roleSlots[staffRole])}
-                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#356AE6] to-[#16A765] text-white text-sm font-bold hover:from-[#16A765] hover:to-[#C22B72] shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#2857CC] to-[#128653] text-white text-sm font-bold hover:from-[#128653] hover:to-[#AD2263] shadow-sm transition-all cursor-pointer disabled:opacity-50"
                   >
                     {busy
                       ? 'Initializing Slot...'
@@ -1644,17 +1644,17 @@ export const ManagementDashboard: React.FC = () => {
 
             {/* Existing Roles & Firebase Status */}
             <div className="lg:col-span-7 space-y-5">
-              <div className="bg-white border border-[#32A9D6]/25 rounded-2xl shadow-sm overflow-hidden">
-                <div className="h-1 bg-gradient-to-r from-[#32A9D6] to-[#356AE6]" />
+              <div className="bg-white border border-[#238DBB]/25 rounded-2xl shadow-sm overflow-hidden">
+                <div className="h-1 bg-gradient-to-r from-[#238DBB] to-[#2857CC]" />
                 <div className="px-6 py-4 border-b border-[#D4E0F0]/85">
-                  <h3 className="text-base font-bold text-[#356AE6]">
+                  <h3 className="text-base font-bold text-[#2857CC]">
                     Registered Accounts &amp; Role Assignments ({rolesList.length})
                   </h3>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-[#32A9D6]/20 bg-[#EBF1F9] text-xs font-bold text-[#356AE6]">
+                      <tr className="border-b border-[#238DBB]/20 bg-[#EBF1F9] text-xs font-bold text-[#2857CC]">
                         <th className="py-3.5 px-4">User</th>
                         <th className="py-3.5 px-4">Assigned Role</th>
                         <th className="py-3.5 px-4">Status</th>
@@ -1665,16 +1665,16 @@ export const ManagementDashboard: React.FC = () => {
                         const isActiveSlotOwner =
                           r.role !== 'student' && roleSlots[r.role]?.activeUid === r.uid;
                         return (
-                          <tr key={r.uid} className="hover:bg-[#32A9D6]/8 transition-colors">
+                          <tr key={r.uid} className="hover:bg-[#238DBB]/8 transition-colors">
                             <td className="py-3 px-4">
                               <p className="font-semibold text-[#1E293B]">{r.displayName}</p>
                               <p className="font-mono text-[#475569]">{r.email}</p>
                             </td>
                             <td className="py-3 px-4">
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#32A9D6]/12 border border-[#32A9D6]/30 font-bold text-[#C22B72]">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#238DBB]/12 border border-[#238DBB]/30 font-bold text-[#AD2263]">
                                 {roleLabel(r.role)}
                                 {isActiveSlotOwner && (
-                                  <span className="text-[10px] font-mono text-[#0E6F43]">
+                                  <span className="text-[10px] font-mono text-[#0B5D38]">
                                     · Slot Owner
                                   </span>
                                 )}
@@ -1682,7 +1682,7 @@ export const ManagementDashboard: React.FC = () => {
                             </td>
                             <td className="py-3 px-4">
                               {isActiveSlotOwner && r.role === 'management' ? (
-                                <span className="px-3 py-1.5 rounded-lg font-semibold bg-[#F2C94C]/22 text-[#0E6F43] border border-[#E6B800]/60">
+                                <span className="px-3 py-1.5 rounded-lg font-semibold bg-[#EBC130]/22 text-[#0B5D38] border border-[#D4A900]/60">
                                   Protected Active
                                 </span>
                               ) : (
@@ -1692,8 +1692,8 @@ export const ManagementDashboard: React.FC = () => {
                                   onClick={() => void handleRoleUpdate(r, r.role, !r.isActive)}
                                   className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
                                     r.isActive
-                                      ? 'bg-[#16A765]/12 text-[#0E6F43] border border-[#16A765]/35'
-                                      : 'bg-[#E53950]/10 text-[#B32438] border border-[#E53950]/30'
+                                      ? 'bg-[#128653]/12 text-[#0B5D38] border border-[#128653]/35'
+                                      : 'bg-[#D92D43]/10 text-[#9E1D2F] border border-[#D92D43]/30'
                                   }`}
                                 >
                                   {r.isActive ? 'Active' : 'Disabled'}
@@ -1708,7 +1708,7 @@ export const ManagementDashboard: React.FC = () => {
                 </div>
               </div>
 
-              <div className="bg-gradient-to-r from-[#16A765] to-[#356AE6] text-white rounded-2xl p-5 shadow-sm border border-[#16A765]/40 text-xs space-y-2">
+              <div className="bg-gradient-to-r from-[#128653] to-[#2857CC] text-white rounded-2xl p-5 shadow-sm border border-[#128653]/40 text-xs space-y-2">
                 <p className="font-bold text-[#F2C94C]">Verified Firebase Infrastructure (₹0 Spark Tier)</p>
                 <p className="text-white/95">
                   Project ID: <span className="font-mono text-white font-semibold">{FIREBASE_PROJECT_ID}</span>
@@ -1762,7 +1762,7 @@ export const ManagementDashboard: React.FC = () => {
                 <option value="Historical">Historical Categories</option>
               </select>
               <div className="relative w-full sm:w-72">
-                <Search className="w-4 h-4 text-[#356AE6]/60 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#2857CC]/60 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -1804,7 +1804,7 @@ export const ManagementDashboard: React.FC = () => {
                 </p>
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#E6B800_0%,#F2C94C_100%)] text-[#3B2B00] shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
+              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#E6B800_0%,#EBC130_100%)] text-[#3B2B00] shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-[#4A3600]">
                     Pending

@@ -103,9 +103,9 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
     const pending = activeComplaints.filter((c) => isPendingStatus(c.status)).length;
     const inProcess = activeComplaints.filter((c) => c.status === 'In Process').length;
     return [
-      { name: 'Resolved', value: solved, color: '#16A765' },
-      { name: 'Pending', value: pending, color: '#E6B800' },
-      { name: 'In Process', value: inProcess, color: '#ED8533' },
+      { name: 'Resolved', value: solved, color: '#128653' },
+      { name: 'Pending', value: pending, color: '#D4A900' },
+      { name: 'In Process', value: inProcess, color: '#D97324' },
     ].filter((d) => d.value > 0);
   }, [activeComplaints]);
 
@@ -116,16 +116,16 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
 
   const tooltipStyle = {
     backgroundColor: '#FFFFFF',
-    border: '1px solid rgba(50, 169, 214, 0.42)',
+    border: '1px solid rgba(35, 141, 187, 0.42)',
     borderRadius: '12px',
-    boxShadow: '0 10px 25px -5px rgba(53, 106, 230, 0.16)',
+    boxShadow: '0 10px 25px -5px rgba(40, 87, 204, 0.16)',
     fontSize: '12px',
     color: '#1E293B',
   };
 
   const EmptyChartNote = ({ label }: { label: string }) => (
     <div className="h-60 flex flex-col items-center justify-center text-center px-4">
-      <p className="text-sm font-bold text-[#356AE6]">{label}</p>
+      <p className="text-sm font-bold text-[#2857CC]">{label}</p>
       <p className="text-xs text-[#475569] mt-1 max-w-xs">
         Charts render exclusively from live Cloud Firestore documents with zero hardcoded sample statistics.
       </p>
@@ -147,11 +147,11 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
       </div>
 
       {/* Category-Wise 8-Branch Report Matrix */}
-      <div className="bg-white border border-[#32A9D6]/30 rounded-2xl shadow-sm overflow-hidden">
-        <div className="h-1 bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
+      <div className="bg-white border border-[#238DBB]/30 rounded-2xl shadow-sm overflow-hidden">
+        <div className="h-1 bg-[linear-gradient(to_right,#2857CC,#238DBB,#128653,#D4A900,#D97324,#D92D43,#D92E7A)]" />
         <div className="px-6 py-4 border-b border-[#D4E0F0]/85 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-[#356AE6]">Category-Wise Branch Overview (All 8 Categories)</h3>
+            <h3 className="text-base font-bold text-[#2857CC]">Category-Wise Branch Overview (All 8 Categories)</h3>
             <p className="text-xs text-[#475569] mt-0.5">
               Live grievance breakdown across Civil, CAI, CSE, ECE, CSE-DS, EEE, Mechanical, and Others.
             </p>
@@ -160,7 +160,7 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#32A9D6]/20 bg-[#EBF1F9] text-xs font-bold text-[#356AE6]">
+              <tr className="border-b border-[#238DBB]/20 bg-[#EBF1F9] text-xs font-bold text-[#2857CC]">
                 <th className="py-3 px-4">Branch / Category</th>
                 <th className="py-3 px-4">Total</th>
                 <th className="py-3 px-4">Pending / Reopened</th>
@@ -171,13 +171,13 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
               {branchSummaryRows.map((row) => (
-                <tr key={row.branch} className="hover:bg-[#32A9D6]/8 transition-colors">
+                <tr key={row.branch} className="hover:bg-[#238DBB]/8 transition-colors">
                   <td className="py-3 px-4 font-bold text-[#1E293B]">{row.branch}</td>
-                  <td className="py-3 px-4 font-mono font-bold text-[#356AE6] tabular-nums">{row.total}</td>
-                  <td className="py-3 px-4 font-mono font-semibold text-[#A68200] tabular-nums">{row.pending}</td>
-                  <td className="py-3 px-4 font-mono font-semibold text-[#B85914] tabular-nums">{row.inProcess}</td>
-                  <td className="py-3 px-4 font-mono font-semibold text-[#16A765] tabular-nums">{row.solved}</td>
-                  <td className="py-3 px-4 font-mono font-semibold text-[#E83E8C] tabular-nums">
+                  <td className="py-3 px-4 font-mono font-bold text-[#2857CC] tabular-nums">{row.total}</td>
+                  <td className="py-3 px-4 font-mono font-semibold text-[#917100] tabular-nums">{row.pending}</td>
+                  <td className="py-3 px-4 font-mono font-semibold text-[#A34C0F] tabular-nums">{row.inProcess}</td>
+                  <td className="py-3 px-4 font-mono font-semibold text-[#128653] tabular-nums">{row.solved}</td>
+                  <td className="py-3 px-4 font-mono font-semibold text-[#D92E7A] tabular-nums">
                     {row.forwardedToPrincipal}
                   </td>
                 </tr>
@@ -189,17 +189,17 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* 1. Monthly Complaint Statistics */}
-        <div className="bg-white border border-[#356AE6]/20 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-          <div className="h-1 bg-gradient-to-r from-[#356AE6] to-[#16A765]" />
+        <div className="bg-white border border-[#2857CC]/20 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+          <div className="h-1 bg-gradient-to-r from-[#2857CC] to-[#128653]" />
           <div className="p-6">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h3 className="text-base font-bold text-[#356AE6]">1. Monthly Complaint Statistics</h3>
+                <h3 className="text-base font-bold text-[#2857CC]">1. Monthly Complaint Statistics</h3>
                 <p className="text-xs text-[#475569] mt-0.5">
                   Total submitted vs solved complaints per month
                 </p>
               </div>
-              <span className="w-9 h-9 rounded-xl bg-[#356AE6]/10 text-[#16A765] flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-xl bg-[#2857CC]/10 text-[#128653] flex items-center justify-center shrink-0">
                 <BarChart3 className="w-4 h-4" />
               </span>
             </div>
@@ -214,8 +214,8 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
                     <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#334155' }} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={tooltipStyle} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="total" name="Total" fill="#356AE6" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="solved" name="Solved" fill="#16A765" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="total" name="Total" fill="#2857CC" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="solved" name="Solved" fill="#128653" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -224,17 +224,17 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
         </div>
 
         {/* 2. Category-wise Complaints */}
-        <div className="bg-white border border-[#356AE6]/25 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-          <div className="h-1 bg-gradient-to-r from-[#356AE6] to-[#32A9D6]" />
+        <div className="bg-white border border-[#2857CC]/25 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+          <div className="h-1 bg-gradient-to-r from-[#2857CC] to-[#238DBB]" />
           <div className="p-6">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h3 className="text-base font-bold text-[#C22B72]">2. Category-wise Complaints</h3>
+                <h3 className="text-base font-bold text-[#AD2263]">2. Category-wise Complaints</h3>
                 <p className="text-xs text-[#475569] mt-0.5">
                   Distribution across SJCET campus facilities and departments
                 </p>
               </div>
-              <span className="w-9 h-9 rounded-xl bg-[#356AE6]/12 text-[#356AE6] flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-xl bg-[#2857CC]/12 text-[#2857CC] flex items-center justify-center shrink-0">
                 <Layers className="w-4 h-4" />
               </span>
             </div>
@@ -255,7 +255,7 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
                       tickLine={false}
                     />
                     <Tooltip contentStyle={tooltipStyle} />
-                    <Bar dataKey="total" name="Complaints" fill="#E83E8C" radius={[0, 6, 6, 0]} />
+                    <Bar dataKey="total" name="Complaints" fill="#D92E7A" radius={[0, 6, 6, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -264,17 +264,17 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
         </div>
 
         {/* 3. Solved vs Pending */}
-        <div className="bg-white border border-[#16A765]/25 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-          <div className="h-1 bg-gradient-to-r from-[#16A765] to-[#F2C94C]" />
+        <div className="bg-white border border-[#128653]/25 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+          <div className="h-1 bg-gradient-to-r from-[#128653] to-[#EBC130]" />
           <div className="p-6">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h3 className="text-base font-bold text-[#0E6F43]">3. Solved vs Pending Breakdown</h3>
+                <h3 className="text-base font-bold text-[#0B5D38]">3. Solved vs Pending Breakdown</h3>
                 <p className="text-xs text-[#475569] mt-0.5">
                   Current institutional resolution posture across active complaints
                 </p>
               </div>
-              <span className="w-9 h-9 rounded-xl bg-[#16A765]/12 text-[#0E6F43] flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-xl bg-[#128653]/12 text-[#0B5D38] flex items-center justify-center shrink-0">
                 <PieChartIcon className="w-4 h-4" />
               </span>
             </div>
@@ -308,17 +308,17 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
         </div>
 
         {/* 4. In Process Complaints */}
-        <div className="bg-white border border-[#ED8533]/30 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-          <div className="h-1 bg-gradient-to-r from-[#ED8533] to-[#32A9D6]" />
+        <div className="bg-white border border-[#D97324]/30 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+          <div className="h-1 bg-gradient-to-r from-[#D97324] to-[#238DBB]" />
           <div className="p-6">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h3 className="text-base font-bold text-[#C22B72]">4. In Process Complaints</h3>
+                <h3 className="text-base font-bold text-[#AD2263]">4. In Process Complaints</h3>
                 <p className="text-xs text-[#475569] mt-0.5">
                   Active work-in-progress tickets grouped by campus category
                 </p>
               </div>
-              <span className="w-9 h-9 rounded-xl bg-[#ED8533]/14 text-[#C22B72] flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-xl bg-[#D97324]/14 text-[#AD2263] flex items-center justify-center shrink-0">
                 <Activity className="w-4 h-4" />
               </span>
             </div>
@@ -332,7 +332,7 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
                     <XAxis dataKey="category" tick={{ fontSize: 11, fill: '#334155' }} axisLine={false} tickLine={false} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#334155' }} axisLine={false} tickLine={false} />
                     <Tooltip contentStyle={tooltipStyle} />
-                    <Bar dataKey="inProcess" name="In Process" fill="#ED8533" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="inProcess" name="In Process" fill="#D97324" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -342,17 +342,17 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
       </div>
 
       {/* 5. Complaint Resolution Trends */}
-      <div className="bg-white border border-[#32A9D6]/30 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-        <div className="h-1 bg-gradient-to-r from-[#32A9D6] via-[#16A765] to-[#E53950]" />
+      <div className="bg-white border border-[#238DBB]/30 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+        <div className="h-1 bg-gradient-to-r from-[#238DBB] via-[#128653] to-[#D92D43]" />
         <div className="p-6">
           <div className="flex items-start justify-between gap-3 mb-4">
             <div>
-              <h3 className="text-base font-bold text-[#356AE6]">5. Complaint Resolution Trends</h3>
+              <h3 className="text-base font-bold text-[#2857CC]">5. Complaint Resolution Trends</h3>
               <p className="text-xs text-[#475569] mt-0.5">
                 Monthly resolution rate (%) and pending volume trajectory
               </p>
             </div>
-            <span className="w-9 h-9 rounded-xl bg-[#F2C94C]/25 text-[#0E6F43] flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-[#EBC130]/25 text-[#0B5D38] flex items-center justify-center shrink-0">
               <TrendingUp className="w-4 h-4" />
             </span>
           </div>
@@ -371,17 +371,17 @@ export const ManagementAnalytics: React.FC<ManagementAnalyticsProps> = ({
                     type="monotone"
                     dataKey="resolutionRate"
                     name="Resolution Rate (%)"
-                    stroke="#16A765"
+                    stroke="#128653"
                     strokeWidth={2.5}
-                    dot={{ r: 4, fill: '#16A765' }}
+                    dot={{ r: 4, fill: '#128653' }}
                   />
                   <Line
                     type="monotone"
                     dataKey="pending"
                     name="Pending Count"
-                    stroke="#E6B800"
+                    stroke="#D4A900"
                     strokeWidth={2.5}
-                    dot={{ r: 4, fill: '#E6B800' }}
+                    dot={{ r: 4, fill: '#D4A900' }}
                   />
                 </LineChart>
               </ResponsiveContainer>

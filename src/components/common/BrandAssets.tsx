@@ -47,7 +47,7 @@ export const CollegeLogo: React.FC<{ size?: 'sm' | 'md' | 'lg'; className?: stri
   if (failed) {
     return (
       <div
-        className={`${dims} rounded-xl bg-gradient-to-br from-[#356AE6] to-[#32A9D6] border border-[#D4E0F0]/70 text-[#F2C94C] flex items-center justify-center font-extrabold text-xs shadow-xs shrink-0 ${className}`}
+        className={`${dims} rounded-xl bg-gradient-to-br from-[#2857CC] to-[#238DBB] border border-[#D4E0F0]/70 text-[#F2C94C] flex items-center justify-center font-extrabold text-xs shadow-xs shrink-0 ${className}`}
       >
         SJ
       </div>
@@ -75,7 +75,7 @@ export const CollegeCampusImage: React.FC<{ className?: string }> = ({ className
   if (failed) {
     return (
       <div
-        className={`bg-[linear-gradient(135deg,rgba(53,106,230,0.92)_0%,rgba(50,169,214,0.88)_55%,rgba(232,62,140,0.82)_100%)] text-white flex flex-col items-center justify-center p-8 text-center ${className}`}
+        className={`bg-[linear-gradient(135deg,rgba(40,87,204,0.92)_0%,rgba(35,141,187,0.88)_55%,rgba(217,46,122,0.82)_100%)] text-white flex flex-col items-center justify-center p-8 text-center ${className}`}
       >
         <ShieldCheck className="w-10 h-10 text-[#F2C94C] mb-3" />
         <p className="font-bold text-base">St. John&apos;s College of Engineering and Technology</p>
@@ -101,100 +101,100 @@ export const StatusBadge: React.FC<{ status: ComplaintStatus | 'Pending' | 'Appr
   switch (status) {
     case 'Student Confirmed':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#16A765]/15 text-[#0E6F43] border border-[#16A765]/40 whitespace-nowrap">
-          <CheckCircle2 className="w-3.5 h-3.5 text-[#16A765] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#128653]/15 text-[#0B5D38] border border-[#128653]/40 whitespace-nowrap">
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#128653] shrink-0" />
           Student Confirmed
         </span>
       );
     case 'Solved':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#16A765]/15 text-[#0E6F43] border border-[#16A765]/40 whitespace-nowrap">
-          <CheckCircle2 className="w-3.5 h-3.5 text-[#16A765] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#128653]/15 text-[#0B5D38] border border-[#128653]/40 whitespace-nowrap">
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#128653] shrink-0" />
           Solved
         </span>
       );
     case 'Resolved':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#16A765]/15 text-[#0E6F43] border border-[#16A765]/40 whitespace-nowrap">
-          <CheckCircle2 className="w-3.5 h-3.5 text-[#16A765] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#128653]/15 text-[#0B5D38] border border-[#128653]/40 whitespace-nowrap">
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#128653] shrink-0" />
           Resolved
         </span>
       );
     case 'Reopened / Pending':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F2C94C]/30 text-[#664D00] border border-[#E6B800]/65 whitespace-nowrap">
-          <RefreshCw className="w-3.5 h-3.5 text-[#C49A00] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EBC130]/30 text-[#664D00] border border-[#D4A900]/65 whitespace-nowrap">
+          <RefreshCw className="w-3.5 h-3.5 text-[#AD8800] shrink-0" />
           Reopened / Pending
         </span>
       );
     case 'In Process':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#ED8533]/18 text-[#9A4A0B] border border-[#ED8533]/45 whitespace-nowrap">
-          <RefreshCw className="w-3.5 h-3.5 text-[#ED8533] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#D97324]/18 text-[#873E08] border border-[#D97324]/45 whitespace-nowrap">
+          <RefreshCw className="w-3.5 h-3.5 text-[#D97324] shrink-0" />
           In Process
         </span>
       );
     case 'Pending':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F2C94C]/30 text-[#664D00] border border-[#E6B800]/65 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5 text-[#C49A00] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EBC130]/30 text-[#664D00] border border-[#D4A900]/65 whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 text-[#AD8800] shrink-0" />
           Pending
         </span>
       );
     case 'Approved':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#16A765]/15 text-[#0E6F43] border border-[#16A765]/40 whitespace-nowrap">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#16A765] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#128653]/15 text-[#0B5D38] border border-[#128653]/40 whitespace-nowrap">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#128653] shrink-0" />
           Approved
         </span>
       );
     case 'Rejected':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#E53950]/15 text-[#B32438] border border-[#E53950]/40 whitespace-nowrap">
-          <XCircle className="w-3.5 h-3.5 text-[#E53950] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#D92D43]/15 text-[#9E1D2F] border border-[#D92D43]/40 whitespace-nowrap">
+          <XCircle className="w-3.5 h-3.5 text-[#D92D43] shrink-0" />
           Rejected
         </span>
       );
     case 'Removed':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#E53950]/15 text-[#B32438] border border-[#E53950]/40 whitespace-nowrap">
-          <AlertTriangle className="w-3.5 h-3.5 text-[#E53950] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#D92D43]/15 text-[#9E1D2F] border border-[#D92D43]/40 whitespace-nowrap">
+          <AlertTriangle className="w-3.5 h-3.5 text-[#D92D43] shrink-0" />
           Removed
         </span>
       );
     case 'Forwarded to Principal':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#E83E8C]/15 text-[#A31C5A] border border-[#E83E8C]/40 whitespace-nowrap">
-          <Send className="w-3.5 h-3.5 text-[#E83E8C] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#D92E7A]/15 text-[#91174E] border border-[#D92E7A]/40 whitespace-nowrap">
+          <Send className="w-3.5 h-3.5 text-[#D92E7A] shrink-0" />
           Forwarded to Principal
         </span>
       );
     case 'Forwarded to Admin 2':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#E83E8C]/15 text-[#A31C5A] border border-[#E83E8C]/40 whitespace-nowrap">
-          <Send className="w-3.5 h-3.5 text-[#E83E8C] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#D92E7A]/15 text-[#91174E] border border-[#D92E7A]/40 whitespace-nowrap">
+          <Send className="w-3.5 h-3.5 text-[#D92E7A] shrink-0" />
           Forwarded to Principal
         </span>
       );
     case 'Pending Management Approval':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F2C94C]/30 text-[#664D00] border border-[#E6B800]/65 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5 text-[#C49A00] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EBC130]/30 text-[#664D00] border border-[#D4A900]/65 whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 text-[#AD8800] shrink-0" />
           Pending Management
         </span>
       );
     case 'Assigned to HOD':
     case 'Assigned to Admin 1':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#32A9D6]/16 text-[#186A8B] border border-[#32A9D6]/45 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5 text-[#32A9D6] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#238DBB]/16 text-[#135975] border border-[#238DBB]/45 whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 text-[#238DBB] shrink-0" />
           Assigned to HOD
         </span>
       );
     default:
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#F2C94C]/30 text-[#664D00] border border-[#E6B800]/65 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5 text-[#C49A00] shrink-0" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#EBC130]/30 text-[#664D00] border border-[#D4A900]/65 whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 text-[#AD8800] shrink-0" />
           {status}
         </span>
       );
@@ -241,27 +241,27 @@ export const WorkflowTimeline: React.FC<{
           ev.stage === 'Resolved' ||
           ev.stage === 'Solved' ||
           ev.stage === 'Student Confirmed Resolution'
-            ? 'bg-[#16A765] ring-[#16A765]/25'
+            ? 'bg-[#128653] ring-[#128653]/25'
             : ev.stage === 'Removed' || ev.stage === 'Management Rejected'
-              ? 'bg-[#E53950] ring-[#E53950]/25'
+              ? 'bg-[#D92D43] ring-[#D92D43]/25'
               : ev.stage === 'Automatic Escalation' ||
                   ev.stage === 'Complaint Reopened by Student' ||
                   ev.stage === 'Status Changed to Pending'
-                ? 'bg-[#E6B800] ring-[#F2C94C]/45'
+                ? 'bg-[#D4A900] ring-[#EBC130]/45'
                 : ev.stage === 'In Process'
-                  ? 'bg-[#ED8533] ring-[#ED8533]/30'
+                  ? 'bg-[#D97324] ring-[#D97324]/30'
                   : ev.stage === 'Forwarded to Principal' ||
                       ev.stage === 'Principal Acknowledged' ||
                       ev.stage === 'Principal Reply to HOD' ||
                       ev.stage === 'Forwarded to Admin 2' ||
                       ev.stage === 'Admin 2 Review' ||
                       ev.stage === 'Admin 2 Acknowledged'
-                    ? 'bg-[#E83E8C] ring-[#E83E8C]/25'
+                    ? 'bg-[#D92E7A] ring-[#D92E7A]/25'
                     : ev.stage === 'Forwarded to Management' ||
                         ev.stage === 'Management Approved' ||
                         ev.stage === 'Management Reply to Principal'
-                      ? 'bg-[#356AE6] ring-[#356AE6]/25'
-                      : 'bg-[#32A9D6] ring-[#32A9D6]/25';
+                      ? 'bg-[#2857CC] ring-[#2857CC]/25'
+                      : 'bg-[#238DBB] ring-[#238DBB]/25';
 
         return (
           <li key={ev.historyId} className="ml-6">
@@ -292,19 +292,19 @@ export const WorkflowTimeline: React.FC<{
                   </span>
                 )}
                 {ev.newValue && (
-                  <span className="px-2 py-0.5 rounded-md bg-[#356AE6]/8 text-[#356AE6] border border-[#356AE6]/20">
+                  <span className="px-2 py-0.5 rounded-md bg-[#2857CC]/8 text-[#2857CC] border border-[#2857CC]/20">
                     {ev.newValue}
                   </span>
                 )}
               </div>
             )}
             {ev.note && (
-              <p className="text-sm text-[#1E293B] mt-2 bg-[#32A9D6]/8 border border-[#32A9D6]/22 rounded-xl px-4 py-2.5 leading-relaxed">
+              <p className="text-sm text-[#1E293B] mt-2 bg-[#238DBB]/8 border border-[#238DBB]/22 rounded-xl px-4 py-2.5 leading-relaxed">
                 {ev.note}
               </p>
             )}
             {ev.remarks && ev.remarks !== ev.note && !ev.note.includes(ev.remarks) && (
-              <p className="text-xs text-[#1E293B] mt-1.5 px-3 py-2 rounded-lg bg-[#F2C94C]/16 border border-[#E6B800]/45">
+              <p className="text-xs text-[#1E293B] mt-1.5 px-3 py-2 rounded-lg bg-[#EBC130]/16 border border-[#D4A900]/45">
                 <strong className="text-[#1E293B]">Remarks:</strong> {ev.remarks}
               </p>
             )}
@@ -324,15 +324,15 @@ export const NotificationsView: React.FC<{
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   return (
-    <div className="bg-white border border-[#32A9D6]/25 rounded-2xl shadow-sm overflow-hidden">
-      <div className="h-1 w-full bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
-      <div className="px-6 py-5 border-b border-[#D4E0F0]/85 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#32A9D6]/10 via-white to-[#356AE6]/6">
+    <div className="bg-white border border-[#238DBB]/25 rounded-2xl shadow-sm overflow-hidden">
+      <div className="h-1 w-full bg-[linear-gradient(to_right,#2857CC,#238DBB,#128653,#D4A900,#D97324,#D92D43,#D92E7A)]" />
+      <div className="px-6 py-5 border-b border-[#D4E0F0]/85 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#238DBB]/10 via-white to-[#2857CC]/6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#F2C94C]/28 border border-[#E6B800]/65 text-[#C22B72] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#EBC130]/28 border border-[#D4A900]/65 text-[#AD2263] flex items-center justify-center shrink-0">
             <Bell className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-[#356AE6]">Notifications</h2>
+            <h2 className="text-lg font-bold text-[#2857CC]">Notifications</h2>
             <p className="text-xs text-[#334155] mt-0.5 tabular-nums">
               {unreadCount} unread · {notifications.length} total real-time workflow alerts
             </p>
@@ -342,7 +342,7 @@ export const NotificationsView: React.FC<{
           <button
             type="button"
             onClick={() => void onMarkAllRead()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-[#356AE6]/25 bg-white text-[#16A765] hover:bg-[#356AE6]/6 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-[#2857CC]/25 bg-white text-[#128653] hover:bg-[#2857CC]/6 transition-colors cursor-pointer whitespace-nowrap"
           >
             <CheckCheck className="w-4 h-4" />
             Mark All Read
@@ -352,7 +352,7 @@ export const NotificationsView: React.FC<{
 
       {notifications.length === 0 ? (
         <div className="p-14 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-[#32A9D6]/14 text-[#16A765] flex items-center justify-center mx-auto mb-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#238DBB]/14 text-[#128653] flex items-center justify-center mx-auto mb-3">
             <Bell className="w-6 h-6" />
           </div>
           <p className="text-sm font-bold text-[#1E293B]">No notifications yet</p>
@@ -366,13 +366,13 @@ export const NotificationsView: React.FC<{
             <li
               key={n.notificationId}
               className={`px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4 transition-colors ${
-                n.isRead ? 'bg-white hover:bg-[#EBF1F9]' : 'bg-[#F2C94C]/10 hover:bg-[#F2C94C]/16'
+                n.isRead ? 'bg-white hover:bg-[#EBF1F9]' : 'bg-[#EBC130]/10 hover:bg-[#EBC130]/16'
               }`}
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   {!n.isRead ? (
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#F2C94C] ring-2 ring-[#ED8533]/30 shrink-0" aria-label="Unread" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#EBC130] ring-2 ring-[#D97324]/30 shrink-0" aria-label="Unread" />
                   ) : (
                     <Circle className="w-2 h-2 text-[#B8CCE6] shrink-0" aria-hidden="true" />
                   )}
@@ -383,7 +383,7 @@ export const NotificationsView: React.FC<{
                 <p className="text-sm text-[#334155] mt-1 leading-relaxed">{n.message}</p>
                 <div className="flex flex-wrap items-center gap-2.5 mt-2 text-xs text-[#475569]">
                   {n.ticketNumber && (
-                    <span className="font-mono font-semibold text-[#16A765]">{n.ticketNumber}</span>
+                    <span className="font-mono font-semibold text-[#128653]">{n.ticketNumber}</span>
                   )}
                   <span aria-hidden="true">·</span>
                   <span className="font-mono tabular-nums">{formatTimestamp(n.createdAt)}</span>
@@ -397,7 +397,7 @@ export const NotificationsView: React.FC<{
                       if (!n.isRead) void onToggleRead(n.notificationId, true);
                       onSelectComplaintId(n.complaintId);
                     }}
-                    className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-[#356AE6]/90 text-white hover:bg-[#16A765] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-[#2857CC]/90 text-white hover:bg-[#128653] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                   >
                     Open Ticket
                   </button>
@@ -461,10 +461,10 @@ const HOD_THEME: RoleTheme = {
   activeNav: 'bg-white/24 text-white shadow-sm ring-1 ring-white/40',
   activeIcon: 'text-[#F2C94C]',
   inactiveIcon: 'text-white/85',
-  badgeBg: 'bg-[#F2C94C] text-[#3B2B00]',
-  headerBorder: 'border-b-2 border-[#32A9D6]/55',
-  welcomeText: 'text-[#1B7CA0]',
-  avatarBox: 'bg-[linear-gradient(135deg,#32A9D6,#16A765)] text-white',
+  badgeBg: 'bg-[#EBC130] text-[#3B2B00]',
+  headerBorder: 'border-b-2 border-[#238DBB]/55',
+  welcomeText: 'text-[#156A8B]',
+  avatarBox: 'bg-[linear-gradient(135deg,#238DBB,#128653)] text-white',
   keyIconColor: 'text-[#F2C94C]',
 };
 
@@ -474,10 +474,10 @@ const PRINCIPAL_THEME: RoleTheme = {
   activeNav: 'bg-white/24 text-white shadow-sm ring-1 ring-white/40',
   activeIcon: 'text-[#F2C94C]',
   inactiveIcon: 'text-white/85',
-  badgeBg: 'bg-[#F2C94C] text-[#3B2B00]',
-  headerBorder: 'border-b-2 border-[#E83E8C]/45',
-  welcomeText: 'text-[#C22B72]',
-  avatarBox: 'bg-[linear-gradient(135deg,#E83E8C,#356AE6)] text-white',
+  badgeBg: 'bg-[#EBC130] text-[#3B2B00]',
+  headerBorder: 'border-b-2 border-[#D92E7A]/45',
+  welcomeText: 'text-[#AD2263]',
+  avatarBox: 'bg-[linear-gradient(135deg,#D92E7A,#2857CC)] text-white',
   keyIconColor: 'text-[#F2C94C]',
 };
 
@@ -488,10 +488,10 @@ const ROLE_THEMES: Record<UserRoleType, RoleTheme> = {
     activeNav: 'bg-white/24 text-white shadow-sm ring-1 ring-white/40',
     activeIcon: 'text-[#F2C94C]',
     inactiveIcon: 'text-white/85',
-    badgeBg: 'bg-[#F2C94C] text-[#3B2B00]',
-    headerBorder: 'border-b-2 border-[#356AE6]/40',
-    welcomeText: 'text-[#356AE6]',
-    avatarBox: 'bg-[linear-gradient(135deg,#356AE6,#E83E8C)] text-white',
+    badgeBg: 'bg-[#EBC130] text-[#3B2B00]',
+    headerBorder: 'border-b-2 border-[#2857CC]/40',
+    welcomeText: 'text-[#2857CC]',
+    avatarBox: 'bg-[linear-gradient(135deg,#2857CC,#D92E7A)] text-white',
     keyIconColor: 'text-[#F2C94C]',
   },
   hod_civil: HOD_THEME,
@@ -511,10 +511,10 @@ const ROLE_THEMES: Record<UserRoleType, RoleTheme> = {
     activeNav: 'bg-white/24 text-white shadow-sm ring-1 ring-white/40',
     activeIcon: 'text-[#F2C94C]',
     inactiveIcon: 'text-white/85',
-    badgeBg: 'bg-[#F2C94C] text-[#3B2B00]',
-    headerBorder: 'border-b-2 border-[#ED8533]/45',
-    welcomeText: 'text-[#B85914]',
-    avatarBox: 'bg-[linear-gradient(135deg,#ED8533,#E53950)] text-white',
+    badgeBg: 'bg-[#EBC130] text-[#3B2B00]',
+    headerBorder: 'border-b-2 border-[#D97324]/45',
+    welcomeText: 'text-[#A34C0F]',
+    avatarBox: 'bg-[linear-gradient(135deg,#D97324,#D92D43)] text-white',
     keyIconColor: 'text-[#F2C94C]',
   },
 };
@@ -638,7 +638,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         <button
           type="button"
           onClick={onLogout}
-          className="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-medium text-[#FDE8EC] hover:bg-[#E53950]/30 hover:text-white transition-colors cursor-pointer"
+          className="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-medium text-[#FDE8EC] hover:bg-[#D92D43]/30 hover:text-white transition-colors cursor-pointer"
         >
           <LogOut className="w-4 h-4 shrink-0" />
           <span>Logout</span>
@@ -681,7 +681,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ml-2 rounded-xl text-[#1E293B] hover:bg-[#32A9D6]/12 cursor-pointer"
+              className="lg:hidden p-2 -ml-2 rounded-xl text-[#1E293B] hover:bg-[#238DBB]/12 cursor-pointer"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
@@ -698,8 +698,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               onClick={() => setPasswordModalOpen(true)}
               className={`inline-flex items-center gap-1.5 rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${
                 hasPasswordProvider
-                  ? 'p-2.5 border-[#D4E0F0] bg-white text-[#1E293B] hover:bg-[#32A9D6]/10 hover:border-[#32A9D6]/40'
-                  : 'px-3 py-2 border-[#356AE6]/35 bg-[#356AE6]/6 text-[#16A765] hover:bg-[#356AE6] hover:text-white text-xs font-bold'
+                  ? 'p-2.5 border-[#D4E0F0] bg-white text-[#1E293B] hover:bg-[#238DBB]/10 hover:border-[#238DBB]/40'
+                  : 'px-3 py-2 border-[#2857CC]/35 bg-[#2857CC]/6 text-[#128653] hover:bg-[#2857CC] hover:text-white text-xs font-bold'
               }`}
               aria-label={hasPasswordProvider ? 'Change Password' : 'Set Portal Password'}
               title={hasPasswordProvider ? 'Change Password' : 'Set Email & Password Login'}
@@ -711,12 +711,12 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             <button
               type="button"
               onClick={onOpenNotifications}
-              className="relative p-2.5 rounded-xl border border-[#D4E0F0] bg-white text-[#1E293B] hover:bg-[#F2C94C]/16 hover:border-[#E6B800]/65 transition-colors cursor-pointer"
+              className="relative p-2.5 rounded-xl border border-[#D4E0F0] bg-white text-[#1E293B] hover:bg-[#EBC130]/16 hover:border-[#D4A900]/65 transition-colors cursor-pointer"
               aria-label={`Notifications (${unreadNotifications} unread)`}
             >
               <Bell className="w-4 h-4" />
               {unreadNotifications > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E53950] text-white text-[10px] font-mono font-bold tabular-nums flex items-center justify-center shadow-xs">
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D92D43] text-white text-[10px] font-mono font-bold tabular-nums flex items-center justify-center shadow-xs">
                   {unreadNotifications > 99 ? '99+' : unreadNotifications}
                 </span>
               )}
@@ -725,13 +725,13 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             <button
               type="button"
               onClick={onOpenProfile ?? onOpenNotifications}
-              className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl border border-[#32A9D6]/30 bg-[#32A9D6]/8 hover:bg-[#32A9D6]/15 transition-colors cursor-pointer"
+              className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl border border-[#238DBB]/30 bg-[#238DBB]/8 hover:bg-[#238DBB]/15 transition-colors cursor-pointer"
             >
               {userAvatarUrl ? (
                 <img
                   src={userAvatarUrl}
                   alt={userName}
-                  className="w-7 h-7 rounded-lg object-cover ring-1 ring-[#32A9D6]/40 shadow-xs shrink-0"
+                  className="w-7 h-7 rounded-lg object-cover ring-1 ring-[#238DBB]/40 shadow-xs shrink-0"
                 />
               ) : (
                 <span className={`w-7 h-7 rounded-lg flex items-center justify-center shadow-xs ${theme.avatarBox}`}>
@@ -754,14 +754,14 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           {children}
         </main>
 
-        <footer className="border-t border-[#32A9D6]/25 bg-white/95 px-4 sm:px-6 lg:px-8 py-3.5">
+        <footer className="border-t border-[#238DBB]/25 bg-white/95 px-4 sm:px-6 lg:px-8 py-3.5">
           <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#334155]">
             <span>BrightMove · St. John&apos;s College of Engineering and Technology, Yemmiganur</span>
             <div className="flex flex-wrap items-center gap-3 font-semibold">
               <button
                 type="button"
                 onClick={() => openLegalPage('privacy', dashboardReturnLabel)}
-                className="text-[#16A765] hover:text-[#356AE6] hover:underline cursor-pointer transition-colors"
+                className="text-[#128653] hover:text-[#2857CC] hover:underline cursor-pointer transition-colors"
               >
                 Privacy Policy
               </button>
@@ -771,7 +771,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               <button
                 type="button"
                 onClick={() => openLegalPage('terms', dashboardReturnLabel)}
-                className="text-[#16A765] hover:text-[#356AE6] hover:underline cursor-pointer transition-colors"
+                className="text-[#128653] hover:text-[#2857CC] hover:underline cursor-pointer transition-colors"
               >
                 Terms &amp; Conditions
               </button>

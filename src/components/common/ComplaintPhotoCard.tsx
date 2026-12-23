@@ -113,7 +113,7 @@ export const ComplaintPhotoCard: React.FC<ComplaintPhotoCardProps> = ({
     <div className="pt-3 border-t border-[#D4E0F0] space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-[#1E293B] flex items-center gap-1.5">
-          <ImageIcon className="w-3.5 h-3.5 text-[#356AE6]" />
+          <ImageIcon className="w-3.5 h-3.5 text-[#2857CC]" />
           Attached Evidence Photo
         </p>
 
@@ -130,7 +130,7 @@ export const ComplaintPhotoCard: React.FC<ComplaintPhotoCardProps> = ({
               type="button"
               disabled={busy}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#356AE6]/30 bg-[#356AE6]/8 text-[11px] font-semibold text-[#356AE6] hover:bg-[#356AE6] hover:text-white transition-colors cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#2857CC]/30 bg-[#2857CC]/8 text-[11px] font-semibold text-[#2857CC] hover:bg-[#2857CC] hover:text-white transition-colors cursor-pointer disabled:opacity-60"
             >
               {busy ? (
                 <RefreshCw className="w-3 h-3 animate-spin" />
@@ -144,7 +144,7 @@ export const ComplaintPhotoCard: React.FC<ComplaintPhotoCardProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleRemove()}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E53950]/30 bg-[#E53950]/10 text-[11px] font-semibold text-[#B32438] hover:bg-[#E53950] hover:text-white transition-colors cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D92D43]/30 bg-[#D92D43]/10 text-[11px] font-semibold text-[#9E1D2F] hover:bg-[#D92D43] hover:text-white transition-colors cursor-pointer disabled:opacity-60"
               >
                 <Trash2 className="w-3 h-3" />
                 Remove
@@ -155,15 +155,15 @@ export const ComplaintPhotoCard: React.FC<ComplaintPhotoCardProps> = ({
       </div>
 
       {error && (
-        <div className="p-2.5 rounded-xl bg-[#E53950]/10 border border-[#E53950]/30 text-xs text-[#B32438] flex items-start gap-2">
-          <AlertCircle className="w-3.5 h-3.5 text-[#E53950] shrink-0 mt-0.5" />
+        <div className="p-2.5 rounded-xl bg-[#D92D43]/10 border border-[#D92D43]/30 text-xs text-[#9E1D2F] flex items-start gap-2">
+          <AlertCircle className="w-3.5 h-3.5 text-[#D92D43] shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
       {notice && (
-        <div className="p-2.5 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 text-xs text-[#0E6F43] flex items-start gap-2">
-          <CheckCircle2 className="w-3.5 h-3.5 text-[#16A765] shrink-0 mt-0.5" />
+        <div className="p-2.5 rounded-xl bg-[#128653]/12 border border-[#128653]/35 text-xs text-[#0B5D38] flex items-start gap-2">
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#128653] shrink-0 mt-0.5" />
           <span>{notice}</span>
         </div>
       )}
@@ -179,7 +179,7 @@ export const ComplaintPhotoCard: React.FC<ComplaintPhotoCardProps> = ({
           <button
             type="button"
             onClick={() => setLightboxOpen(true)}
-            className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#356AE6]/90 text-white text-[11px] font-semibold backdrop-blur-xs hover:bg-[#16A765] transition-colors cursor-pointer shadow-sm"
+            className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#2857CC]/90 text-white text-[11px] font-semibold backdrop-blur-xs hover:bg-[#128653] transition-colors cursor-pointer shadow-sm"
           >
             <ZoomIn className="w-3.5 h-3.5" />
             View Full Photo
@@ -190,9 +190,9 @@ export const ComplaintPhotoCard: React.FC<ComplaintPhotoCardProps> = ({
           type="button"
           disabled={!canManage || busy}
           onClick={() => canManage && fileInputRef.current?.click()}
-          className="w-full rounded-xl border border-dashed border-[#32A9D6]/70 bg-[#32A9D6]/10 hover:bg-[#32A9D6]/16 px-4 py-4 text-center transition-all cursor-pointer disabled:cursor-default disabled:opacity-75"
+          className="w-full rounded-xl border border-dashed border-[#238DBB]/70 bg-[#238DBB]/10 hover:bg-[#238DBB]/16 px-4 py-4 text-center transition-all cursor-pointer disabled:cursor-default disabled:opacity-75"
         >
-          <p className="text-xs font-semibold text-[#1B7CA0]">
+          <p className="text-xs font-semibold text-[#156A8B]">
             No evidence photo attached yet. Click here to upload a photo while this complaint is open.
           </p>
         </button>
@@ -207,8 +207,8 @@ export const ComplaintPhotoCard: React.FC<ComplaintPhotoCardProps> = ({
             className="relative max-w-3xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl border border-[#D4E0F0]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="h-1 bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
-            <div className="px-4 py-3 bg-gradient-to-r from-[#356AE6] to-[#32A9D6] text-white flex items-center justify-between gap-3">
+            <div className="h-1 bg-[linear-gradient(to_right,#2857CC,#238DBB,#128653,#D4A900,#D97324,#D92D43,#D92E7A)]" />
+            <div className="px-4 py-3 bg-gradient-to-r from-[#2857CC] to-[#238DBB] text-white flex items-center justify-between gap-3">
               <span className="text-xs font-semibold truncate">{photo.fileName}</span>
               <button
                 type="button"

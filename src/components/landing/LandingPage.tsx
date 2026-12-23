@@ -75,15 +75,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
   return (
     <div id="home" className="min-h-screen bg-[#EBF1F9] text-[#1E293B] flex flex-col">
       {/* Strict 3-Zone Institutional Top Navigation */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#32A9D6]/25 shadow-2xs">
-        <div className="h-1 w-full bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#238DBB]/25 shadow-2xs">
+        <div className="h-1 w-full bg-[linear-gradient(to_right,#2857CC,#238DBB,#128653,#D4A900,#D97324,#D92D43,#D92E7A)]" />
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           <a href="#home" className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
             <CollegeLogo size="sm" />
             <div className="leading-tight">
               <div className="text-base font-extrabold tracking-tight">
-                <span className="text-[#E83E8C]">Bright</span>
-                <span className="text-[#356AE6]">Move</span>
+                <span className="text-[#D92E7A]">Bright</span>
+                <span className="text-[#2857CC]">Move</span>
               </div>
               <div className="hidden sm:block text-[11px] font-semibold text-[#475569]">
                 SJCET Yemmiganur
@@ -92,16 +92,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
           </a>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-[#334155]">
-            <a href="#home" className="hover:text-[#E83E8C] transition-colors whitespace-nowrap shrink-0">
+            <a href="#home" className="hover:text-[#D92E7A] transition-colors whitespace-nowrap shrink-0">
               Home
             </a>
-            <a href="#about" className="hover:text-[#356AE6] transition-colors whitespace-nowrap shrink-0">
+            <a href="#about" className="hover:text-[#2857CC] transition-colors whitespace-nowrap shrink-0">
               About BrightMove
             </a>
-            <a href="#how-it-works" className="hover:text-[#32A9D6] transition-colors whitespace-nowrap shrink-0">
+            <a href="#how-it-works" className="hover:text-[#238DBB] transition-colors whitespace-nowrap shrink-0">
               How It Works
             </a>
-            <a href="#contact" className="hover:text-[#16A765] transition-colors whitespace-nowrap shrink-0">
+            <a href="#contact" className="hover:text-[#128653] transition-colors whitespace-nowrap shrink-0">
               Contact / Help
             </a>
           </nav>
@@ -110,14 +110,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
             <button
               type="button"
               onClick={() => onOpenAuth('student', 'login')}
-              className="px-5 py-2 rounded-xl bg-[linear-gradient(135deg,#356AE6,#E83E8C)] text-white text-sm font-semibold hover:opacity-90 shadow-sm transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
+              className="px-5 py-2 rounded-xl bg-[linear-gradient(135deg,#2857CC,#D92E7A)] text-white text-sm font-semibold hover:opacity-90 shadow-sm transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
             >
               Login
             </button>
             <button
               type="button"
               onClick={() => setMobileNavOpen((v) => !v)}
-              className="md:hidden p-2 rounded-xl border border-[#32A9D6]/40 text-[#356AE6] hover:bg-[#32A9D6]/10 cursor-pointer"
+              className="md:hidden p-2 rounded-xl border border-[#238DBB]/40 text-[#2857CC] hover:bg-[#238DBB]/10 cursor-pointer"
               aria-label="Toggle menu"
             >
               {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -137,7 +137,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileNavOpen(false)}
-                className="block px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#1E293B] hover:bg-[#32A9D6]/12 hover:text-[#356AE6]"
+                className="block px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#1E293B] hover:bg-[#238DBB]/12 hover:text-[#2857CC]"
               >
                 {link.label}
               </a>
@@ -147,9 +147,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       </header>
 
       {/* Hero Section — Balanced Medium-Intensity Blue → Sky Blue → Rose Pink Gradient */}
-      <section className="relative overflow-hidden bg-[linear-gradient(135deg,#356AE6_0%,#32A9D6_52%,#E83E8C_100%)] border-b border-[#356AE6]/25">
-        <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#F2C94C]/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -right-20 w-80 h-80 rounded-full bg-[#527FEA]/25 blur-3xl" />
+      <section className="relative overflow-hidden bg-[linear-gradient(135deg,#356AE6_0%,#32A9D6_52%,#E83E8C_100%)] border-b border-[#2857CC]/25">
+        <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#EBC130]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -right-20 w-80 h-80 rounded-full bg-[#406CD6]/25 blur-3xl" />
         <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center">
@@ -170,7 +170,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 <button
                   type="button"
                   onClick={() => onOpenAuth('student', 'register')}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#F2C94C] text-[#3B2B00] text-sm font-bold hover:bg-[#E6B800] shadow-md hover:-translate-y-0.5 transition-all duration-150 cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#EBC130] text-[#3B2B00] text-sm font-bold hover:bg-[#D4A900] shadow-md hover:-translate-y-0.5 transition-all duration-150 cursor-pointer whitespace-nowrap"
                 >
                   Get Started
                   <ArrowRight className="w-4 h-4" />
@@ -178,7 +178,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 <button
                   type="button"
                   onClick={() => onOpenAuth('student', 'login')}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white border border-white/60 text-[#356AE6] text-sm font-bold hover:bg-white/90 shadow-md transition-all duration-150 cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white border border-white/60 text-[#2857CC] text-sm font-bold hover:bg-white/90 shadow-md transition-all duration-150 cursor-pointer whitespace-nowrap"
                 >
                   <Search className="w-4 h-4" />
                   Track Complaint
@@ -228,9 +228,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
             </div>
 
             <div className="lg:col-span-6 flex">
-              <div className="relative w-full rounded-2xl overflow-hidden border-2 border-white/80 bg-[#356AE6]/20 shadow-xl min-h-[280px] lg:min-h-[390px] ring-1 ring-white/40">
+              <div className="relative w-full rounded-2xl overflow-hidden border-2 border-white/80 bg-[#2857CC]/20 shadow-xl min-h-[280px] lg:min-h-[390px] ring-1 ring-white/40">
                 <CollegeCampusImage className="w-full h-full lg:h-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#356AE6]/80 via-[#32A9D6]/15 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#2857CC]/80 via-[#238DBB]/15 to-transparent" />
                 <div className="absolute bottom-0 inset-x-0 p-5 sm:p-6 flex items-end justify-between gap-4">
                   <div className="flex items-center gap-3.5">
                     <CollegeLogo size="md" className="shadow-md" />
@@ -249,15 +249,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       {/* How BrightMove Works — Interactive Workflow Paths */}
       <section id="how-it-works" className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-16 w-full">
         <div className="max-w-2xl mb-8">
-          <p className="text-xs font-extrabold text-[#E83E8C] mb-1.5">Structured Resolution Paths</p>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#356AE6]">How BrightMove Works</h2>
+          <p className="text-xs font-extrabold text-[#D92E7A] mb-1.5">Structured Resolution Paths</p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2857CC]">How BrightMove Works</h2>
           <p className="text-sm text-[#334155] mt-2 leading-relaxed">
             Every grievance follows a documented institutional workflow. Routine complaints resolve directly without delay, while major escalations pass through formal Management approval before final execution.
           </p>
         </div>
 
-        <div className="bg-white border border-[#32A9D6]/25 rounded-2xl shadow-sm overflow-hidden">
-          <div className="h-1 w-full bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
+        <div className="bg-white border border-[#238DBB]/25 rounded-2xl shadow-sm overflow-hidden">
+          <div className="h-1 w-full bg-[linear-gradient(to_right,#2857CC,#238DBB,#128653,#D4A900,#D97324,#D92D43,#D92E7A)]" />
           <div className="p-5 sm:p-8">
             <div className="flex flex-wrap gap-2 pb-6 border-b border-[#D4E0F0]/85">
               {WORKFLOW_TABS.map((tab) => {
@@ -269,8 +269,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                     onClick={() => setActiveWorkflow(tab.id)}
                     className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap ${
                       active
-                        ? 'bg-[linear-gradient(135deg,#356AE6,#E83E8C)] text-white shadow-sm'
-                        : 'bg-[#32A9D6]/12 text-[#1E293B] hover:bg-[#32A9D6]/22'
+                        ? 'bg-[linear-gradient(135deg,#2857CC,#D92E7A)] text-white shadow-sm'
+                        : 'bg-[#238DBB]/12 text-[#1E293B] hover:bg-[#238DBB]/22'
                     }`}
                   >
                     {tab.label}
@@ -307,7 +307,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                   },
                   {
                     card: 'bg-[linear-gradient(135deg,#ED8533_0%,#F29B50_100%)] border-white/25 text-white',
-                    step: 'text-[#3B2B00] bg-[#F2C94C] px-2 py-0.5 rounded-md',
+                    step: 'text-[#3B2B00] bg-[#EBC130] px-2 py-0.5 rounded-md',
                     actor: 'text-white bg-white/18 px-2 py-0.5 rounded-md',
                     detail: 'text-white/95',
                     divider: 'border-white/25',
@@ -346,11 +346,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       </section>
 
       {/* Four Institutional Role Descriptions — Clean White Cards with Vibrant Exact-Hex Identity */}
-      <section id="about" className="bg-white border-y border-[#32A9D6]/25 py-16">
+      <section id="about" className="bg-white border-y border-[#238DBB]/25 py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
-            <p className="text-xs font-extrabold text-[#E83E8C] mb-1.5">Role-Based Governance</p>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#356AE6]">
+            <p className="text-xs font-extrabold text-[#D92E7A] mb-1.5">Role-Based Governance</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2857CC]">
               Four Dedicated Institutional Dashboards
             </h2>
             <p className="text-sm text-[#334155] mt-2 leading-relaxed">
@@ -359,7 +359,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Student: Full Medium-Tone Blue #356AE6 → #527FEA */}
+            {/* Student: Full Medium-Tone Blue #2857CC → #406CD6 */}
             <div className="relative overflow-hidden bg-[linear-gradient(145deg,#356AE6_0%,#527FEA_100%)] border border-white/25 text-white rounded-2xl flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
               <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/12" />
               <div className="relative p-6 flex-1 flex flex-col justify-between">
@@ -375,14 +375,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 <button
                   type="button"
                   onClick={() => onOpenAuth('student', 'login')}
-                  className="mt-6 self-start px-3.5 py-2 rounded-xl bg-white text-[#356AE6] hover:bg-[#F2C94C] hover:text-[#3B2B00] text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                  className="mt-6 self-start px-3.5 py-2 rounded-xl bg-white text-[#2857CC] hover:bg-[#EBC130] hover:text-[#3B2B00] text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Open Student Login <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
-            {/* Branch HOD / Coordinator Consoles: Full Medium-Tone Sky Blue #32A9D6 → #55BDE3 */}
+            {/* Branch HOD / Coordinator Consoles: Full Medium-Tone Sky Blue #238DBB → #3BA4CE */}
             <div className="relative overflow-hidden bg-[linear-gradient(145deg,#32A9D6_0%,#55BDE3_100%)] border border-white/25 text-white rounded-2xl flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
               <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/14" />
               <div className="relative p-6 flex-1 flex flex-col justify-between">
@@ -401,7 +401,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                       key={hodRole}
                       type="button"
                       onClick={() => onOpenAuth(hodRole, 'login')}
-                      className="px-2.5 py-1 rounded-lg bg-white/92 border border-white/60 hover:bg-[#F2C94C] hover:border-[#F2C94C] hover:text-[#3B2B00] text-[11px] font-bold text-[#1B7CA0] cursor-pointer transition-colors shadow-2xs"
+                      className="px-2.5 py-1 rounded-lg bg-white/92 border border-white/60 hover:bg-[#EBC130] hover:border-[#EBC130] hover:text-[#3B2B00] text-[11px] font-bold text-[#156A8B] cursor-pointer transition-colors shadow-2xs"
                     >
                       {HOD_ROLE_META[hodRole].shortLabel}
                     </button>
@@ -410,7 +410,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               </div>
             </div>
 
-            {/* Principal Console: Full Medium-Tone Rose Pink #E83E8C → #F064A6 */}
+            {/* Principal Console: Full Medium-Tone Rose Pink #D92E7A → #E64E94 */}
             <div className="relative overflow-hidden bg-[linear-gradient(145deg,#E83E8C_0%,#F064A6_100%)] border border-white/25 text-white rounded-2xl flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
               <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/12" />
               <div className="relative p-6 flex-1 flex flex-col justify-between">
@@ -426,14 +426,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 <button
                   type="button"
                   onClick={() => onOpenAuth('principal', 'login')}
-                  className="mt-6 self-start px-3.5 py-2 rounded-xl bg-white text-[#E83E8C] hover:bg-[#F2C94C] hover:text-[#3B2B00] text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                  className="mt-6 self-start px-3.5 py-2 rounded-xl bg-white text-[#D92E7A] hover:bg-[#EBC130] hover:text-[#3B2B00] text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Principal Login <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
-            {/* Management: Full Medium-Tone Orange #ED8533 → #F29B50 */}
+            {/* Management: Full Medium-Tone Orange #D97324 → #E58536 */}
             <div className="relative overflow-hidden bg-[linear-gradient(145deg,#ED8533_0%,#F29B50_100%)] border border-white/25 text-white rounded-2xl flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
               <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/14" />
               <div className="relative p-6 flex-1 flex flex-col justify-between">
@@ -449,7 +449,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 <button
                   type="button"
                   onClick={() => onOpenAuth('management', 'login')}
-                  className="mt-6 self-start px-3.5 py-2 rounded-xl bg-white text-[#B85914] hover:bg-[#F2C94C] hover:text-[#3B2B00] text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                  className="mt-6 self-start px-3.5 py-2 rounded-xl bg-white text-[#A34C0F] hover:bg-[#EBC130] hover:text-[#3B2B00] text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Management Login <ArrowRight className="w-3.5 h-3.5" />
                 </button>
@@ -463,12 +463,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-16 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5">
-            <p className="text-xs font-extrabold text-[#E83E8C] mb-1.5">Privacy &amp; Security Architecture</p>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#356AE6]">
+            <p className="text-xs font-extrabold text-[#D92E7A] mb-1.5">Privacy &amp; Security Architecture</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2857CC]">
               Database-Enforced Student Confidentiality
             </h2>
             <p className="text-sm text-[#334155] mt-3 leading-relaxed">
-              Privacy in BrightMove is never a cosmetic frontend toggle. Student identity records are stored in separate collections (<span className="font-mono text-xs text-[#2852C2]">users</span> and <span className="font-mono text-xs text-[#2852C2]">complaintPrivateLinks</span>) locked by Cloud Firestore Security Rules so Branch HODs/Coordinators and the Principal receive <span className="font-mono text-xs text-[#B32438]">PERMISSION_DENIED</span> on any direct identity lookup.
+              Privacy in BrightMove is never a cosmetic frontend toggle. Student identity records are stored in separate collections (<span className="font-mono text-xs text-[#1E43A8]">users</span> and <span className="font-mono text-xs text-[#1E43A8]">complaintPrivateLinks</span>) locked by Cloud Firestore Security Rules so Branch HODs/Coordinators and the Principal receive <span className="font-mono text-xs text-[#9E1D2F]">PERMISSION_DENIED</span> on any direct identity lookup.
             </p>
             <div className="mt-6 space-y-3">
               {[
@@ -478,7 +478,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 'Transactional yearly ticket counter prevents duplicate ticket IDs.',
               ].map((item) => (
                 <div key={item} className="flex items-start gap-2.5 text-sm text-[#1E293B]">
-                  <CheckCircle2 className="w-4 h-4 text-[#16A765] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#128653] shrink-0 mt-0.5" />
                   <span>{item}</span>
                 </div>
               ))}
@@ -487,14 +487,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               <button
                 type="button"
                 onClick={() => openLegalPage('privacy', 'Back to Home')}
-                className="px-4 py-2 rounded-xl border border-[#356AE6]/30 bg-white text-xs font-semibold text-[#16A765] hover:bg-[#356AE6] hover:text-white shadow-2xs transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-[#2857CC]/30 bg-white text-xs font-semibold text-[#128653] hover:bg-[#2857CC] hover:text-white shadow-2xs transition-colors cursor-pointer"
               >
                 Read Privacy Policy
               </button>
               <button
                 type="button"
                 onClick={() => openLegalPage('terms', 'Back to Home')}
-                className="px-4 py-2 rounded-xl border border-[#356AE6]/30 bg-white text-xs font-semibold text-[#2852C2] hover:bg-[#356AE6] hover:text-white shadow-2xs transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-[#2857CC]/30 bg-white text-xs font-semibold text-[#1E43A8] hover:bg-[#2857CC] hover:text-white shadow-2xs transition-colors cursor-pointer"
               >
                 Read Terms &amp; Conditions
               </button>
@@ -502,7 +502,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Rose Pink #E83E8C */}
+            {/* Rose Pink #D92E7A */}
             <div className="relative overflow-hidden bg-[linear-gradient(145deg,#E83E8C_0%,#F064A6_100%)] border border-white/25 text-white rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
               <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/14" />
               <div className="relative p-5">
@@ -516,8 +516,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               </div>
             </div>
 
-            {/* Yellow #E6B800 (Dark readable ink) */}
-            <div className="relative overflow-hidden bg-[linear-gradient(145deg,#E6B800_0%,#F2C94C_100%)] border border-[#C49A00]/40 text-[#3B2B00] rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
+            {/* Yellow #D4A900 (Dark readable ink) */}
+            <div className="relative overflow-hidden bg-[linear-gradient(145deg,#E6B800_0%,#EBC130_100%)] border border-[#AD8800]/40 text-[#3B2B00] rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
               <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/25" />
               <div className="relative p-5">
                 <div className="w-11 h-11 rounded-xl bg-white/40 border border-white/60 text-[#3B2B00] flex items-center justify-center mb-3.5 shadow-xs">
@@ -530,7 +530,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               </div>
             </div>
 
-            {/* Red #E53950 */}
+            {/* Red #D92D43 */}
             <div className="relative overflow-hidden bg-[linear-gradient(145deg,#E53950_0%,#F05B68_100%)] border border-white/25 text-white rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
               <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/14" />
               <div className="relative p-5">
@@ -544,7 +544,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               </div>
             </div>
 
-            {/* Green #16A765 */}
+            {/* Green #128653 */}
             <div className="relative overflow-hidden bg-[linear-gradient(145deg,#16A765_0%,#28B982_100%)] border border-white/25 text-white rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
               <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/14" />
               <div className="relative p-5">
@@ -562,10 +562,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       </section>
 
       {/* Contact / Help & Setup Guide Trigger */}
-      <section id="contact" className="bg-white border-t border-[#32A9D6]/30 py-14">
+      <section id="contact" className="bg-white border-t border-[#238DBB]/30 py-14">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#356AE6_0%,#32A9D6_50%,#E83E8C_100%)] p-6 sm:p-8 text-white shadow-md border border-white/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full bg-[#F2C94C]/25" />
+            <div className="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full bg-[#EBC130]/25" />
             <div className="relative">
               <p className="text-xs font-bold text-[#F2C94C] mb-1">Contact &amp; Institutional Support</p>
               <h2 className="text-xl sm:text-2xl font-extrabold text-white">
@@ -587,7 +587,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               <button
                 type="button"
                 onClick={() => onOpenAuth('student', 'login')}
-                className="px-5 py-2.5 rounded-xl bg-[#F2C94C] text-[#3B2B00] text-sm font-bold hover:bg-white shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+                className="px-5 py-2.5 rounded-xl bg-[#EBC130] text-[#3B2B00] text-sm font-bold hover:bg-white shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
                 Open Portal Login
               </button>
@@ -597,7 +597,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       </section>
 
       {/* Institutional Footer */}
-      <footer className="bg-[linear-gradient(135deg,#356AE6_0%,#32A9D6_100%)] text-white/95 border-t-4 border-[#E83E8C] mt-auto">
+      <footer className="bg-[linear-gradient(135deg,#356AE6_0%,#32A9D6_100%)] text-white/95 border-t-4 border-[#D92E7A] mt-auto">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -645,8 +645,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       {/* 14-Step Firebase Setup & ₹0 Governance Guide Modal */}
       {showGuideModal && (
         <div className="fixed inset-0 z-50 bg-[#1E293B]/65 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#32A9D6]/35 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
-            <div className="px-6 py-4 bg-[linear-gradient(135deg,#356AE6,#32A9D6,#E83E8C)] text-white flex items-center justify-between">
+          <div className="bg-white border border-[#238DBB]/35 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
+            <div className="px-6 py-4 bg-[linear-gradient(135deg,#2857CC,#238DBB,#D92E7A)] text-white flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold">BrightMove Firebase &amp; Application Setup Guide</h3>
                 <p className="text-xs text-white/90">
@@ -679,7 +679,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 'Step 13: Confirm real-time Firestore notification bell updates and unread counts across all portals.',
                 'Step 14: Paid-billing features intentionally disabled under ₹0 policy: Firebase Storage binary photo uploads (replaced with compressed Firestore image records & Evidence Notes) and paid Cloud Functions SMTP email dispatch (recorded transparently in emailLogs as pending_free_tier).',
               ].map((line) => (
-                <div key={line} className="p-3 rounded-xl bg-[#EBF1F9] border border-[#32A9D6]/25 leading-relaxed">
+                <div key={line} className="p-3 rounded-xl bg-[#EBF1F9] border border-[#238DBB]/25 leading-relaxed">
                   {line}
                 </div>
               ))}

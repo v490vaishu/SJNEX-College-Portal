@@ -158,7 +158,7 @@ const AppRouter: React.FC = () => {
           <div className="flex items-center justify-center mb-4">
             <CollegeLogo size="lg" className="shadow-sm" />
           </div>
-          <p className="text-xs font-semibold text-[#356AE6]">
+          <p className="text-xs font-semibold text-[#2857CC]">
             Smart College Grievance Management &amp; Resolution System
           </p>
           <p className="text-xs text-[#334155] mt-1">
