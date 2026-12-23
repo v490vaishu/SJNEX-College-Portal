@@ -112,7 +112,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#172554]/65 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E293B]/60 backdrop-blur-[2px]"
       onClick={() => {
         if (!submitting) onClose();
       }}
@@ -121,27 +121,28 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
       aria-labelledby="change-password-title"
     >
       <div
-        className="w-full max-w-md bg-white border border-slate-200/80 rounded-2xl shadow-2xl overflow-hidden"
+        className="w-full max-w-md bg-white border border-[#D4E0F0] rounded-2xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="h-1.5 bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
         {/* Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-[#172554] via-[#1E3A8A] to-[#2563EB] text-white flex items-center justify-between gap-3">
+        <div className="px-6 py-4 bg-[linear-gradient(135deg,#356AE6,#32A9D6,#E83E8C)] text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-white/15 border border-[#FEF3C7]/40 text-[#FEF3C7] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/30 text-[#F2C94C] flex items-center justify-center shrink-0">
               <KeyRound className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <h2 id="change-password-title" className="text-base font-bold leading-tight">
                 {hasPasswordProvider ? 'Change Password' : 'Set Portal Password'}
               </h2>
-              <p className="text-xs text-blue-100 font-mono truncate mt-0.5">{accountEmail}</p>
+              <p className="text-xs text-white/85 font-mono truncate mt-0.5">{accountEmail}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="p-1.5 rounded-lg text-white/80 hover:bg-white/15 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+            className="p-1.5 rounded-lg text-white/85 hover:bg-white/15 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -150,8 +151,8 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
 
         <div className="p-6 space-y-4">
           {!hasPasswordProvider && (
-            <div className="p-3.5 rounded-lg bg-[#F4F7FB] border border-[#E2E8F0] flex items-start gap-2.5 text-xs text-[#172B4D] leading-relaxed">
-              <ShieldCheck className="w-4 h-4 text-[#174EA6] shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-[#32A9D6]/12 border border-[#32A9D6]/35 flex items-start gap-2.5 text-xs text-[#1B7CA0] leading-relaxed">
+              <ShieldCheck className="w-4 h-4 text-[#356AE6] shrink-0 mt-0.5" />
               <div>
                 You signed in with <strong>Google</strong>. Your Google password is managed in your
                 Google Account settings, or you can set a separate BrightMove portal password below so you
@@ -161,15 +162,15 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
           )}
 
           {errorMsg && (
-            <div className="p-3 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/25 flex items-start gap-2 text-xs text-[#B91C1C]">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-[#E53950]/10 border border-[#E53950]/30 flex items-start gap-2 text-xs text-[#B32438]">
+              <AlertCircle className="w-4 h-4 text-[#E53950] shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="p-3 rounded-lg bg-[#16A34A]/10 border border-[#16A34A]/25 flex items-start gap-2 text-xs text-[#15803D]">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 flex items-start gap-2 text-xs text-[#0E6F43]">
+              <CheckCircle2 className="w-4 h-4 text-[#16A765] shrink-0 mt-0.5" />
               <span>{successMsg}</span>
             </div>
           )}
@@ -179,7 +180,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
               <div>
                 <label
                   htmlFor="bm-current-password"
-                  className="block text-xs font-semibold text-[#172B4D] mb-1.5"
+                  className="block text-xs font-semibold text-[#1E293B] mb-1.5"
                 >
                   Current Password
                 </label>
@@ -192,12 +193,12 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Enter your current password"
-                    className="w-full pl-3.5 pr-10 py-2.5 text-sm rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#174EA6]"
+                    className="w-full pl-3.5 pr-10 py-2.5 text-sm rounded-xl border border-[#D4E0F0] bg-[#EBF1F9]/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#356AE6] focus:border-[#356AE6] transition-colors"
                   />
                   <button
                     type="button"
                     onClick={() => setShowCurrent((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-[#0B1F3A] cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#475569] hover:text-[#356AE6] cursor-pointer"
                     aria-label={showCurrent ? 'Hide current password' : 'Show current password'}
                   >
                     {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -209,7 +210,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
             <div>
               <label
                 htmlFor="bm-new-password"
-                className="block text-xs font-semibold text-[#172B4D] mb-1.5"
+                className="block text-xs font-semibold text-[#1E293B] mb-1.5"
               >
                 New Password
               </label>
@@ -223,12 +224,12 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Minimum 6 characters"
-                  className="w-full pl-3.5 pr-10 py-2.5 text-sm rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#174EA6]"
+                  className="w-full pl-3.5 pr-10 py-2.5 text-sm rounded-xl border border-[#D4E0F0] bg-[#EBF1F9]/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#356AE6] focus:border-[#356AE6] transition-colors"
                 />
                 <button
                   type="button"
                   onClick={() => setShowNew((prev) => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-[#0B1F3A] cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#475569] hover:text-[#356AE6] cursor-pointer"
                   aria-label={showNew ? 'Hide new password' : 'Show new password'}
                 >
                   {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -239,7 +240,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
             <div>
               <label
                 htmlFor="bm-confirm-password"
-                className="block text-xs font-semibold text-[#172B4D] mb-1.5"
+                className="block text-xs font-semibold text-[#1E293B] mb-1.5"
               >
                 Confirm New Password
               </label>
@@ -253,12 +254,12 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter your new password"
-                  className="w-full pl-3.5 pr-10 py-2.5 text-sm rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#174EA6]"
+                  className="w-full pl-3.5 pr-10 py-2.5 text-sm rounded-xl border border-[#D4E0F0] bg-[#EBF1F9]/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#356AE6] focus:border-[#356AE6] transition-colors"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirm((prev) => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-[#0B1F3A] cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#475569] hover:text-[#356AE6] cursor-pointer"
                   aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
                 >
                   {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -271,14 +272,14 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="px-4 py-2.5 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-[#172B4D] hover:bg-[#F4F7FB] transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2.5 rounded-xl border border-[#D4E0F0] text-xs font-semibold text-[#1E293B] hover:bg-[#EBF1F9] transition-colors cursor-pointer disabled:opacity-50"
               >
                 Close
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-5 py-2.5 rounded-lg bg-[#174EA6] text-white text-xs font-semibold hover:bg-[#132B4F] transition-colors cursor-pointer disabled:opacity-60"
+                className="px-5 py-2.5 rounded-xl bg-[linear-gradient(135deg,#356AE6,#32A9D6)] text-white text-xs font-bold hover:opacity-90 shadow-sm transition-all cursor-pointer disabled:opacity-60"
               >
                 {submitting
                   ? 'Updating...'
@@ -290,13 +291,13 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({ open, 
           </form>
 
           {hasPasswordProvider && accountEmail && (
-            <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-[#64748B]">Forgot your current password?</span>
+            <div className="pt-3 border-t border-[#D4E0F0] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-[#334155]">Forgot your current password?</span>
               <button
                 type="button"
                 onClick={() => void handleSendResetLink()}
                 disabled={sendingReset}
-                className="inline-flex items-center gap-1.5 font-semibold text-[#174EA6] hover:text-[#0B1F3A] transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 font-semibold text-[#356AE6] hover:text-[#E83E8C] transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Mail className="w-3.5 h-3.5" />
                 {sendingReset ? 'Sending Link...' : 'Send Reset Email'}

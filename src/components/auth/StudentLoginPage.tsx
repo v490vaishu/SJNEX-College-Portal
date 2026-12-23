@@ -111,45 +111,45 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
 
   if (user && needsProfileCompletion) {
     return (
-      <div className="min-h-screen bg-[#F1F5F9] flex items-center justify-center p-4">
-        <div className="max-w-lg w-full bg-white border border-slate-200/80 rounded-2xl shadow-xl overflow-hidden">
-          <div className="h-2 bg-gradient-to-r from-[#172554] via-[#2563EB] to-[#0284C7]" />
+      <div className="min-h-screen bg-[#EBF1F9] flex items-center justify-center p-4">
+        <div className="max-w-lg w-full bg-white border border-[#32A9D6]/30 rounded-2xl shadow-xl overflow-hidden">
+          <div className="h-1.5 bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
           <div className="p-7 sm:p-8">
             <div className="flex items-center gap-3 mb-6">
               <CollegeLogo size="md" />
               <div>
-                <h1 className="text-lg font-extrabold text-[#172554]">Complete Student Registration</h1>
-                <p className="text-xs text-slate-500">
-                  Signed in as <span className="font-mono text-[#2563EB] font-semibold">{user.email}</span>
+                <h1 className="text-lg font-extrabold text-[#356AE6]">Complete Student Registration</h1>
+                <p className="text-xs text-[#475569]">
+                  Signed in as <span className="font-mono text-[#16A765] font-semibold">{user.email}</span>
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-600 mb-5 leading-relaxed bg-[#F1F5F9] border border-slate-200/80 rounded-xl p-3.5">
+            <p className="text-xs text-[#1B7CA0] mb-5 leading-relaxed bg-[#32A9D6]/12 border border-[#32A9D6]/35 rounded-xl p-3.5">
               Your identity details are strictly isolated and visible only to you and authorized SJCET Management. Branch HODs/Coordinators and the Principal never see your personal details.
             </p>
 
             {displayError && (
-              <div className="mb-4 p-3 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/25 text-xs text-[#B91C1C]">
+              <div className="mb-4 p-3 rounded-lg bg-[#E53950]/10 border border-[#E53950]/30 text-xs font-medium text-[#B32438]">
                 {displayError}
               </div>
             )}
 
             <form onSubmit={handleCompleteProfile} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">Full Name</label>
+                <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">Full Name</label>
                 <input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g., B. Vaishnavi"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                   College Email (<span className="font-mono">@sjcet.ac.in</span>)
                 </label>
                 <input
@@ -158,28 +158,28 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                   value={collegeEmail}
                   onChange={(e) => setCollegeEmail(e.target.value)}
                   placeholder="e.g., 25g31a3105@sjcet.ac.in"
-                  className="w-full px-3.5 py-2.5 text-sm font-mono rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full px-3.5 py-2.5 text-sm font-mono rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">Roll Number</label>
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">Roll Number</label>
                   <input
                     type="text"
                     required
                     value={rollNumber}
                     onChange={(e) => setRollNumber(e.target.value)}
                     placeholder="e.g., 25G31A3105"
-                    className="w-full px-3.5 py-2.5 text-sm font-mono rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2.5 text-sm font-mono rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">Academic Year</label>
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">Academic Year</label>
                   <select
                     value={academicYear}
                     onChange={(e) => setAcademicYear(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E2E8F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                   >
                     {ACADEMIC_YEARS.map((yr) => (
                       <option key={yr} value={yr}>
@@ -192,11 +192,11 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">Department</label>
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">Department</label>
                   <select
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E2E8F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                   >
                     {DEPARTMENTS.map((d) => (
                       <option key={d} value={d}>
@@ -206,11 +206,11 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">Section</label>
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">Section</label>
                   <select
                     value={section}
                     onChange={(e) => setSection(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E2E8F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                   >
                     {SECTIONS.map((s) => (
                       <option key={s} value={s}>
@@ -221,44 +221,44 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[#F4F7FB] border border-[#E2E8F0] space-y-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A]">
+              <div className="p-3.5 rounded-lg bg-[#EBF1F9] border border-[#32A9D6]/25 space-y-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#356AE6]">
                   Mandatory Institutional Policy Acceptance
                 </p>
-                <label className="flex items-start gap-2.5 text-xs text-[#172B4D] leading-relaxed cursor-pointer">
+                <label className="flex items-start gap-2.5 text-xs text-[#1E293B] leading-relaxed cursor-pointer">
                   <input
                     type="checkbox"
                     required
                     checked={acceptedPrivacy}
                     onChange={(e) => setAcceptedPrivacy(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-[#CBD5E1] text-[#2563EB] focus:ring-[#2563EB] shrink-0 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded border-[#B8CCE6] accent-[#356AE6] shrink-0 cursor-pointer"
                   />
                   <span>
                     I have read and accept the{' '}
                     <button
                       type="button"
                       onClick={() => openLegalPage('privacy', 'Back to Registration')}
-                      className="font-semibold text-[#1D4ED8] underline hover:text-[#172554] cursor-pointer"
+                      className="font-semibold text-[#16A765] underline hover:text-[#356AE6] cursor-pointer"
                     >
                       Privacy Policy
                     </button>
                     .
                   </span>
                 </label>
-                <label className="flex items-start gap-2.5 text-xs text-[#172B4D] leading-relaxed cursor-pointer">
+                <label className="flex items-start gap-2.5 text-xs text-[#1E293B] leading-relaxed cursor-pointer">
                   <input
                     type="checkbox"
                     required
                     checked={acceptedTerms}
                     onChange={(e) => setAcceptedTerms(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-[#CBD5E1] text-[#2563EB] focus:ring-[#2563EB] shrink-0 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded border-[#B8CCE6] accent-[#356AE6] shrink-0 cursor-pointer"
                   />
                   <span>
                     I have read and agree to the{' '}
                     <button
                       type="button"
                       onClick={() => openLegalPage('terms', 'Back to Registration')}
-                      className="font-semibold text-[#1D4ED8] underline hover:text-[#172554] cursor-pointer"
+                      className="font-semibold text-[#16A765] underline hover:text-[#356AE6] cursor-pointer"
                     >
                       Terms &amp; Conditions
                     </button>
@@ -271,14 +271,14 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                 <button
                   type="submit"
                   disabled={busy || !acceptedPrivacy || !acceptedTerms}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-[#2563EB] text-white text-sm font-bold hover:bg-[#1D4ED8] transition-colors cursor-pointer disabled:opacity-60"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#356AE6,#32A9D6)] text-white text-sm font-bold hover:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-60"
                 >
                   {busy ? 'Saving Profile...' : 'Save & Enter Student Dashboard'}
                 </button>
                 <button
                   type="button"
                   onClick={() => void logout('/student-login')}
-                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-sm font-medium text-[#64748B] hover:bg-[#F4F7FB] cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-[#D4E0F0] text-sm font-medium text-[#334155] hover:bg-[#EBF1F9] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -398,12 +398,13 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#EFF6FF] flex flex-col">
-      <header className="px-4 sm:px-8 py-3.5 bg-[#172554] text-white border-b border-blue-900/60 flex items-center justify-between shadow-sm">
+    <div className="min-h-screen bg-[#EBF1F9] flex flex-col">
+      <div className="h-1 bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
+      <header className="px-4 sm:px-8 py-3.5 bg-[linear-gradient(135deg,#356AE6,#32A9D6)] text-white border-b border-white/20 flex items-center justify-between shadow-sm">
         <button
           type="button"
           onClick={onBackToHome}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-100 hover:text-white transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-[#F2C94C] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to BrightMove Home
@@ -417,14 +418,14 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
       </header>
 
       <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="max-w-lg w-full bg-white border border-blue-200/80 rounded-2xl shadow-xl overflow-hidden">
-          <div className="bg-gradient-to-r from-[#172554] via-[#1D4ED8] to-[#0284C7] px-6 py-5 text-white flex items-center justify-between">
+        <div className="max-w-lg w-full bg-white border border-[#32A9D6]/30 rounded-2xl shadow-xl overflow-hidden">
+          <div className="bg-[linear-gradient(135deg,#356AE6_0%,#32A9D6_55%,#E83E8C_100%)] px-6 py-5 text-white flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
-                <GraduationCap className="w-6 h-6 text-white" />
+              <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/30 flex items-center justify-center">
+                <GraduationCap className="w-6 h-6 text-[#F2C94C]" />
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-sky-200">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[#F2C94C]">
                   Independent Student Portal
                 </p>
                 <h1 className="text-xl font-extrabold tracking-tight">
@@ -442,7 +443,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
           </div>
 
           <div className="p-6 sm:p-8">
-            <p className="text-xs text-slate-600 mb-5 leading-relaxed">
+            <p className="text-xs text-[#334155] mb-5 leading-relaxed">
               {mode === 'reset'
                 ? 'Enter your registered personal login email to receive a Firebase password reset link.'
                 : mode === 'register'
@@ -451,15 +452,15 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
             </p>
 
             {displayError && (
-              <div className="mb-4 p-3 rounded-xl bg-[#DC2626]/10 border border-[#DC2626]/25 text-xs text-[#B91C1C] flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="mb-4 p-3 rounded-xl bg-[#E53950]/10 border border-[#E53950]/30 text-xs font-medium text-[#B32438] flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#E53950]" />
                 <span>{displayError}</span>
               </div>
             )}
 
             {infoMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-[#16A34A]/10 border border-[#16A34A]/25 text-xs text-[#15803D] flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="mb-4 p-3 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 text-xs font-medium text-[#0E6F43] flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#16A765]" />
                 <span>{infoMsg}</span>
               </div>
             )}
@@ -467,7 +468,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
             {mode === 'reset' ? (
               <form onSubmit={handleReset} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                     Registered Personal Login Email
                   </label>
                   <input
@@ -476,13 +477,13 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="yourname@gmail.com"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] text-white text-sm font-bold hover:bg-[#1D4ED8] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#356AE6,#32A9D6)] text-white text-sm font-bold hover:opacity-90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   <KeyRound className="w-4 h-4" />
                   {busy ? 'Sending Reset Link...' : 'Send Password Reset Link'}
@@ -494,7 +495,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     setLocalError(null);
                     setInfoMsg(null);
                   }}
-                  className="w-full py-2 text-xs font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
+                  className="w-full py-2 text-xs font-semibold text-[#16A765] hover:text-[#356AE6] hover:underline cursor-pointer"
                 >
                   Return to Student Sign In
                 </button>
@@ -502,34 +503,34 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
             ) : mode === 'register' ? (
               <form onSubmit={handleRegister} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1">Full Name</label>
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1">Full Name</label>
                   <input
                     type="text"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g., B. Vaishnavi"
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#172B4D] mb-1">Roll Number</label>
+                    <label className="block text-xs font-semibold text-[#1E293B] mb-1">Roll Number</label>
                     <input
                       type="text"
                       required
                       value={rollNumber}
                       onChange={(e) => setRollNumber(e.target.value)}
                       placeholder="25G31A3105"
-                      className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#172B4D] mb-1">Academic Year</label>
+                    <label className="block text-xs font-semibold text-[#1E293B] mb-1">Academic Year</label>
                     <select
                       value={academicYear}
                       onChange={(e) => setAcademicYear(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#E2E8F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                     >
                       {ACADEMIC_YEARS.map((yr) => (
                         <option key={yr} value={yr}>
@@ -541,11 +542,11 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
-                    <label className="block text-xs font-semibold text-[#172B4D] mb-1">Department</label>
+                    <label className="block text-xs font-semibold text-[#1E293B] mb-1">Department</label>
                     <select
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#E2E8F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                     >
                       {DEPARTMENTS.map((d) => (
                         <option key={d} value={d}>
@@ -555,11 +556,11 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#172B4D] mb-1">Section</label>
+                    <label className="block text-xs font-semibold text-[#1E293B] mb-1">Section</label>
                     <select
                       value={section}
                       onChange={(e) => setSection(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#E2E8F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                     >
                       {SECTIONS.map((s) => (
                         <option key={s} value={s}>
@@ -570,7 +571,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1">
                     College Email (<span className="font-mono">@sjcet.ac.in</span>)
                   </label>
                   <input
@@ -579,11 +580,11 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     value={collegeEmail}
                     onChange={(e) => setCollegeEmail(e.target.value)}
                     placeholder="25g31a3105@sjcet.ac.in"
-                    className="w-full px-3.5 py-2 text-sm font-mono rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2 text-sm font-mono rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1">
                     Personal / Login Email (for Sign-In &amp; Verification)
                   </label>
                   <input
@@ -592,11 +593,11 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="yourname@gmail.com"
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1">Password</label>
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1">Password</label>
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
@@ -605,12 +606,12 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimum 6 characters"
-                      className="w-full px-3.5 py-2 pr-10 text-sm rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3.5 py-2 pr-10 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0B1F3A] cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#356AE6] cursor-pointer"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -618,55 +619,55 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1">Confirm Password</label>
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1">Confirm Password</label>
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter password"
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#32A9D6]"
                   />
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-[#F4F7FB] border border-[#E2E8F0] space-y-2.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#0B1F3A]">
+                <div className="p-3.5 rounded-lg bg-[#EBF1F9] border border-[#32A9D6]/25 space-y-2.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#356AE6]">
                     Mandatory Acceptance
                   </p>
-                  <label className="flex items-start gap-2.5 text-xs text-[#172B4D] leading-relaxed cursor-pointer">
+                  <label className="flex items-start gap-2.5 text-xs text-[#1E293B] leading-relaxed cursor-pointer">
                     <input
                       type="checkbox"
                       required
                       checked={acceptedPrivacy}
                       onChange={(e) => setAcceptedPrivacy(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded border-[#CBD5E1] text-[#2563EB] shrink-0 cursor-pointer"
+                      className="mt-0.5 w-4 h-4 rounded border-[#B8CCE6] accent-[#356AE6] shrink-0 cursor-pointer"
                     />
                     <span>
                       I have read and accept the{' '}
                       <button
                         type="button"
                         onClick={() => openLegalPage('privacy', 'Back to Registration')}
-                        className="font-semibold text-[#1D4ED8] underline cursor-pointer"
+                        className="font-semibold text-[#16A765] underline hover:text-[#356AE6] cursor-pointer"
                       >
                         Privacy Policy
                       </button>
                       .
                     </span>
                   </label>
-                  <label className="flex items-start gap-2.5 text-xs text-[#172B4D] leading-relaxed cursor-pointer">
+                  <label className="flex items-start gap-2.5 text-xs text-[#1E293B] leading-relaxed cursor-pointer">
                     <input
                       type="checkbox"
                       required
                       checked={acceptedTerms}
                       onChange={(e) => setAcceptedTerms(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded border-[#CBD5E1] text-[#2563EB] shrink-0 cursor-pointer"
+                      className="mt-0.5 w-4 h-4 rounded border-[#B8CCE6] accent-[#356AE6] shrink-0 cursor-pointer"
                     />
                     <span>
                       I agree to the{' '}
                       <button
                         type="button"
                         onClick={() => openLegalPage('terms', 'Back to Registration')}
-                        className="font-semibold text-[#1D4ED8] underline cursor-pointer"
+                        className="font-semibold text-[#16A765] underline hover:text-[#356AE6] cursor-pointer"
                       >
                         Terms &amp; Conditions
                       </button>{' '}
@@ -678,12 +679,12 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                 <button
                   type="submit"
                   disabled={busy || !acceptedPrivacy || !acceptedTerms}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] text-white text-sm font-bold hover:bg-[#1D4ED8] transition-colors cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#356AE6,#32A9D6)] text-white text-sm font-bold hover:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-60"
                 >
                   {busy ? 'Creating Student Account...' : 'Create Student Account'}
                 </button>
 
-                <p className="text-center text-xs text-[#64748B] pt-1">
+                <p className="text-center text-xs text-[#334155] pt-1">
                   Already registered?{' '}
                   <button
                     type="button"
@@ -691,7 +692,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                       setMode('login');
                       setLocalError(null);
                     }}
-                    className="font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
+                    className="font-semibold text-[#16A765] hover:text-[#356AE6] hover:underline cursor-pointer"
                   >
                     Sign In
                   </button>
@@ -700,7 +701,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
             ) : (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                     Personal / Login Email (Gmail)
                   </label>
                   <input
@@ -709,19 +710,19 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="yourname@gmail.com"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#356AE6]/30 focus:border-[#356AE6]"
                   />
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-semibold text-[#172B4D]">Password</label>
+                    <label className="block text-xs font-semibold text-[#1E293B]">Password</label>
                     <button
                       type="button"
                       onClick={() => {
                         setMode('reset');
                         setLocalError(null);
                       }}
-                      className="text-xs font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#356AE6] hover:underline cursor-pointer"
                     >
                       Forgot Password?
                     </button>
@@ -733,12 +734,12 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                      className="w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#356AE6]/30 focus:border-[#356AE6]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0B1F3A] cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#356AE6] cursor-pointer"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -749,17 +750,17 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] text-white text-sm font-bold hover:bg-[#1D4ED8] transition-colors cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#356AE6,#32A9D6)] text-white text-sm font-bold hover:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-60"
                 >
                   {busy ? 'Signing In...' : 'Sign In to Student Dashboard'}
                 </button>
 
                 <div className="relative py-2">
                   <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-[#E2E8F0]" />
+                    <div className="w-full border-t border-[#D4E0F0]" />
                   </div>
                   <div className="relative flex justify-center text-xs">
-                    <span className="bg-white px-3 text-[#64748B]">or continue with</span>
+                    <span className="bg-white px-3 text-[#475569]">or continue with</span>
                   </div>
                 </div>
 
@@ -767,7 +768,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                   type="button"
                   disabled={busy}
                   onClick={handleGoogle}
-                  className="w-full py-2.5 px-4 rounded-xl border border-[#CBD5E1] bg-white text-[#172B4D] text-sm font-semibold hover:bg-[#F8FAFC] transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#32A9D6]/40 bg-white text-[#1E293B] text-sm font-semibold hover:bg-[#32A9D6]/8 transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -790,7 +791,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                   Continue with Google (Student)
                 </button>
 
-                <p className="text-center text-xs text-[#64748B] pt-1">
+                <p className="text-center text-xs text-[#334155] pt-1">
                   New student at SJCET?{' '}
                   <button
                     type="button"
@@ -798,14 +799,14 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                       setMode('register');
                       setLocalError(null);
                     }}
-                    className="font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
+                    className="font-semibold text-[#16A765] hover:text-[#356AE6] hover:underline cursor-pointer"
                   >
                     Register Student Account
                   </button>
                 </p>
 
-                <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/70 text-[11px] text-slate-600 flex items-start gap-2">
-                  <Shield className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                <div className="p-3 rounded-xl bg-[#32A9D6]/12 border border-[#32A9D6]/35 text-[11px] text-[#1B7CA0] flex items-start gap-2">
+                  <Shield className="w-4 h-4 text-[#32A9D6] shrink-0 mt-0.5" />
                   <span>
                     Student accounts are strictly isolated from Branch HOD/Coordinator, Principal, and Management dashboards by Firestore Security Rules.
                   </span>

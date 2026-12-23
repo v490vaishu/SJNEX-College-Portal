@@ -9,11 +9,11 @@ interface VerifyEmailGateProps {
   portal: LoginPortalType;
 }
 
-const HOD_STRIP = 'bg-gradient-to-r from-[#172554] via-[#133A5E] to-[#0F766E]';
-const HOD_BUTTON = 'bg-[#0F766E] hover:bg-[#115E59] text-white';
+const HOD_STRIP = 'bg-[linear-gradient(135deg,#32A9D6,#55BDE3,#16A765)]';
+const HOD_BUTTON = 'bg-[linear-gradient(135deg,#32A9D6,#16A765)] hover:opacity-90 text-white';
 
 const STRIP_BY_PORTAL: Record<LoginPortalType, string> = {
-  student: 'bg-gradient-to-r from-[#172554] via-[#2563EB] to-[#0284C7]',
+  student: 'bg-[linear-gradient(135deg,#356AE6,#32A9D6,#E83E8C)]',
   hod_civil: HOD_STRIP,
   hod_cai: HOD_STRIP,
   hod_cse: HOD_STRIP,
@@ -22,12 +22,12 @@ const STRIP_BY_PORTAL: Record<LoginPortalType, string> = {
   hod_eee: HOD_STRIP,
   hod_mechanical: HOD_STRIP,
   coordinator_others: HOD_STRIP,
-  principal: 'bg-gradient-to-r from-[#2E1065] via-[#5B21B6] to-[#1D4ED8]',
-  management: 'bg-gradient-to-r from-[#7C2D12] via-[#C2410C] to-[#D97706]',
+  principal: 'bg-[linear-gradient(135deg,#E83E8C,#F064A6,#356AE6)]',
+  management: 'bg-[linear-gradient(135deg,#ED8533,#E53950,#E83E8C)]',
 };
 
 const BUTTON_BY_PORTAL: Record<LoginPortalType, string> = {
-  student: 'bg-[#1D4ED8] hover:bg-[#172554] text-white',
+  student: 'bg-[linear-gradient(135deg,#356AE6,#32A9D6)] hover:opacity-90 text-white',
   hod_civil: HOD_BUTTON,
   hod_cai: HOD_BUTTON,
   hod_cse: HOD_BUTTON,
@@ -36,8 +36,8 @@ const BUTTON_BY_PORTAL: Record<LoginPortalType, string> = {
   hod_eee: HOD_BUTTON,
   hod_mechanical: HOD_BUTTON,
   coordinator_others: HOD_BUTTON,
-  principal: 'bg-[#5B21B6] hover:bg-[#4C1D95] text-white',
-  management: 'bg-[#172554] hover:bg-[#1E3A8A] text-[#FEF3C7]',
+  principal: 'bg-[linear-gradient(135deg,#E83E8C,#356AE6)] hover:opacity-90 text-white',
+  management: 'bg-[linear-gradient(135deg,#ED8533,#E53950)] hover:opacity-90 text-white',
 };
 
 export const VerifyEmailGate: React.FC<VerifyEmailGateProps> = ({ portal }) => {
@@ -59,36 +59,36 @@ export const VerifyEmailGate: React.FC<VerifyEmailGateProps> = ({ portal }) => {
   const displayError = localError || authError;
 
   return (
-    <div className="min-h-screen bg-[#F1F5F9] flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white border border-slate-200/80 rounded-2xl shadow-xl overflow-hidden">
+    <div className="min-h-screen bg-[#EBF1F9] flex items-center justify-center p-4">
+      <div className="max-w-md w-full bg-white border border-[#32A9D6]/30 rounded-2xl shadow-xl overflow-hidden">
         <div className={`h-2 ${STRIP_BY_PORTAL[effectivePortal]}`} />
         <div className="p-7 sm:p-8">
           <div className="flex items-center gap-3 mb-6">
             <CollegeLogo size="md" />
             <div>
-              <h1 className="text-lg font-extrabold text-[#172554]">Verify Your Email</h1>
-              <p className="text-xs text-slate-500">
+              <h1 className="text-lg font-extrabold text-[#356AE6]">Verify Your Email</h1>
+              <p className="text-xs text-[#475569]">
                 {roleLabel(effectivePortal)} · BrightMove Security Gate
               </p>
             </div>
           </div>
 
-          <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-4 mb-5 flex gap-3">
-            <MailCheck className="w-5 h-5 text-[#2563EB] shrink-0 mt-0.5" />
-            <div className="text-sm text-[#172554]">
-              <p className="font-bold">Verification link sent to:</p>
-              <p className="font-mono text-xs text-[#2563EB] mt-0.5 break-all">{user?.email}</p>
-              <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+          <div className="bg-[#32A9D6]/10 border border-[#32A9D6]/30 rounded-xl p-4 mb-5 flex gap-3">
+            <MailCheck className="w-5 h-5 text-[#32A9D6] shrink-0 mt-0.5" />
+            <div className="text-sm text-[#1E293B]">
+              <p className="font-bold text-[#356AE6]">Verification link sent to:</p>
+              <p className="font-mono text-xs text-[#16A765] mt-0.5 break-all">{user?.email}</p>
+              <p className="text-xs text-[#334155] mt-2 leading-relaxed">
                 Open your email inbox (and check Spam), click the Firebase verification link, and then tap the button below to complete your{' '}
-                <span className="font-semibold text-[#172554]">{roleLabel(effectivePortal)}</span>{' '}
+                <span className="font-semibold text-[#1E293B]">{roleLabel(effectivePortal)}</span>{' '}
                 authorization.
               </p>
             </div>
           </div>
 
           {effectivePortal !== 'student' && (
-            <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+            <div className="mb-4 p-3 rounded-xl bg-[#F2C94C]/22 border border-[#E6B800]/55 text-xs text-[#4A3600] flex items-start gap-2">
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#8A6D00]" />
               <span>
                 Firestore Security Rules enforce verified-email atomic registration. Once verified, this email and UID will be locked exclusively to the{' '}
                 <strong>{roleLabel(effectivePortal)}</strong> role slot if it is still unclaimed.
@@ -97,14 +97,14 @@ export const VerifyEmailGate: React.FC<VerifyEmailGateProps> = ({ portal }) => {
           )}
 
           {displayError && (
-            <div className="mb-4 p-3 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/25 text-xs text-[#B91C1C] flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="mb-4 p-3 rounded-lg bg-[#E53950]/10 border border-[#E53950]/30 text-xs font-medium text-[#B32438] flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#E53950]" />
               <span>{displayError}</span>
             </div>
           )}
           {infoMsg && (
-            <div className="mb-4 p-3 rounded-lg bg-[#16A34A]/10 border border-[#16A34A]/25 text-xs text-[#15803D] flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="mb-4 p-3 rounded-lg bg-[#16A765]/12 border border-[#16A765]/35 text-xs font-medium text-[#0E6F43] flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#16A765]" />
               <span>{infoMsg}</span>
             </div>
           )}
@@ -151,7 +151,7 @@ export const VerifyEmailGate: React.FC<VerifyEmailGateProps> = ({ portal }) => {
                   setBusy(false);
                 }
               }}
-              className="w-full py-2.5 px-4 rounded-xl border border-slate-200 text-[#0B1F3A] text-sm font-semibold hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full py-2.5 px-4 rounded-xl border border-[#356AE6]/25 text-[#356AE6] text-sm font-semibold hover:bg-[#356AE6]/6 transition-colors cursor-pointer disabled:opacity-60"
             >
               Resend Verification Email
             </button>
@@ -159,7 +159,7 @@ export const VerifyEmailGate: React.FC<VerifyEmailGateProps> = ({ portal }) => {
             <button
               type="button"
               onClick={() => void logout(returnRoute)}
-              className="w-full py-2 text-xs font-semibold text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
+              className="w-full py-2 text-xs font-semibold text-[#475569] hover:text-[#E53950] transition-colors cursor-pointer"
             >
               Sign Out &amp; Return to {roleLabel(effectivePortal)} Login
             </button>

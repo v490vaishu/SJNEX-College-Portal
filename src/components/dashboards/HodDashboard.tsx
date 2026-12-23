@@ -350,14 +350,14 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
   ];
 
   const renderTable = (rows: ComplaintRecord[], emptyMessage: string) => (
-    <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+    <div className="bg-white border border-[#32A9D6]/30 rounded-2xl shadow-sm overflow-hidden">
       {rows.length === 0 ? (
         <div className="p-12 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-teal-50 text-[#0F766E] flex items-center justify-center mx-auto mb-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#32A9D6]/15 text-[#356AE6] flex items-center justify-center mx-auto mb-3">
             <Inbox className="w-6 h-6" />
           </div>
-          <p className="text-sm font-bold text-[#172554]">{emptyMessage}</p>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm font-bold text-[#1E293B]">{emptyMessage}</p>
+          <p className="text-xs text-[#475569] mt-1">
             Only {meta.category} category complaints are shown in this branch portal.
           </p>
         </div>
@@ -365,7 +365,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/80 text-xs font-semibold text-slate-500">
+              <tr className="border-b border-[#D4E0F0]/85 bg-[#EBF1F9] text-xs font-semibold text-[#334155]">
                 <th className="py-3.5 px-4">Ticket Number</th>
                 <th className="py-3.5 px-4">Complaint Title</th>
                 <th className="py-3.5 px-4">Location</th>
@@ -376,36 +376,36 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
               {rows.map((c) => (
-                <tr key={c.complaintId} className="hover:bg-teal-50/40 transition-colors">
-                  <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#0F766E] whitespace-nowrap">
+                <tr key={c.complaintId} className="hover:bg-[#32A9D6]/6 transition-colors">
+                  <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#16A765] whitespace-nowrap">
                     {c.ticketNumber}
                   </td>
-                  <td className="py-3.5 px-4 font-semibold text-[#172554] max-w-xs truncate">
+                  <td className="py-3.5 px-4 font-semibold text-[#1E293B] max-w-xs truncate">
                     {c.title}
                   </td>
-                  <td className="py-3.5 px-4 text-xs text-slate-700 max-w-[180px] truncate">
+                  <td className="py-3.5 px-4 text-xs text-[#1E293B] max-w-[180px] truncate">
                     {c.location}
                   </td>
-                  <td className="py-3.5 px-4 text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
+                  <td className="py-3.5 px-4 text-xs font-mono tabular-nums text-[#475569] whitespace-nowrap">
                     {formatShortDate(c.createdAt)}
                   </td>
                   <td className="py-3.5 px-4">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge status={c.status} />
                       {c.status === 'Reopened / Pending' ? (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F2C94C]/28 text-[#C22B72] border border-[#D4E0F0]/75">
                           Reopened #{c.reopenCount || 1}
                         </span>
                       ) : c.forwardedToPrincipal ? (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-[#7C3AED] border border-purple-200">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#356AE6]/12 text-[#C22B72] border border-[#356AE6]/30">
                           Principal Notified
                         </span>
                       ) : c.hodAcknowledged ? (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#16A765]/12 text-[#0E6F43] border border-[#16A765]/35">
                           Acknowledged
                         </span>
                       ) : !isTerminalStatus(c.status) ? (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F2C94C]/22 text-[#C22B72] border border-[#E6B800]/65">
                           Needs Ack
                         </span>
                       ) : null}
@@ -415,7 +415,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                     <button
                       type="button"
                       onClick={() => openComplaintDetail(c.complaintId)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#0F766E] text-white text-xs font-semibold hover:bg-[#172554] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                      className="px-3.5 py-1.5 rounded-lg bg-[linear-gradient(135deg,#356AE6,#16A765)] text-white text-xs font-semibold hover:opacity-92 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Inspect &amp; Act
                     </button>
@@ -445,87 +445,87 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
         <button
           type="button"
           onClick={() => setSelectedComplaintId(null)}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F766E] hover:text-[#172554] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#16A765] hover:text-[#356AE6] hover:underline cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to {meta.category} Complaints
         </button>
 
-        <div className="bg-gradient-to-r from-[#172554] to-[#0F766E] text-white rounded-2xl p-4 shadow-sm flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-white/10 text-[#FEF3C7] flex items-center justify-center shrink-0">
+        <div className="bg-[linear-gradient(135deg,#32A9D6_0%,#55BDE3_48%,#16A765_100%)] text-white rounded-2xl p-4 shadow-sm border border-white/25 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-white/15 text-[#F2C94C] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <p className="text-xs text-teal-50 leading-relaxed">
-            <strong className="text-[#FEF3C7]">Privacy-Enforced {meta.label} View:</strong> Student personal identity (name, roll number, email) is strictly isolated by Firestore Security Rules and never exposed in this console.
+          <p className="text-xs text-white/95 leading-relaxed">
+            <strong className="text-[#F2C94C]">Privacy-Enforced {meta.label} View:</strong> Student personal identity (name, roll number, email) is strictly isolated by Firestore Security Rules and never exposed in this console.
           </p>
         </div>
 
         {actionError && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div className="p-3.5 rounded-xl bg-[#E53950]/10 border border-[#E53950]/30 text-xs text-[#B32438] font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-[#E53950]" />
             <span>{actionError}</span>
           </div>
         )}
         {actionSuccess && (
-          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div className="p-3.5 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 text-xs text-[#0E6F43] font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#16A765]" />
             <span>{actionSuccess}</span>
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 space-y-6">
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
+            <div className="bg-white border border-[#D4E0F0]/85 rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-mono text-sm font-bold text-[#0F766E]">{c.ticketNumber}</p>
-                  <h2 className="text-xl font-extrabold text-[#172554] mt-1">{c.title}</h2>
+                  <p className="font-mono text-sm font-bold text-[#356AE6]">{c.ticketNumber}</p>
+                  <h2 className="text-xl font-extrabold text-[#1E293B] mt-1">{c.title}</h2>
                 </div>
                 <StatusBadge status={c.status} />
               </div>
 
-              <div className="flex flex-wrap gap-3 text-xs text-slate-500">
+              <div className="flex flex-wrap gap-3 text-xs text-[#475569]">
                 <span>
-                  Category: <strong className="text-[#172554]">{c.category}</strong>
+                  Category: <strong className="text-[#1E293B]">{c.category}</strong>
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Location: <strong className="text-[#172554]">{c.location}</strong>
+                  Location: <strong className="text-[#1E293B]">{c.location}</strong>
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums">{formatTimestamp(c.createdAt)}</span>
               </div>
 
               {isReopened && (
-                <div className="p-4 rounded-xl bg-amber-50 border-2 border-amber-300 space-y-1">
-                  <p className="text-xs font-extrabold text-amber-900">
+                <div className="p-4 rounded-xl bg-[#E6F4FA] border-2 border-[#32A9D6] space-y-1">
+                  <p className="text-xs font-extrabold text-[#2852C2]">
                     Reopened by Student (Attempt #{c.reopenCount || 1})
                   </p>
-                  <p className="text-xs text-amber-900/90 leading-relaxed">
+                  <p className="text-xs text-[#2852C2]/90 leading-relaxed">
                     Student reported: &ldquo;{c.studentReopenNote || 'Complaint still not yet resolved. Please look into it.'}&rdquo;
                   </p>
-                  <p className="text-[11px] text-amber-800 font-medium">
+                  <p className="text-[11px] text-[#0E6F43] font-medium">
                     Same Ticket ID {c.ticketNumber} remains active until resolved and confirmed by the student.
                   </p>
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                <div className="rounded-xl bg-[#F1F5FB] border border-[#D4E0F0]/85 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-[#475569]">
                     HOD Viewed
                   </p>
-                  <p className="text-xs font-bold text-[#172554] mt-1">
+                  <p className="text-xs font-bold text-[#1E293B] mt-1">
                     {c.hodViewed ? `Yes · ${formatShortDate(c.hodViewedAt)}` : 'Recording View...'}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                <div className="rounded-xl bg-[#F1F5FB] border border-[#D4E0F0]/85 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-[#475569]">
                     Acknowledgement
                   </p>
                   <p
                     className={`text-xs font-bold mt-1 ${
-                      c.hodAcknowledged ? 'text-emerald-700' : 'text-orange-600'
+                      c.hodAcknowledged ? 'text-[#356AE6]' : 'text-[#32A9D6]'
                     }`}
                   >
                     {c.hodAcknowledged
@@ -533,13 +533,13 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                       : 'Pending Acknowledgement'}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#F8FAFC] border border-slate-200/80 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                <div className="rounded-xl bg-[#F1F5FB] border border-[#D4E0F0]/85 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-[#475569]">
                     Principal Escalation
                   </p>
                   <p
                     className={`text-xs font-bold mt-1 ${
-                      c.forwardedToPrincipal ? 'text-[#7C3AED]' : 'text-slate-700'
+                      c.forwardedToPrincipal ? 'text-[#C22B72]' : 'text-[#1E293B]'
                     }`}
                   >
                     {c.forwardedToPrincipal ? 'Forwarded to Principal' : 'Branch Level Review'}
@@ -547,49 +547,49 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100">
-                <h3 className="text-xs font-semibold text-slate-500 mb-1.5">
+              <div className="pt-3 border-t border-[#D4E0F0]">
+                <h3 className="text-xs font-semibold text-[#475569] mb-1.5">
                   Full Complaint Description
                 </h3>
-                <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                <p className="text-sm text-[#1E293B] leading-relaxed whitespace-pre-wrap">
                   {c.description}
                 </p>
               </div>
 
               {c.evidenceNotes && (
-                <div className="pt-3 border-t border-slate-100">
-                  <h3 className="text-xs font-semibold text-slate-500 mb-1.5">Evidence Notes</h3>
-                  <p className="text-sm text-slate-700 leading-relaxed">{c.evidenceNotes}</p>
+                <div className="pt-3 border-t border-[#D4E0F0]">
+                  <h3 className="text-xs font-semibold text-[#475569] mb-1.5">Evidence Notes</h3>
+                  <p className="text-sm text-[#1E293B] leading-relaxed">{c.evidenceNotes}</p>
                 </div>
               )}
 
               <ComplaintPhotoCard complaintId={c.complaintId} />
 
               {c.principalReplyToHod && (
-                <div className="p-4 rounded-xl bg-purple-50 border border-purple-200 space-y-1">
-                  <p className="text-xs font-bold text-[#5B21B6] flex items-center gap-1.5">
+                <div className="p-4 rounded-xl bg-[#356AE6]/8 border border-[#356AE6]/25 space-y-1">
+                  <p className="text-xs font-bold text-[#C22B72] flex items-center gap-1.5">
                     <MessageSquare className="w-3.5 h-3.5" />
                     Principal Reply &amp; Instructions
                   </p>
-                  <p className="text-sm text-slate-700 leading-relaxed">{c.principalReplyToHod}</p>
+                  <p className="text-sm text-[#1E293B] leading-relaxed">{c.principalReplyToHod}</p>
                 </div>
               )}
 
               {c.managementReplyToPrincipal && (
-                <div className="p-4 rounded-xl bg-[#FEF3C7]/70 border border-amber-300/70 space-y-1">
-                  <p className="text-xs font-bold text-[#172554]">
+                <div className="p-4 rounded-xl bg-[#F2C94C]/18 border border-[#E6B800]/60 space-y-1">
+                  <p className="text-xs font-bold text-[#0E6F43]">
                     Management Response ({c.approvalStatus})
                   </p>
-                  <p className="text-sm text-slate-700">{c.managementReplyToPrincipal}</p>
+                  <p className="text-sm text-[#1E293B]">{c.managementReplyToPrincipal}</p>
                 </div>
               )}
 
               {c.resolutionDetails && (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
-                  <p className="text-xs font-bold text-emerald-700">Recorded Resolution</p>
-                  <p className="text-sm text-slate-700">{c.resolutionDetails}</p>
+                <div className="p-4 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 space-y-1">
+                  <p className="text-xs font-bold text-[#0E6F43]">Recorded Resolution</p>
+                  <p className="text-sm text-[#1E293B]">{c.resolutionDetails}</p>
                   {isStudentConfirmedStatus(c.status) && c.studentConfirmedAt && (
-                    <p className="text-[11px] font-mono text-emerald-800 pt-1">
+                    <p className="text-[11px] font-mono text-[#0E6F43] pt-1">
                       Student confirmed on {formatTimestamp(c.studentConfirmedAt)}
                     </p>
                   )}
@@ -597,53 +597,53 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
               )}
             </div>
 
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
-              <h3 className="text-base font-bold text-[#172554] mb-4">Workflow Timeline</h3>
+            <div className="bg-white border border-[#32A9D6]/25 rounded-2xl p-6 shadow-sm">
+              <h3 className="text-base font-bold text-[#356AE6] mb-4">Workflow Timeline</h3>
               <WorkflowTimeline events={selectedTimeline} loading={loadingTimeline} />
             </div>
           </div>
 
           <div className="lg:col-span-5 space-y-5">
             {isTerminal ? (
-              <div className="bg-white border border-emerald-200 rounded-2xl p-6 shadow-sm space-y-1.5">
-                <h3 className="text-base font-bold text-emerald-800">
+              <div className="bg-white border border-[#16A765]/40 rounded-2xl p-6 shadow-sm space-y-1.5">
+                <h3 className="text-base font-bold text-[#0E6F43]">
                   {isStudentConfirmedStatus(c.status)
                     ? 'Closed — Confirmed by Student'
                     : 'Ticket Closed'}
                 </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-[#334155] leading-relaxed">
                   {isStudentConfirmedStatus(c.status)
                     ? 'The student selected "Complaint successfully resolved." The complete resolution history is preserved.'
                     : `This complaint has reached status "${c.status}" and is closed.`}
                 </p>
               </div>
             ) : awaitingConfirm ? (
-              <div className="bg-teal-50 border-2 border-teal-200 rounded-2xl p-6 shadow-sm space-y-2">
-                <h3 className="text-base font-bold text-[#0F766E]">
+              <div className="bg-[#32A9D6]/12 border-2 border-[#32A9D6]/55 rounded-2xl p-6 shadow-sm space-y-2">
+                <h3 className="text-base font-bold text-[#C22B72]">
                   Marked Solved — Awaiting Student Confirmation
                 </h3>
-                <p className="text-sm text-slate-700 leading-relaxed">
+                <p className="text-sm text-[#1E293B] leading-relaxed">
                   The student has been asked whether the issue was resolved successfully. If they report it unresolved, this same ticket will reopen automatically into your queue.
                 </p>
               </div>
             ) : !canHodAct ? (
-              <div className="bg-white border-2 border-purple-200 rounded-2xl p-6 shadow-sm space-y-2">
-                <h3 className="text-base font-bold text-[#172554]">
+              <div className="bg-white border-2 border-[#356AE6]/35 rounded-2xl p-6 shadow-sm space-y-2">
+                <h3 className="text-base font-bold text-[#C22B72]">
                   Forwarded to Principal for Review
                 </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
+                <p className="text-sm text-[#334155] leading-relaxed">
                   Reason recorded: &ldquo;{c.principalForwardReason}&rdquo;. When the Principal sends instructions back to {meta.label}, your action controls will re-enable here.
                 </p>
               </div>
             ) : (
               <>
                 {(!c.hodAcknowledged || isReopened) && (
-                  <div className="bg-gradient-to-br from-teal-50/80 to-white border-2 border-[#0F766E]/40 rounded-2xl p-6 shadow-sm space-y-3">
+                  <div className="bg-[linear-gradient(135deg,#0E6F43,#356AE6_52%,#32A9D6)] border border-[#32A9D6]/45 rounded-2xl p-6 shadow-sm space-y-3 text-white">
                     <div>
-                      <h3 className="text-base font-bold text-[#172554]">
+                      <h3 className="text-base font-bold text-white">
                         Step 1: Acknowledge Complaint
                       </h3>
-                      <p className="text-xs text-slate-600 mt-1">
+                      <p className="text-xs text-[#E6F4FA] mt-1">
                         Confirm review of this {meta.category} issue and notify the student.
                       </p>
                     </div>
@@ -653,12 +653,12 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                         value={ackRemarks}
                         onChange={(e) => setAckRemarks(e.target.value)}
                         placeholder="Optional acknowledgement remarks (e.g., Inspected lab / classroom)"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-teal-200 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 focus:border-[#0F766E]"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white text-[#1E293B] placeholder:text-slate-400 border border-white/25 focus:outline-none focus:ring-2 focus:ring-[#D4E0F0]/80"
                       />
                       <button
                         type="submit"
                         disabled={actionBusy}
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#0F766E] text-white text-sm font-bold hover:bg-[#115E59] shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+                        className="w-full py-2.5 px-4 rounded-xl bg-[#F2C94C] text-[#3B2B00] text-sm font-bold hover:bg-white shadow-sm transition-colors cursor-pointer disabled:opacity-60"
                       >
                         {actionBusy ? 'Acknowledging...' : 'Acknowledge Complaint'}
                       </button>
@@ -666,10 +666,10 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                   </div>
                 )}
 
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
+                <div className="bg-white border border-[#ED8533]/30 rounded-2xl p-6 shadow-sm space-y-3">
                   <div>
-                    <h3 className="text-base font-bold text-[#172554]">Update Status &amp; Remarks</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <h3 className="text-base font-bold text-[#1E293B]">Update Status &amp; Remarks</h3>
+                    <p className="text-xs text-[#475569] mt-0.5">
                       Set status to Pending or In Process with remarks and notify the student.
                     </p>
                   </div>
@@ -683,9 +683,9 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                           className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                             statusChoice === st
                               ? st === 'In Process'
-                                ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                                : 'bg-orange-600 text-white border-orange-600'
-                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                                ? 'bg-[#ED8533] text-[#3B2B00] border-[#ED8533]'
+                                : 'bg-[#F2C94C] text-[#3B2B00] border-[#D4E0F0]'
+                              : 'bg-[#EBF1F9] text-[#334155] border-[#D4E0F0] hover:bg-[#D4E0F0]'
                           }`}
                         >
                           {st}
@@ -698,22 +698,22 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                       value={statusRemarks}
                       onChange={(e) => setStatusRemarks(e.target.value)}
                       placeholder="Enter remarks explaining current progress..."
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#356AE6]/25 focus:border-[#356AE6]"
                     />
                     <button
                       type="submit"
                       disabled={actionBusy}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#356AE6,#ED8533)] text-white text-sm font-semibold hover:opacity-92 shadow-xs transition-colors cursor-pointer disabled:opacity-60"
                     >
                       {actionBusy ? 'Updating...' : `Save Status as ${statusChoice}`}
                     </button>
                   </form>
                 </div>
 
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
+                <div className="bg-white border border-[#16A765]/35 rounded-2xl p-6 shadow-sm space-y-3">
                   <div>
-                    <h3 className="text-base font-bold text-[#172554]">Mark as Solved</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <h3 className="text-base font-bold text-[#0E6F43]">Mark as Solved</h3>
+                    <p className="text-xs text-[#475569] mt-0.5">
                       Records your resolution details and prompts the student to confirm resolution.
                     </p>
                   </div>
@@ -726,29 +726,29 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                       value={resolutionText}
                       onChange={(e) => setResolutionText(e.target.value)}
                       placeholder="Describe the action taken to resolve this complaint (min 10 chars)..."
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#16A765]/30 focus:border-[#16A765]"
                     />
                     <button
                       type="submit"
                       disabled={actionBusy}
-                      className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#16A765] text-[#3B2B00] text-sm font-bold hover:bg-[#356AE6] shadow-sm transition-colors cursor-pointer disabled:opacity-60"
                     >
                       {actionBusy ? 'Saving...' : 'Mark as Solved'}
                     </button>
                   </form>
                 </div>
 
-                <div className="bg-white border border-purple-200/90 rounded-2xl p-6 shadow-sm space-y-3">
+                <div className="bg-white border border-[#356AE6]/35 rounded-2xl p-6 shadow-sm space-y-3">
                   <div>
-                    <h3 className="text-base font-bold text-[#172554]">Forward to Principal</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <h3 className="text-base font-bold text-[#C22B72]">Forward to Principal</h3>
+                    <p className="text-xs text-[#475569] mt-0.5">
                       Escalate this issue to the Principal with a mandatory institutional reason.
                     </p>
                   </div>
                   <form onSubmit={handleForwardToPrincipal} className="space-y-3">
                     <div>
-                      <label className="block text-xs font-semibold text-[#172554] mb-1">
-                        Mandatory Forwarding Reason <span className="text-rose-600">*</span>
+                      <label className="block text-xs font-semibold text-[#1E293B] mb-1">
+                        Mandatory Forwarding Reason <span className="text-[#E53950]">*</span>
                       </label>
                       <input
                         type="text"
@@ -758,7 +758,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                         value={forwardReason}
                         onChange={(e) => setForwardReason(e.target.value)}
                         placeholder="e.g., Requires cross-department sanction / Principal approval"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/30 focus:border-[#7C3AED]"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#356AE6]/28 focus:border-[#356AE6]"
                       />
                     </div>
                     <textarea
@@ -767,12 +767,12 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                       value={forwardNote}
                       onChange={(e) => setForwardNote(e.target.value)}
                       placeholder="Optional additional context or preliminary inspection findings..."
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/30 focus:border-[#7C3AED]"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#356AE6]/28 focus:border-[#356AE6]"
                     />
                     <button
                       type="submit"
                       disabled={actionBusy}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#7C3AED] text-white text-sm font-semibold hover:bg-[#6D28D9] shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#356AE6,#16A765)] text-white text-sm font-bold hover:opacity-92 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
                     >
                       {actionBusy ? 'Forwarding...' : 'Forward to Principal'}
                     </button>
@@ -822,9 +822,9 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
         />
       ) : (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-gradient-to-r from-[#172554] via-[#133A5E] to-[#0F766E] p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl bg-[linear-gradient(135deg,#32A9D6_0%,#55BDE3_46%,#16A765_100%)] p-6 text-white shadow-md border border-white/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-teal-200">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#F2C94C]">
                 {meta.category} Category · Single-Authority Branch Console
               </p>
               <h2 className="text-2xl font-extrabold tracking-tight mt-1">
@@ -844,27 +844,27 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                               ? `${meta.category} Branch History`
                               : `All ${meta.category} Complaints`}
               </h2>
-              <p className="text-xs sm:text-sm text-teal-100 mt-1">
+              <p className="text-xs sm:text-sm text-white/90 mt-1">
                 Authorized exclusively for {meta.category} category complaints · Zero student PII exposed
               </p>
             </div>
             <div className="relative w-full sm:w-72 shrink-0">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search ticket, title, location..."
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white text-[#172554] placeholder:text-slate-400 rounded-xl border border-white/20 shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-300"
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white text-[#1E293B] placeholder:text-slate-400 rounded-xl border border-white/25 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#F2C94C]"
               />
             </div>
           </div>
 
           {activeTab === 'dashboard' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#172554] via-[#133A5E] to-[#0F766E] p-5 sm:p-6 text-white shadow-md border border-teal-400/30">
+              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#32A9D6_0%,#55BDE3_100%)] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-teal-100">
+                  <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                     Total {meta.shortLabel}
                   </p>
                   <span className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
@@ -874,27 +874,27 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                 <p className="text-3xl font-extrabold text-white mt-3 tabular-nums">
                   {counts.total}
                 </p>
-                <p className="text-xs text-teal-100/90 mt-1">Assigned to {meta.label}</p>
+                <p className="text-xs text-white/85 mt-1">Assigned to {meta.label}</p>
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#C2410C] via-[#EA580C] to-[#F97316] p-5 sm:p-6 text-white shadow-md border border-orange-300/40">
+              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#E6B800_0%,#F2C94C_100%)] text-[#3B2B00] shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-orange-50">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#4A3600]">
                     Pending / Reopened
                   </p>
-                  <span className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                  <span className="w-10 h-10 rounded-xl bg-[#3B2B00]/12 text-[#3B2B00] flex items-center justify-center shrink-0">
                     <Clock className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="text-3xl font-extrabold text-white mt-3 tabular-nums">
+                <p className="text-3xl font-extrabold text-[#3B2B00] mt-3 tabular-nums">
                   {counts.pending}
                 </p>
-                <p className="text-xs text-orange-50/90 mt-1">Awaiting review or action</p>
+                <p className="text-xs text-[#4A3600]/90 mt-1">Awaiting review or action</p>
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1E3A8A] via-[#2563EB] to-[#0284C7] p-5 sm:p-6 text-white shadow-md border border-blue-300/40">
+              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#ED8533_0%,#F29B50_100%)] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-blue-50">
+                  <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                     In Process
                   </p>
                   <span className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
@@ -904,12 +904,12 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                 <p className="text-3xl font-extrabold text-white mt-3 tabular-nums">
                   {counts.inProcess}
                 </p>
-                <p className="text-xs text-blue-50/90 mt-1">Currently under work</p>
+                <p className="text-xs text-white/85 mt-1">Currently under work</p>
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#065F46] via-[#059669] to-[#10B981] p-5 sm:p-6 text-white shadow-md border border-emerald-300/40">
+              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#16A765_0%,#28B982_100%)] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-50">
+                  <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                     Solved &amp; Confirmed
                   </p>
                   <span className="w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
@@ -919,7 +919,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                 <p className="text-3xl font-extrabold text-white mt-3 tabular-nums">
                   {counts.solved}
                 </p>
-                <p className="text-xs text-emerald-50/90 mt-1">
+                <p className="text-xs text-white/85 mt-1">
                   {counts.forwarded} forwarded to Principal
                 </p>
               </div>

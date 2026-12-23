@@ -26,14 +26,15 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
   onSwitchToPrivacy,
 }) => {
   return (
-    <div className="min-h-screen bg-[#F1F5F9] text-slate-800 flex flex-col">
+    <div className="min-h-screen bg-[#EBF1F9] text-[#1E293B] flex flex-col">
       {/* Top Institutional Navigation Bar */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#D4E0F0]/85 shadow-xs">
+        <div className="h-1 bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#172554] hover:text-[#2563EB] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#356AE6] hover:text-[#E83E8C] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
             <span className="truncate">{returnLabel}</span>
@@ -43,29 +44,29 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
             <button
               type="button"
               onClick={onSwitchToPrivacy}
-              className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-[#172554] hover:bg-[#F1F5F9] transition-colors cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-xl border border-[#356AE6]/25 text-xs font-semibold text-[#356AE6] hover:bg-[#356AE6]/8 transition-colors cursor-pointer whitespace-nowrap"
             >
               Privacy Policy
             </button>
-            <div className="flex items-center pl-2 border-l border-slate-200">
+            <div className="flex items-center pl-2 border-l border-[#D4E0F0]">
               <CollegeLogo size="sm" />
             </div>
           </div>
         </div>
       </header>
 
-      {/* Navy Hero Banner */}
-      <section className="bg-gradient-to-r from-[#0F172A] via-[#172554] to-[#1D4ED8] text-white border-b border-[#FEF3C7]/25">
+      {/* Hero Banner */}
+      <section className="bg-[linear-gradient(135deg,#E83E8C_0%,#F064A6_45%,#356AE6_100%)] text-white border-b border-white/20">
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-11 h-11 rounded-xl bg-white/10 border border-[#FEF3C7]/35 text-[#FEF3C7] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/30 text-[#F2C94C] flex items-center justify-center shrink-0">
               <Scale className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#FEF3C7]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#F2C94C]">
                 St. John&apos;s College of Engineering and Technology (SJCET)
               </p>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-white/90">
                 BrightMove – Smart College Grievance Management &amp; Resolution System
               </p>
             </div>
@@ -73,22 +74,22 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
             Terms &amp; Conditions
           </h1>
-          <p className="text-sm sm:text-base text-slate-200 mt-3 max-w-3xl leading-relaxed">
+          <p className="text-sm sm:text-base text-white/90 mt-3 max-w-3xl leading-relaxed">
             By registering for and using the BrightMove portal, students and institutional users
             agree to follow these Terms &amp; Conditions so campus grievances are handled fairly,
             respectfully, and responsibly.
           </p>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-5 text-xs text-slate-200">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-5 text-xs text-white/90">
             <span>
-              <strong className="text-[#FEF3C7]">Policy Version:</strong> {LEGAL_POLICY_VERSION}
+              <strong className="text-[#F2C94C]">Policy Version:</strong> {LEGAL_POLICY_VERSION}
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              <strong className="text-[#FEF3C7]">Institution:</strong> SJCET, Yemmiganur, Andhra Pradesh
+              <strong className="text-[#F2C94C]">Institution:</strong> SJCET, Yemmiganur, Andhra Pradesh
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              <strong className="text-[#FEF3C7]">Acceptance:</strong> Mandatory for Student Registration
+              <strong className="text-[#F2C94C]">Acceptance:</strong> Mandatory for Student Registration
             </span>
           </div>
         </div>
@@ -99,8 +100,9 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Quick Navigation Sidebar */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[#172554] mb-3">
+            <div className="bg-white border border-[#D4E0F0] rounded-2xl p-5 shadow-sm overflow-hidden relative">
+              <div className="h-1 bg-[linear-gradient(to_right,#356AE6,#ED8533,#E6B800)] -mx-5 -mt-5 mb-4" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#356AE6] mb-3">
                 Document Sections
               </h2>
               <nav className="space-y-1 text-xs font-medium">
@@ -118,8 +120,8 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
                     href={`#${item.id}`}
                     className={`block px-3 py-2 rounded-xl transition-colors ${
                       item.id === 'misuse-disciplinary'
-                        ? 'bg-[#FEF3C7] text-[#172554] font-bold hover:bg-amber-200'
-                        : 'text-slate-700 hover:bg-[#F1F5F9] hover:text-[#2563EB]'
+                        ? 'bg-[#E53950]/12 text-[#B32438] font-bold hover:bg-[#E53950]/20'
+                        : 'text-[#1E293B] hover:bg-[#32A9D6]/12 hover:text-[#356AE6]'
                     }`}
                   >
                     {item.label}
@@ -128,19 +130,20 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               </nav>
             </div>
 
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm space-y-2.5">
-              <div className="flex items-center gap-2 text-[#2563EB] text-xs font-bold">
-                <ShieldCheck className="w-4 h-4 shrink-0" />
+            <div className="bg-white border border-[#16A765]/35 rounded-2xl p-5 shadow-sm space-y-2.5 overflow-hidden relative">
+              <div className="h-1 bg-gradient-to-r from-[#16A765] to-[#32A9D6] -mx-5 -mt-5 mb-3" />
+              <div className="flex items-center gap-2 text-[#0E6F43] text-xs font-bold">
+                <ShieldCheck className="w-4 h-4 text-[#16A765] shrink-0" />
                 Good-Faith Protection
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-[#334155] leading-relaxed">
                 Students who raise genuine, college-related issues honestly and respectfully are
                 fully protected and encouraged to report campus concerns.
               </p>
               <button
                 type="button"
                 onClick={onSwitchToPrivacy}
-                className="w-full mt-2 py-2.5 px-3 rounded-xl bg-[#172554] text-[#FEF3C7] text-xs font-bold hover:bg-[#2563EB] hover:text-white transition-colors cursor-pointer"
+                className="w-full mt-2 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#356AE6] to-[#ED8533] text-white text-xs font-bold hover:from-[#16A765] hover:to-[#356AE6] transition-all cursor-pointer shadow-xs"
               >
                 Read Privacy Policy
               </button>
@@ -152,17 +155,18 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
             {/* Section 1 */}
             <section
               id="genuine-complaints"
-              className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24"
+              className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
+              <div className="h-1 bg-gradient-to-r from-[#356AE6] to-[#32A9D6] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#356AE6]/10 text-[#356AE6] flex items-center justify-center shrink-0">
                   <FileCheck2 className="w-5 h-5" />
                 </div>
-                <h2 className="text-lg font-bold text-[#172554]">
+                <h2 className="text-lg font-bold text-[#1E293B]">
                   1. Genuine and College-Related Complaints Only
                 </h2>
               </div>
-              <p className="text-sm text-slate-700 leading-relaxed">
+              <p className="text-sm text-[#1E293B] leading-relaxed">
                 The BrightMove portal is established exclusively for reporting genuine, verifiable,
                 college-related issues at St. John&apos;s College of Engineering and Technology
                 (SJCET) across the Civil, CAI, CSE, ECE, CSE-DS, EEE, Mechanical, and Others campus
@@ -175,17 +179,18 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
             {/* Section 2 */}
             <section
               id="false-prohibited"
-              className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24"
+              className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
+              <div className="h-1 bg-gradient-to-r from-[#E53950] to-[#ED8533] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E53950]/10 text-[#B32438] flex items-center justify-center shrink-0">
                   <Ban className="w-5 h-5" />
                 </div>
-                <h2 className="text-lg font-bold text-[#172554]">
+                <h2 className="text-lg font-bold text-[#1E293B]">
                   2. False, Fake, Misleading, or Malicious Complaints Are Prohibited
                 </h2>
               </div>
-              <p className="text-sm text-slate-700 leading-relaxed">
+              <p className="text-sm text-[#1E293B] leading-relaxed">
                 Submitting fabricated, prank, repetitive spam, intentionally misleading, or
                 malicious complaints wastes college resources and delays resolution for fellow
                 students with real campus needs. All false or deliberately deceptive submissions are
@@ -197,17 +202,18 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
             {/* Section 3 */}
             <section
               id="respectful-language"
-              className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24"
+              className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
+              <div className="h-1 bg-[linear-gradient(to_right,#E83E8C,#F2C94C)] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-[#7C3AED]/10 text-[#7C3AED] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E83E8C]/12 text-[#C22B72] flex items-center justify-center shrink-0">
                   <MessageSquareWarning className="w-5 h-5" />
                 </div>
-                <h2 className="text-lg font-bold text-[#172554]">
+                <h2 className="text-lg font-bold text-[#1E293B]">
                   3. Respectful and Appropriate Language
                 </h2>
               </div>
-              <p className="text-sm text-slate-700 leading-relaxed">
+              <p className="text-sm text-[#1E293B] leading-relaxed">
                 Students must communicate clearly, factually, and respectfully in all complaint
                 titles, descriptions, and evidence notes. Abusive, threatening, defamatory,
                 harassing, discriminatory, or vulgar language directed toward any student, faculty
@@ -218,17 +224,18 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
             {/* Section 4 */}
             <section
               id="account-integrity"
-              className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24"
+              className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
+              <div className="h-1 bg-gradient-to-r from-[#32A9D6] to-[#16A765] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-[#0F766E]/10 text-[#0F766E] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#32A9D6]/14 text-[#1B7CA0] flex items-center justify-center shrink-0">
                   <UserX className="w-5 h-5" />
                 </div>
-                <h2 className="text-lg font-bold text-[#172554]">
+                <h2 className="text-lg font-bold text-[#1E293B]">
                   4. Prohibition of Impersonation and Login Credential Misuse
                 </h2>
               </div>
-              <p className="text-sm text-slate-700 leading-relaxed">
+              <p className="text-sm text-[#1E293B] leading-relaxed">
                 Each student must register using their own accurate Full Name, Roll Number, official
                 College Email (<span className="font-mono text-xs">@sjcet.ac.in</span>), and
                 verified login email. Students must not impersonate another student, faculty member,
@@ -240,17 +247,18 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
             {/* Section 5 */}
             <section
               id="system-security"
-              className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24"
+              className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
+              <div className="h-1 bg-gradient-to-r from-[#ED8533] to-[#E53950] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#ED8533]/14 text-[#B85914] flex items-center justify-center shrink-0">
                   <ShieldAlert className="w-5 h-5" />
                 </div>
-                <h2 className="text-lg font-bold text-[#172554]">
+                <h2 className="text-lg font-bold text-[#1E293B]">
                   5. Unauthorized Access, Manipulation, or Portal Disruption
                 </h2>
               </div>
-              <p className="text-sm text-slate-700 leading-relaxed">
+              <p className="text-sm text-[#1E293B] leading-relaxed">
                 Any attempt to bypass authentication, probe or exploit database security rules,
                 access restricted staff or Management dashboards, tamper with complaint statuses or
                 ticket counters, automate bulk spam submissions, or otherwise disrupt the normal
@@ -261,14 +269,14 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
             {/* Section 6: HIGH-VISIBILITY STUDENT MISUSE & DISCIPLINARY ACTIONS */}
             <section
               id="misuse-disciplinary"
-              className="bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#1E3A8A] text-white border-2 border-[#FEF3C7]/60 rounded-2xl p-6 sm:p-8 shadow-md scroll-mt-24"
+              className="bg-[linear-gradient(135deg,#E53950_0%,#F05B68_45%,#ED8533_100%)] text-white border border-white/25 rounded-2xl p-6 sm:p-8 shadow-md scroll-mt-24"
             >
               <div className="flex items-start gap-3.5 mb-5">
-                <div className="w-11 h-11 rounded-xl bg-[#FEF3C7] text-[#172554] flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-11 h-11 rounded-xl bg-[#F2C94C] text-[#3B2B00] flex items-center justify-center shrink-0 shadow-xs">
                   <AlertTriangle className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#FEF3C7]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#F2C94C]">
                     Important Institutional Notice
                   </p>
                   <h2 className="text-xl font-extrabold text-white mt-0.5">
@@ -277,7 +285,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-4 text-sm sm:text-[15px] text-slate-100 leading-relaxed bg-white/8 border border-white/15 rounded-xl p-5">
+              <div className="space-y-4 text-sm sm:text-[15px] text-white/95 leading-relaxed bg-black/15 border border-white/25 rounded-xl p-5">
                 <p>
                   Students are strictly expected to use the BrightMove portal responsibly and submit only
                   genuine complaints. Any misuse of the platform, including false complaints,
@@ -294,8 +302,8 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
                   Students will be given a fair opportunity to explain their actions before
                   disciplinary decisions are made.
                 </p>
-                <p className="pt-2 border-t border-white/15 font-semibold text-[#FEF3C7] flex items-start gap-2.5">
-                  <CheckCircle2 className="w-5 h-5 text-[#FEF3C7] shrink-0 mt-0.5" />
+                <p className="pt-2 border-t border-white/25 font-semibold text-[#F2C94C] flex items-start gap-2.5">
+                  <CheckCircle2 className="w-5 h-5 text-[#F2C94C] shrink-0 mt-0.5" />
                   <span>
                     Submitting genuine complaints in good faith will never be considered misuse.
                   </span>
@@ -306,12 +314,13 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
             {/* Section 7 */}
             <section
               id="governance"
-              className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24"
+              className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <h2 className="text-lg font-bold text-[#172554] mb-3">
+              <div className="h-1 bg-gradient-to-r from-[#16A765] to-[#356AE6] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <h2 className="text-lg font-bold text-[#1E293B] mb-3">
                 7. Institutional Governance &amp; Policy Acceptance
               </h2>
-              <p className="text-sm text-slate-700 leading-relaxed">
+              <p className="text-sm text-[#1E293B] leading-relaxed">
                 When a student accepts the Privacy Policy and these Terms &amp; Conditions during
                 registration, BrightMove securely records the confirmation status, policy version (
                 <span className="font-mono text-xs">{LEGAL_POLICY_VERSION}</span>), and server
@@ -326,7 +335,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#356AE6] to-[#ED8533] text-white text-sm font-semibold hover:from-[#16A765] hover:to-[#356AE6] shadow-sm transition-all cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 {returnLabel}
@@ -334,7 +343,7 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               <button
                 type="button"
                 onClick={onSwitchToPrivacy}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-[#172554] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-xl border border-[#356AE6]/30 bg-white text-sm font-semibold text-[#356AE6] hover:bg-[#356AE6]/8 transition-colors cursor-pointer"
               >
                 ← View Privacy Policy
               </button>
@@ -344,12 +353,12 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
       </main>
 
       {/* Footer */}
-      <footer className="bg-[#172554] text-slate-300 border-t border-white/10 mt-12">
+      <footer className="bg-[linear-gradient(135deg,#356AE6,#32A9D6)] text-white/95 border-t-4 border-[#E83E8C] mt-12">
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
           <p className="text-white font-semibold">
             BrightMove · St. John&apos;s College of Engineering and Technology, Yemmiganur
           </p>
-          <p className="text-[#FEF3C7]">Terms &amp; Conditions · Version {LEGAL_POLICY_VERSION}</p>
+          <p className="text-[#F2C94C] font-semibold">Terms &amp; Conditions · Version {LEGAL_POLICY_VERSION}</p>
         </div>
       </footer>
     </div>

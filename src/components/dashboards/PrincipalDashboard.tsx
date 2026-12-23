@@ -355,14 +355,14 @@ export const PrincipalDashboard: React.FC = () => {
   ];
 
   const renderTable = (rows: ComplaintRecord[]) => (
-    <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
+    <div className="bg-white border border-[#356AE6]/25 rounded-2xl shadow-sm overflow-hidden">
       {rows.length === 0 ? (
         <div className="p-12 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-purple-50 text-[#7C3AED] flex items-center justify-center mx-auto mb-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#356AE6]/12 text-[#356AE6] flex items-center justify-center mx-auto mb-3">
             <Inbox className="w-6 h-6" />
           </div>
-          <p className="text-sm font-bold text-[#172554]">No forwarded complaints match this view</p>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm font-bold text-[#1E293B]">No forwarded complaints match this view</p>
+          <p className="text-xs text-[#475569] mt-1">
             The Principal Console displays only complaints explicitly forwarded by Branch HODs/Coordinators.
           </p>
         </div>
@@ -370,7 +370,7 @@ export const PrincipalDashboard: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200/80 bg-[#F1F5F9]/80 text-xs font-semibold text-slate-500">
+              <tr className="border-b border-[#D4E0F0]/85 bg-[#EBF1F9] text-xs font-semibold text-[#334155]">
                 <th className="py-3.5 px-4">Ticket Number</th>
                 <th className="py-3.5 px-4">Category</th>
                 <th className="py-3.5 px-4">Title</th>
@@ -382,17 +382,17 @@ export const PrincipalDashboard: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
               {rows.map((c) => (
-                <tr key={c.complaintId} className="hover:bg-purple-50/40 transition-colors">
-                  <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#5B21B6] whitespace-nowrap">
+                <tr key={c.complaintId} className="hover:bg-[#356AE6]/6 transition-colors">
+                  <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#356AE6] whitespace-nowrap">
                     {c.ticketNumber}
                   </td>
-                  <td className="py-3.5 px-4 text-xs font-semibold text-[#172554] whitespace-nowrap">
+                  <td className="py-3.5 px-4 text-xs font-semibold text-[#1E293B] whitespace-nowrap">
                     {c.category}
                   </td>
-                  <td className="py-3.5 px-4 font-semibold text-[#172554] max-w-xs truncate">
+                  <td className="py-3.5 px-4 font-semibold text-[#1E293B] max-w-xs truncate">
                     {c.title}
                   </td>
-                  <td className="py-3.5 px-4 text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
+                  <td className="py-3.5 px-4 text-xs font-mono tabular-nums text-[#475569] whitespace-nowrap">
                     {formatShortDate(c.principalForwardedAt || c.createdAt)}
                   </td>
                   <td className="py-3.5 px-4">
@@ -404,14 +404,14 @@ export const PrincipalDashboard: React.FC = () => {
                         status={c.approvalStatus === 'None' ? 'Pending' : c.approvalStatus}
                       />
                     ) : (
-                      <span className="text-slate-400">Not Escalated</span>
+                      <span className="text-[#64748B]">Not Escalated</span>
                     )}
                   </td>
                   <td className="py-3.5 px-4 text-right">
                     <button
                       type="button"
                       onClick={() => openComplaintDetail(c.complaintId)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#5B21B6] text-white text-xs font-semibold hover:bg-[#172554] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                      className="px-3.5 py-1.5 rounded-lg bg-[linear-gradient(135deg,#356AE6,#16A765)] text-white text-xs font-semibold hover:opacity-92 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Review &amp; Act
                     </button>
@@ -436,92 +436,92 @@ export const PrincipalDashboard: React.FC = () => {
         <button
           type="button"
           onClick={() => setSelectedComplaintId(null)}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#5B21B6] hover:text-[#172554] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#356AE6] hover:text-[#16A765] hover:underline cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Principal Queue
         </button>
 
-        <div className="bg-gradient-to-r from-[#2E1065] via-[#5B21B6] to-[#1D4ED8] text-white rounded-2xl p-4 shadow-sm flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-white/15 text-[#FEF3C7] flex items-center justify-center shrink-0">
+        <div className="bg-[linear-gradient(135deg,#2852C2_0%,#356AE6_48%,#356AE6_100%)] text-white rounded-2xl p-4 shadow-sm border border-[#356AE6]/40 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-white/15 text-[#F2C94C] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <p className="text-xs text-purple-100 leading-relaxed">
-            <strong className="text-[#FEF3C7]">Privacy-Enforced Principal View:</strong> Only HOD-forwarded complaints are visible here. Student identity details (name, roll number, email) are strictly blocked by Firestore Security Rules.
+          <p className="text-xs text-white/95 leading-relaxed">
+            <strong className="text-[#F2C94C]">Privacy-Enforced Principal View:</strong> Only HOD-forwarded complaints are visible here. Student identity details (name, roll number, email) are strictly blocked by Firestore Security Rules.
           </p>
         </div>
 
         {actionError && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div className="p-3.5 rounded-xl bg-[#E53950]/10 border border-[#E53950]/30 text-xs text-[#B32438] font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-[#E53950]" />
             <span>{actionError}</span>
           </div>
         )}
         {actionSuccess && (
-          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div className="p-3.5 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 text-xs text-[#0E6F43] font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#16A765]" />
             <span>{actionSuccess}</span>
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 space-y-6">
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-4">
+            <div className="bg-white border border-[#D4E0F0]/85 rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-mono text-sm font-bold text-[#5B21B6]">{c.ticketNumber}</p>
-                  <h2 className="text-xl font-extrabold text-[#172554] mt-1">{c.title}</h2>
+                  <p className="font-mono text-sm font-bold text-[#356AE6]">{c.ticketNumber}</p>
+                  <h2 className="text-xl font-extrabold text-[#1E293B] mt-1">{c.title}</h2>
                 </div>
                 <StatusBadge status={c.status} />
               </div>
 
-              <div className="flex flex-wrap gap-3 text-xs text-slate-500">
+              <div className="flex flex-wrap gap-3 text-xs text-[#475569]">
                 <span>
-                  Branch / Category: <strong className="text-[#172554]">{c.category}</strong>
+                  Branch / Category: <strong className="text-[#1E293B]">{c.category}</strong>
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Location: <strong className="text-[#172554]">{c.location}</strong>
+                  Location: <strong className="text-[#1E293B]">{c.location}</strong>
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums">{formatTimestamp(c.createdAt)}</span>
               </div>
 
-              <div className="p-4 rounded-xl bg-purple-50/75 border border-purple-200 space-y-1">
-                <p className="text-xs font-bold text-[#5B21B6]">
+              <div className="p-4 rounded-xl bg-[#356AE6]/8 border border-[#356AE6]/25 space-y-1">
+                <p className="text-xs font-bold text-[#C22B72]">
                   HOD Forwarding Reason &amp; Notes
                 </p>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-[#1E293B]">
                   {c.principalForwardReason || c.forwardingNote || 'Forwarded by Branch HOD.'}
                 </p>
                 {c.principalForwardNote &&
                   c.principalForwardNote !== c.principalForwardReason && (
-                    <p className="text-xs text-slate-600 pt-0.5">{c.principalForwardNote}</p>
+                    <p className="text-xs text-[#334155] pt-0.5">{c.principalForwardNote}</p>
                   )}
               </div>
 
-              <div className="pt-3 border-t border-slate-100">
-                <h3 className="text-xs font-semibold text-slate-500 mb-1.5">
+              <div className="pt-3 border-t border-[#D4E0F0]">
+                <h3 className="text-xs font-semibold text-[#475569] mb-1.5">
                   Complaint Description
                 </h3>
-                <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                <p className="text-sm text-[#1E293B] leading-relaxed whitespace-pre-wrap">
                   {c.description}
                 </p>
               </div>
 
               {c.evidenceNotes && (
-                <div className="pt-3 border-t border-slate-100">
-                  <h3 className="text-xs font-semibold text-slate-500 mb-1.5">Evidence Notes</h3>
-                  <p className="text-sm text-slate-700 leading-relaxed">{c.evidenceNotes}</p>
+                <div className="pt-3 border-t border-[#D4E0F0]">
+                  <h3 className="text-xs font-semibold text-[#475569] mb-1.5">Evidence Notes</h3>
+                  <p className="text-sm text-[#1E293B] leading-relaxed">{c.evidenceNotes}</p>
                 </div>
               )}
 
               <ComplaintPhotoCard complaintId={c.complaintId} />
 
               {(c.forwardedToManagement || relatedApproval) && (
-                <div className="p-4 rounded-xl bg-[#FEF3C7]/70 border border-amber-300/80 space-y-2">
+                <div className="p-4 rounded-xl bg-[#ED8533]/10 border border-[#ED8533]/30 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-[#172554]">
+                    <p className="text-xs font-bold text-[#C22B72]">
                       Management Escalation &amp; Response Tracking
                     </p>
                     <StatusBadge
@@ -529,17 +529,17 @@ export const PrincipalDashboard: React.FC = () => {
                     />
                   </div>
                   {relatedApproval && (
-                    <p className="text-xs font-mono text-slate-600">
+                    <p className="text-xs font-mono text-[#334155]">
                       Reference: {relatedApproval.approvalCode}
                     </p>
                   )}
                   {(c.managementReplyToPrincipal || c.managementDecisionNotes) ? (
-                    <p className="text-sm text-[#172554] bg-white/80 rounded-lg p-3 border border-amber-200">
-                      <strong>Management Response:</strong>{' '}
+                    <p className="text-sm text-[#1E293B] bg-white rounded-lg p-3 border border-[#ED8533]/25">
+                      <strong className="text-[#C22B72]">Management Response:</strong>{' '}
                       {c.managementReplyToPrincipal || c.managementDecisionNotes}
                     </p>
                   ) : (
-                    <p className="text-xs text-amber-900">
+                    <p className="text-xs font-medium text-[#C22B72]">
                       Awaiting response / decision from Management.
                     </p>
                   )}
@@ -547,11 +547,11 @@ export const PrincipalDashboard: React.FC = () => {
               )}
 
               {c.resolutionDetails && (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
-                  <p className="text-xs font-bold text-emerald-700">Recorded Resolution</p>
-                  <p className="text-sm text-slate-700">{c.resolutionDetails}</p>
+                <div className="p-4 rounded-xl bg-[#16A765]/10 border border-[#16A765]/30 space-y-1">
+                  <p className="text-xs font-bold text-[#0E6F43]">Recorded Resolution</p>
+                  <p className="text-sm text-[#1E293B]">{c.resolutionDetails}</p>
                   {isStudentConfirmedStatus(c.status) && c.studentConfirmedAt && (
-                    <p className="text-[11px] font-mono text-emerald-800 pt-1">
+                    <p className="text-[11px] font-mono text-[#0E6F43] pt-1">
                       Student confirmed on {formatTimestamp(c.studentConfirmedAt)}
                     </p>
                   )}
@@ -559,30 +559,33 @@ export const PrincipalDashboard: React.FC = () => {
               )}
             </div>
 
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
-              <h3 className="text-base font-bold text-[#172554] mb-4">Complete Timeline</h3>
+            <div className="bg-white border border-[#32A9D6]/25 rounded-2xl p-6 shadow-sm">
+              <h3 className="text-base font-bold text-[#356AE6] mb-4">Complete Timeline</h3>
               <WorkflowTimeline events={selectedTimeline} loading={loadingTimeline} />
             </div>
           </div>
 
           <div className="lg:col-span-5 space-y-5">
             {isTerminal ? (
-              <div className="bg-white border border-emerald-200 rounded-2xl p-6 shadow-sm space-y-1.5">
-                <h3 className="text-base font-bold text-emerald-800">
-                  {isStudentConfirmedStatus(c.status)
-                    ? 'Closed — Student Confirmed'
-                    : 'Ticket Closed'}
-                </h3>
-                <p className="text-sm text-slate-600">
-                  This matter is in terminal state ({c.status}).
-                </p>
+              <div className="bg-white border border-[#16A765]/35 rounded-2xl overflow-hidden shadow-sm">
+                <div className="h-1 bg-[#16A765]" />
+                <div className="p-6 space-y-1.5">
+                  <h3 className="text-base font-bold text-[#0E6F43]">
+                    {isStudentConfirmedStatus(c.status)
+                      ? 'Closed — Student Confirmed'
+                      : 'Ticket Closed'}
+                  </h3>
+                  <p className="text-sm text-[#334155]">
+                    This matter is in terminal state ({c.status}).
+                  </p>
+                </div>
               </div>
             ) : awaitingConfirm ? (
-              <div className="bg-teal-50 border-2 border-teal-200 rounded-2xl p-6 shadow-sm space-y-2">
-                <h3 className="text-base font-bold text-[#0F766E]">
+              <div className="bg-[#F2C94C]/18 border border-[#E6B800]/65 rounded-2xl p-6 shadow-sm space-y-2">
+                <h3 className="text-base font-bold text-[#0E6F43]">
                   Marked Solved — Awaiting Student Confirmation
                 </h3>
-                <p className="text-sm text-slate-700 leading-relaxed">
+                <p className="text-sm text-[#C22B72] leading-relaxed">
                   The student has been notified to confirm resolution or reopen this complaint.
                 </p>
               </div>
@@ -590,8 +593,8 @@ export const PrincipalDashboard: React.FC = () => {
               canAct && (
                 <>
                   {!c.principalAcknowledged && (
-                    <div className="bg-gradient-to-br from-purple-50 to-white border-2 border-[#7C3AED]/35 rounded-2xl p-6 shadow-sm space-y-3">
-                      <h3 className="text-base font-bold text-[#172554]">
+                    <div className="bg-gradient-to-br from-[#356AE6] to-[#16A765] border border-[#356AE6]/40 rounded-2xl p-6 shadow-md space-y-3 text-white">
+                      <h3 className="text-base font-bold text-white">
                         Acknowledge Forwarded Complaint
                       </h3>
                       <form onSubmit={handleAcknowledge} className="space-y-3">
@@ -600,12 +603,12 @@ export const PrincipalDashboard: React.FC = () => {
                           value={ackRemarks}
                           onChange={(e) => setAckRemarks(e.target.value)}
                           placeholder="Optional acknowledgement remarks..."
-                          className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white border border-purple-200 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/30"
+                          className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-white text-[#1E293B] placeholder:text-slate-400 border border-white/25 focus:outline-none focus:ring-2 focus:ring-[#D4E0F0]"
                         />
                         <button
                           type="submit"
                           disabled={actionBusy}
-                          className="w-full py-2.5 px-4 rounded-xl bg-[#5B21B6] text-white text-sm font-bold hover:bg-[#4C1D95] shadow-sm cursor-pointer disabled:opacity-60"
+                          className="w-full py-2.5 px-4 rounded-xl bg-[#F2C94C] text-[#3B2B00] text-sm font-bold hover:bg-white shadow-sm cursor-pointer disabled:opacity-60 transition-colors"
                         >
                           {actionBusy ? 'Acknowledging...' : 'Acknowledge Receipt'}
                         </button>
@@ -613,139 +616,151 @@ export const PrincipalDashboard: React.FC = () => {
                     </div>
                   )}
 
-                  <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
-                    <div>
-                      <h3 className="text-base font-bold text-[#172554] flex items-center gap-2">
-                        <MessageSquare className="w-4 h-4 text-[#5B21B6]" />
-                        Reply &amp; Instructions to {c.category} HOD
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Issue guidance or instructions back to the responsible Branch HOD while keeping tracking active here.
-                      </p>
-                    </div>
-                    <form onSubmit={handleReplyToHod} className="space-y-3">
-                      <textarea
-                        required
-                        rows={3}
-                        minLength={BLUEPRINT_LIMITS.replyNote.min}
-                        maxLength={BLUEPRINT_LIMITS.replyNote.max}
-                        value={hodReplyText}
-                        onChange={(e) => setHodReplyText(e.target.value)}
-                        placeholder="Enter instructions or reply for the Branch HOD/Coordinator..."
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#5B21B6]/30"
-                      />
-                      <button
-                        type="submit"
-                        disabled={actionBusy}
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#5B21B6] text-white text-sm font-semibold hover:bg-[#4C1D95] shadow-xs cursor-pointer disabled:opacity-60"
-                      >
-                        {actionBusy ? 'Sending...' : 'Send Reply & Instructions to HOD'}
-                      </button>
-                    </form>
-                  </div>
-
-                  <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
-                    <h3 className="text-base font-bold text-[#172554]">Update Status &amp; Remarks</h3>
-                    <form onSubmit={handleStatusUpdate} className="space-y-3">
-                      <div className="grid grid-cols-2 gap-2">
-                        {(['Pending', 'In Process'] as const).map((st) => (
-                          <button
-                            key={st}
-                            type="button"
-                            onClick={() => setStatusChoice(st)}
-                            className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                              statusChoice === st
-                                ? st === 'In Process'
-                                  ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                                  : 'bg-orange-600 text-white border-orange-600'
-                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                            }`}
-                          >
-                            {st}
-                          </button>
-                        ))}
-                      </div>
-                      <input
-                        type="text"
-                        required
-                        value={statusRemarks}
-                        onChange={(e) => setStatusRemarks(e.target.value)}
-                        placeholder="Enter remarks explaining Principal update..."
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
-                      />
-                      <button
-                        type="submit"
-                        disabled={actionBusy}
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] shadow-xs cursor-pointer disabled:opacity-60"
-                      >
-                        {actionBusy ? 'Updating...' : `Save Status as ${statusChoice}`}
-                      </button>
-                    </form>
-                  </div>
-
-                  <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm space-y-3">
-                    <h3 className="text-base font-bold text-[#172554]">
-                      Resolve Complaint Directly
-                    </h3>
-                    <form onSubmit={handleMarkSolved} className="space-y-3">
-                      <textarea
-                        required
-                        rows={3}
-                        minLength={BLUEPRINT_LIMITS.resolutionDetails.min}
-                        maxLength={BLUEPRINT_LIMITS.resolutionDetails.max}
-                        value={resolutionText}
-                        onChange={(e) => setResolutionText(e.target.value)}
-                        placeholder="Enter resolution summary (min 10 chars)..."
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                      />
-                      <button
-                        type="submit"
-                        disabled={actionBusy}
-                        className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm cursor-pointer disabled:opacity-60"
-                      >
-                        {actionBusy ? 'Saving...' : 'Mark as Solved'}
-                      </button>
-                    </form>
-                  </div>
-
-                  {!c.forwardedToManagement && (
-                    <div className="bg-white border border-amber-300/80 rounded-2xl p-6 shadow-sm space-y-3">
+                  <div className="bg-white border border-[#32A9D6]/30 rounded-2xl overflow-hidden shadow-sm">
+                    <div className="h-1 bg-gradient-to-r from-[#32A9D6] to-[#356AE6]" />
+                    <div className="p-6 space-y-3">
                       <div>
-                        <h3 className="text-base font-bold text-[#172554] flex items-center gap-2">
-                          <Send className="w-4 h-4 text-[#C2410C]" />
-                          Forward Matter to Management
+                        <h3 className="text-base font-bold text-[#356AE6] flex items-center gap-2">
+                          <MessageSquare className="w-4 h-4 text-[#32A9D6]" />
+                          Reply &amp; Instructions to {c.category} HOD
                         </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Submit to SJCET Management for institutional sanction, approval, or executive action.
+                        <p className="text-xs text-[#475569] mt-0.5">
+                          Issue guidance or instructions back to the responsible Branch HOD while keeping tracking active here.
                         </p>
                       </div>
-                      <form onSubmit={handleForwardToManagement} className="space-y-3">
-                        <input
-                          type="text"
-                          required
-                          minLength={BLUEPRINT_LIMITS.approvalReason.min}
-                          maxLength={BLUEPRINT_LIMITS.approvalReason.max}
-                          value={mgmtReason}
-                          onChange={(e) => setMgmtReason(e.target.value)}
-                          placeholder="Mandatory justification for Management (min 10 chars)..."
-                          className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-                        />
+                      <form onSubmit={handleReplyToHod} className="space-y-3">
                         <textarea
-                          rows={2}
-                          maxLength={BLUEPRINT_LIMITS.remarks.max}
-                          value={mgmtRemarks}
-                          onChange={(e) => setMgmtRemarks(e.target.value)}
-                          placeholder="Optional supporting notes for Management..."
-                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                          required
+                          rows={3}
+                          minLength={BLUEPRINT_LIMITS.replyNote.min}
+                          maxLength={BLUEPRINT_LIMITS.replyNote.max}
+                          value={hodReplyText}
+                          onChange={(e) => setHodReplyText(e.target.value)}
+                          placeholder="Enter instructions or reply for the Branch HOD/Coordinator..."
+                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#32A9D6]/35 focus:outline-none focus:ring-2 focus:ring-[#32A9D6]/35"
                         />
                         <button
                           type="submit"
                           disabled={actionBusy}
-                          className="w-full py-2.5 px-4 rounded-xl bg-[#C2410C] text-white text-sm font-semibold hover:bg-[#9A3412] shadow-sm cursor-pointer disabled:opacity-60"
+                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#32A9D6] to-[#32A9D6] text-white text-sm font-semibold hover:from-[#ED8533] hover:to-[#16A765] shadow-sm cursor-pointer disabled:opacity-60 transition-all"
                         >
-                          {actionBusy ? 'Forwarding...' : 'Forward to Management'}
+                          {actionBusy ? 'Sending...' : 'Send Reply & Instructions to HOD'}
                         </button>
                       </form>
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-[#356AE6]/20 rounded-2xl overflow-hidden shadow-sm">
+                    <div className="h-1 bg-gradient-to-r from-[#E6B800] to-[#ED8533]" />
+                    <div className="p-6 space-y-3">
+                      <h3 className="text-base font-bold text-[#356AE6]">Update Status &amp; Remarks</h3>
+                      <form onSubmit={handleStatusUpdate} className="space-y-3">
+                        <div className="grid grid-cols-2 gap-2">
+                          {(['Pending', 'In Process'] as const).map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              onClick={() => setStatusChoice(st)}
+                              className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                                statusChoice === st
+                                  ? st === 'In Process'
+                                    ? 'bg-[#ED8533] text-white border-[#ED8533] shadow-xs'
+                                    : 'bg-[#F2C94C] text-[#3B2B00] border-[#ED8533] shadow-xs'
+                                  : 'bg-[#EBF1F9] text-[#334155] border-[#D4E0F0] hover:bg-[#32A9D6]/10'
+                              }`}
+                            >
+                              {st}
+                            </button>
+                          ))}
+                        </div>
+                        <input
+                          type="text"
+                          required
+                          value={statusRemarks}
+                          onChange={(e) => setStatusRemarks(e.target.value)}
+                          placeholder="Enter remarks explaining Principal update..."
+                          className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#356AE6]/20 focus:outline-none focus:ring-2 focus:ring-[#356AE6]/25"
+                        />
+                        <button
+                          type="submit"
+                          disabled={actionBusy}
+                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#356AE6] to-[#16A765] text-white text-sm font-semibold hover:from-[#16A765] hover:to-[#C22B72] shadow-sm cursor-pointer disabled:opacity-60 transition-all"
+                        >
+                          {actionBusy ? 'Updating...' : `Save Status as ${statusChoice}`}
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-[#16A765]/30 rounded-2xl overflow-hidden shadow-sm">
+                    <div className="h-1 bg-[#16A765]" />
+                    <div className="p-6 space-y-3">
+                      <h3 className="text-base font-bold text-[#0E6F43]">
+                        Resolve Complaint Directly
+                      </h3>
+                      <form onSubmit={handleMarkSolved} className="space-y-3">
+                        <textarea
+                          required
+                          rows={3}
+                          minLength={BLUEPRINT_LIMITS.resolutionDetails.min}
+                          maxLength={BLUEPRINT_LIMITS.resolutionDetails.max}
+                          value={resolutionText}
+                          onChange={(e) => setResolutionText(e.target.value)}
+                          placeholder="Enter resolution summary (min 10 chars)..."
+                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#16A765]/30 focus:outline-none focus:ring-2 focus:ring-[#16A765]/30"
+                        />
+                        <button
+                          type="submit"
+                          disabled={actionBusy}
+                          className="w-full py-2.5 px-4 rounded-xl bg-[#16A765] text-white text-sm font-semibold hover:bg-[#356AE6] shadow-sm cursor-pointer disabled:opacity-60 transition-colors"
+                        >
+                          {actionBusy ? 'Saving...' : 'Mark as Solved'}
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+
+                  {!c.forwardedToManagement && (
+                    <div className="bg-white border border-[#ED8533]/35 rounded-2xl overflow-hidden shadow-sm">
+                      <div className="h-1 bg-gradient-to-r from-[#ED8533] to-[#356AE6]" />
+                      <div className="p-6 space-y-3">
+                        <div>
+                          <h3 className="text-base font-bold text-[#C22B72] flex items-center gap-2">
+                            <Send className="w-4 h-4 text-[#ED8533]" />
+                            Forward Matter to Management
+                          </h3>
+                          <p className="text-xs text-[#475569] mt-0.5">
+                            Submit to SJCET Management for institutional sanction, approval, or executive action.
+                          </p>
+                        </div>
+                        <form onSubmit={handleForwardToManagement} className="space-y-3">
+                          <input
+                            type="text"
+                            required
+                            minLength={BLUEPRINT_LIMITS.approvalReason.min}
+                            maxLength={BLUEPRINT_LIMITS.approvalReason.max}
+                            value={mgmtReason}
+                            onChange={(e) => setMgmtReason(e.target.value)}
+                            placeholder="Mandatory justification for Management (min 10 chars)..."
+                            className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#ED8533]/35 focus:outline-none focus:ring-2 focus:ring-[#ED8533]/35"
+                          />
+                          <textarea
+                            rows={2}
+                            maxLength={BLUEPRINT_LIMITS.remarks.max}
+                            value={mgmtRemarks}
+                            onChange={(e) => setMgmtRemarks(e.target.value)}
+                            placeholder="Optional supporting notes for Management..."
+                            className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#ED8533]/35 focus:outline-none focus:ring-2 focus:ring-[#ED8533]/35"
+                          />
+                          <button
+                            type="submit"
+                            disabled={actionBusy}
+                            className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#ED8533] to-[#32A9D6] text-white text-sm font-semibold hover:from-[#32A9D6] hover:to-[#16A765] shadow-sm cursor-pointer disabled:opacity-60 transition-all"
+                          >
+                            {actionBusy ? 'Forwarding...' : 'Forward to Management'}
+                          </button>
+                        </form>
+                      </div>
                     </div>
                   )}
                 </>
@@ -793,9 +808,9 @@ export const PrincipalDashboard: React.FC = () => {
         />
       ) : (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-gradient-to-r from-[#2E1065] via-[#5B21B6] to-[#1D4ED8] p-6 text-white shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="rounded-2xl bg-[linear-gradient(135deg,#E83E8C_0%,#F064A6_46%,#356AE6_100%)] p-6 text-white shadow-md border border-white/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-purple-200">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#F2C94C]">
                 HOD-Forwarded Complaints Only · All 8 Categories
               </p>
               <h2 className="text-2xl font-extrabold tracking-tight mt-1">
@@ -811,17 +826,17 @@ export const PrincipalDashboard: React.FC = () => {
                           ? 'Management Escalation & Response Tracking'
                           : 'Solved & Student-Confirmed Matters'}
               </h2>
-              <p className="text-xs sm:text-sm text-purple-100 mt-1">
+              <p className="text-xs sm:text-sm text-white/90 mt-1">
                 Review escalated branch issues, instruct HODs, resolve directly, or escalate to Management
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto">
               <div className="relative flex items-center">
-                <Filter className="w-4 h-4 text-slate-500 absolute left-3 pointer-events-none" />
+                <Filter className="w-4 h-4 text-[#356AE6] absolute left-3 pointer-events-none" />
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="pl-9 pr-8 py-2.5 text-sm bg-white text-[#172554] font-semibold rounded-xl border border-white/20 shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-300"
+                  className="pl-9 pr-8 py-2.5 text-sm bg-white text-[#1E293B] font-semibold rounded-xl border border-white/25 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#D4E0F0]"
                 >
                   <option value="All">All 8 Branches</option>
                   {COMPLAINT_CATEGORIES.map((cat) => (
@@ -832,13 +847,13 @@ export const PrincipalDashboard: React.FC = () => {
                 </select>
               </div>
               <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#356AE6]/60 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search ticket, title..."
-                  className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white text-[#172554] placeholder:text-slate-400 rounded-xl border border-white/20 shadow-sm focus:outline-none focus:ring-2 focus:ring-purple-300"
+                  className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white text-[#1E293B] placeholder:text-slate-400 rounded-xl border border-white/25 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#D4E0F0]"
                 />
               </div>
             </div>
@@ -846,38 +861,38 @@ export const PrincipalDashboard: React.FC = () => {
 
           {activeTab === 'dashboard' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="rounded-2xl bg-gradient-to-br from-[#2E1065] via-[#5B21B6] to-[#1D4ED8] p-5 text-white shadow-md">
-                <p className="text-xs font-bold uppercase tracking-wider text-purple-100">
+              <div className="rounded-2xl bg-[linear-gradient(135deg,#E83E8C_0%,#F064A6_100%)] text-white p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                   HOD-Forwarded
                 </p>
-                <p className="text-3xl font-extrabold mt-2 tabular-nums">{counts.total}</p>
-                <p className="text-xs text-purple-100/90 mt-1">
+                <p className="text-3xl font-extrabold mt-2 tabular-nums text-white">{counts.total}</p>
+                <p className="text-xs text-white/85 mt-1">
                   {counts.awaitingAck} awaiting acknowledgement
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-gradient-to-br from-[#C2410C] via-[#EA580C] to-[#F97316] p-5 text-white shadow-md">
-                <p className="text-xs font-bold uppercase tracking-wider text-orange-50">
+              <div className="rounded-2xl bg-[linear-gradient(135deg,#E6B800_0%,#F2C94C_100%)] text-[#3B2B00] p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#4A3600]">
                   Pending / Reopened
                 </p>
-                <p className="text-3xl font-extrabold mt-2 tabular-nums">{counts.pending}</p>
-                <p className="text-xs text-orange-50/90 mt-1">Active review queue</p>
+                <p className="text-3xl font-extrabold mt-2 tabular-nums text-[#3B2B00]">{counts.pending}</p>
+                <p className="text-xs text-[#4A3600]/90 mt-1">Active review queue</p>
               </div>
 
-              <div className="rounded-2xl bg-gradient-to-br from-[#075985] via-[#0284C7] to-[#0EA5E9] p-5 text-white shadow-md">
-                <p className="text-xs font-bold uppercase tracking-wider text-sky-50">
+              <div className="rounded-2xl bg-[linear-gradient(135deg,#ED8533_0%,#E53950_100%)] text-white p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                   At Management
                 </p>
-                <p className="text-3xl font-extrabold mt-2 tabular-nums">{counts.mgmtActive}</p>
-                <p className="text-xs text-sky-50/90 mt-1">Escalated for decision / reply</p>
+                <p className="text-3xl font-extrabold mt-2 tabular-nums text-white">{counts.mgmtActive}</p>
+                <p className="text-xs text-white/85 mt-1">Escalated for decision / reply</p>
               </div>
 
-              <div className="rounded-2xl bg-gradient-to-br from-[#065F46] via-[#059669] to-[#10B981] p-5 text-white shadow-md">
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-50">
+              <div className="rounded-2xl bg-[linear-gradient(135deg,#16A765_0%,#28B982_100%)] text-white p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                   Solved &amp; Confirmed
                 </p>
-                <p className="text-3xl font-extrabold mt-2 tabular-nums">{counts.solved}</p>
-                <p className="text-xs text-emerald-50/90 mt-1">Completed resolutions</p>
+                <p className="text-3xl font-extrabold mt-2 tabular-nums text-white">{counts.solved}</p>
+                <p className="text-xs text-white/85 mt-1">Completed resolutions</p>
               </div>
             </div>
           )}

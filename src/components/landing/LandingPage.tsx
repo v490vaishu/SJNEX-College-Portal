@@ -73,34 +73,35 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
   const selectedWorkflow = WORKFLOW_TABS.find((w) => w.id === activeWorkflow) ?? WORKFLOW_TABS[0];
 
   return (
-    <div id="home" className="min-h-screen bg-[#F1F5F9] text-[#0F172A] flex flex-col">
+    <div id="home" className="min-h-screen bg-[#EBF1F9] text-[#1E293B] flex flex-col">
       {/* Strict 3-Zone Institutional Top Navigation */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#32A9D6]/25 shadow-2xs">
+        <div className="h-1 w-full bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           <a href="#home" className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
             <CollegeLogo size="sm" />
             <div className="leading-tight">
               <div className="text-base font-extrabold tracking-tight">
-                <span className="text-[#172554]">Bright</span>
-                <span className="text-[#2563EB]">Move</span>
+                <span className="text-[#E83E8C]">Bright</span>
+                <span className="text-[#356AE6]">Move</span>
               </div>
-              <div className="hidden sm:block text-[11px] font-semibold text-slate-500">
+              <div className="hidden sm:block text-[11px] font-semibold text-[#475569]">
                 SJCET Yemmiganur
               </div>
             </div>
           </a>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">
-            <a href="#home" className="hover:text-[#2563EB] transition-colors whitespace-nowrap shrink-0">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-semibold text-[#334155]">
+            <a href="#home" className="hover:text-[#E83E8C] transition-colors whitespace-nowrap shrink-0">
               Home
             </a>
-            <a href="#about" className="hover:text-[#2563EB] transition-colors whitespace-nowrap shrink-0">
+            <a href="#about" className="hover:text-[#356AE6] transition-colors whitespace-nowrap shrink-0">
               About BrightMove
             </a>
-            <a href="#how-it-works" className="hover:text-[#2563EB] transition-colors whitespace-nowrap shrink-0">
+            <a href="#how-it-works" className="hover:text-[#32A9D6] transition-colors whitespace-nowrap shrink-0">
               How It Works
             </a>
-            <a href="#contact" className="hover:text-[#2563EB] transition-colors whitespace-nowrap shrink-0">
+            <a href="#contact" className="hover:text-[#16A765] transition-colors whitespace-nowrap shrink-0">
               Contact / Help
             </a>
           </nav>
@@ -109,14 +110,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
             <button
               type="button"
               onClick={() => onOpenAuth('student', 'login')}
-              className="px-5 py-2 rounded-xl bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#172554] shadow-xs transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
+              className="px-5 py-2 rounded-xl bg-[linear-gradient(135deg,#356AE6,#E83E8C)] text-white text-sm font-semibold hover:opacity-90 shadow-sm transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
             >
               Login
             </button>
             <button
               type="button"
               onClick={() => setMobileNavOpen((v) => !v)}
-              className="md:hidden p-2 rounded-xl border border-slate-200 text-[#172554] hover:bg-[#F1F5F9] cursor-pointer"
+              className="md:hidden p-2 rounded-xl border border-[#32A9D6]/40 text-[#356AE6] hover:bg-[#32A9D6]/10 cursor-pointer"
               aria-label="Toggle menu"
             >
               {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -125,7 +126,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
         </div>
 
         {mobileNavOpen && (
-          <div className="md:hidden bg-white border-t border-slate-200 px-4 py-4 space-y-1.5">
+          <div className="md:hidden bg-white border-t border-[#D4E0F0] px-4 py-4 space-y-1.5">
             {[
               { href: '#home', label: 'Home' },
               { href: '#about', label: 'About BrightMove' },
@@ -136,7 +137,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 key={link.href}
                 href={link.href}
                 onClick={() => setMobileNavOpen(false)}
-                className="block px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#172554] hover:bg-[#F1F5F9]"
+                className="block px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#1E293B] hover:bg-[#32A9D6]/12 hover:text-[#356AE6]"
               >
                 {link.label}
               </a>
@@ -145,21 +146,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
         )}
       </header>
 
-      {/* Hero Section — Selective Deep Navy to Royal Blue Institutional Gradient */}
-      <section className="bg-gradient-to-br from-[#172554] via-[#1E3A8A] to-[#2563EB] text-white">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+      {/* Hero Section — Balanced Medium-Intensity Blue → Sky Blue → Rose Pink Gradient */}
+      <section className="relative overflow-hidden bg-[linear-gradient(135deg,#356AE6_0%,#32A9D6_52%,#E83E8C_100%)] border-b border-[#356AE6]/25">
+        <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#F2C94C]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -right-20 w-80 h-80 rounded-full bg-[#527FEA]/25 blur-3xl" />
+        <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center">
-              <p className="text-xs font-bold text-[#FEF3C7] tracking-wide mb-3">
+              <p className="text-xs font-extrabold text-[#F2C94C] tracking-wide mb-3">
                 BrightMove · St. John&apos;s College of Engineering and Technology, Yemmiganur
               </p>
               <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight leading-[1.12] text-white">
                 BrightMove – Smart College Grievance Management
               </h1>
-              <p className="mt-5 text-base sm:text-lg text-blue-100 leading-relaxed max-w-xl font-medium">
+              <p className="mt-5 text-base sm:text-lg text-white/95 leading-relaxed max-w-xl font-semibold">
                 A Transparent, Secure and Accountable Grievance Resolution System.
               </p>
-              <p className="mt-3 text-sm text-blue-100/85 leading-relaxed max-w-xl">
+              <p className="mt-3 text-sm text-white/85 leading-relaxed max-w-xl">
                 Built for SJCET students, operational administrators, and college management with strict role-isolated student privacy, transactional ticket numbering, and real-time status tracking.
               </p>
 
@@ -167,7 +170,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 <button
                   type="button"
                   onClick={() => onOpenAuth('student', 'register')}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FEF3C7] text-[#172554] text-sm font-bold hover:bg-white shadow-sm hover:-translate-y-0.5 transition-all duration-150 cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#F2C94C] text-[#3B2B00] text-sm font-bold hover:bg-[#E6B800] shadow-md hover:-translate-y-0.5 transition-all duration-150 cursor-pointer whitespace-nowrap"
                 >
                   Get Started
                   <ArrowRight className="w-4 h-4" />
@@ -175,47 +178,47 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 <button
                   type="button"
                   onClick={() => onOpenAuth('student', 'login')}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white/12 border border-white/25 text-white text-sm font-semibold hover:bg-white/20 transition-all duration-150 cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white border border-white/60 text-[#356AE6] text-sm font-bold hover:bg-white/90 shadow-md transition-all duration-150 cursor-pointer whitespace-nowrap"
                 >
                   <Search className="w-4 h-4" />
                   Track Complaint
                 </button>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-white/15 space-y-2.5 text-xs text-blue-100">
+              <div className="mt-8 pt-6 border-t border-white/25 space-y-2.5 text-xs text-white/90">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <button
                     type="button"
                     onClick={() => onOpenAuth('student', 'login')}
-                    className="text-[#FEF3C7] hover:underline font-bold cursor-pointer"
+                    className="text-white hover:text-[#F2C94C] hover:underline font-bold cursor-pointer"
                   >
                     Student Login
                   </button>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="text-white/50">·</span>
                   <button
                     type="button"
                     onClick={() => onOpenAuth('principal', 'login')}
-                    className="text-[#FEF3C7] hover:underline font-bold cursor-pointer"
+                    className="text-white hover:text-[#F2C94C] hover:underline font-bold cursor-pointer"
                   >
                     Principal Login
                   </button>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="text-white/50">·</span>
                   <button
                     type="button"
                     onClick={() => onOpenAuth('management', 'login')}
-                    className="text-[#FEF3C7] hover:underline font-bold cursor-pointer"
+                    className="text-white hover:text-[#F2C94C] hover:underline font-bold cursor-pointer"
                   >
                     Management Login
                   </button>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
-                  <span className="text-blue-200 font-semibold">Branch Portals:</span>
+                  <span className="text-[#F2C94C] font-bold">Branch Portals:</span>
                   {HOD_ROLES.map((hodRole) => (
                     <button
                       key={hodRole}
                       type="button"
                       onClick={() => onOpenAuth(hodRole, 'login')}
-                      className="text-white/95 hover:text-[#FEF3C7] hover:underline font-semibold cursor-pointer"
+                      className="text-white/95 hover:text-[#F2C94C] hover:underline font-semibold cursor-pointer"
                     >
                       {HOD_ROLE_META[hodRole].label}
                     </button>
@@ -225,15 +228,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
             </div>
 
             <div className="lg:col-span-6 flex">
-              <div className="relative w-full rounded-2xl overflow-hidden border border-white/20 bg-[#172554] shadow-2xl min-h-[280px] lg:min-h-[390px]">
+              <div className="relative w-full rounded-2xl overflow-hidden border-2 border-white/80 bg-[#356AE6]/20 shadow-xl min-h-[280px] lg:min-h-[390px] ring-1 ring-white/40">
                 <CollegeCampusImage className="w-full h-full lg:h-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#172554]/90 via-[#172554]/25 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#356AE6]/80 via-[#32A9D6]/15 to-transparent" />
                 <div className="absolute bottom-0 inset-x-0 p-5 sm:p-6 flex items-end justify-between gap-4">
                   <div className="flex items-center gap-3.5">
                     <CollegeLogo size="md" className="shadow-md" />
                     <div>
                       <p className="text-sm font-bold text-white">SJCET Campus Portal</p>
-                      <p className="text-xs text-blue-100">Yemmiganur, Andhra Pradesh · Estd. 2001</p>
+                      <p className="text-xs text-white/90">Yemmiganur, Andhra Pradesh · Estd. 2001</p>
                     </div>
                   </div>
                 </div>
@@ -246,173 +249,211 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       {/* How BrightMove Works — Interactive Workflow Paths */}
       <section id="how-it-works" className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-16 w-full">
         <div className="max-w-2xl mb-8">
-          <p className="text-xs font-bold text-[#2563EB] mb-1.5">Structured Resolution Paths</p>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#172554]">How BrightMove Works</h2>
-          <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+          <p className="text-xs font-extrabold text-[#E83E8C] mb-1.5">Structured Resolution Paths</p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#356AE6]">How BrightMove Works</h2>
+          <p className="text-sm text-[#334155] mt-2 leading-relaxed">
             Every grievance follows a documented institutional workflow. Routine complaints resolve directly without delay, while major escalations pass through formal Management approval before final execution.
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm p-5 sm:p-8">
-          <div className="flex flex-wrap gap-2 pb-6 border-b border-slate-200/80">
-            {WORKFLOW_TABS.map((tab) => {
-              const active = tab.id === activeWorkflow;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveWorkflow(tab.id)}
-                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap ${
-                    active
-                      ? 'bg-[#172554] text-white shadow-xs'
-                      : 'bg-[#F1F5F9] text-slate-700 hover:bg-slate-200/70'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+        <div className="bg-white border border-[#32A9D6]/25 rounded-2xl shadow-sm overflow-hidden">
+          <div className="h-1 w-full bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
+          <div className="p-5 sm:p-8">
+            <div className="flex flex-wrap gap-2 pb-6 border-b border-[#D4E0F0]/85">
+              {WORKFLOW_TABS.map((tab) => {
+                const active = tab.id === activeWorkflow;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveWorkflow(tab.id)}
+                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-[linear-gradient(135deg,#356AE6,#E83E8C)] text-white shadow-sm'
+                        : 'bg-[#32A9D6]/12 text-[#1E293B] hover:bg-[#32A9D6]/22'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
 
-          <p className="text-sm text-slate-600 mt-5 mb-6">{selectedWorkflow.summary}</p>
+            <p className="text-sm text-[#334155] mt-5 mb-6">{selectedWorkflow.summary}</p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {selectedWorkflow.steps.map((step, idx) => {
-              const stepThemes = [
-                'from-[#172554] via-[#1E3A8A] to-[#1D4ED8] border-blue-400/35',
-                'from-[#831843] via-[#9D174D] to-[#BE185D] border-pink-400/35',
-                'from-[#7C2D12] via-[#9A3412] to-[#C2410C] border-orange-400/35',
-                'from-[#713F12] via-[#854D0E] to-[#A16207] border-yellow-300/35',
-                'from-[#064E3B] via-[#065F46] to-[#047857] border-emerald-400/35',
-                'from-[#7F1D1D] via-[#991B1B] to-[#B91C1C] border-red-400/35',
-                'from-[#0C4A6E] via-[#075985] to-[#0369A1] border-sky-400/35',
-              ];
-              const cardTheme = stepThemes[idx % stepThemes.length];
-              return (
-                <div
-                  key={`${selectedWorkflow.id}-${idx}`}
-                  className={`relative overflow-hidden bg-gradient-to-br ${cardTheme} text-white border rounded-2xl p-5 flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200`}
-                >
-                  <div className="pointer-events-none absolute -right-5 -top-5 w-20 h-20 rounded-full bg-white/10" />
-                  <div className="relative">
-                    <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-white/15">
-                      <span className="text-xs font-mono font-bold tabular-nums text-[#FEF3C7]">
-                        Step {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <span className="text-xs font-extrabold text-white">{step.actor}</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {selectedWorkflow.steps.map((step, idx) => {
+                const stepThemes = [
+                  {
+                    card: 'bg-[linear-gradient(135deg,#356AE6_0%,#527FEA_100%)] border-white/25 text-white',
+                    step: 'text-[#F2C94C]',
+                    actor: 'text-white bg-white/18 px-2 py-0.5 rounded-md',
+                    detail: 'text-white/95',
+                    divider: 'border-white/25',
+                  },
+                  {
+                    card: 'bg-[linear-gradient(135deg,#32A9D6_0%,#55BDE3_100%)] border-white/25 text-white',
+                    step: 'text-[#F2C94C]',
+                    actor: 'text-white bg-white/18 px-2 py-0.5 rounded-md',
+                    detail: 'text-white/95',
+                    divider: 'border-white/25',
+                  },
+                  {
+                    card: 'bg-[linear-gradient(135deg,#E83E8C_0%,#F064A6_100%)] border-white/25 text-white',
+                    step: 'text-[#F2C94C]',
+                    actor: 'text-white bg-white/18 px-2 py-0.5 rounded-md',
+                    detail: 'text-white/95',
+                    divider: 'border-white/25',
+                  },
+                  {
+                    card: 'bg-[linear-gradient(135deg,#ED8533_0%,#F29B50_100%)] border-white/25 text-white',
+                    step: 'text-[#3B2B00] bg-[#F2C94C] px-2 py-0.5 rounded-md',
+                    actor: 'text-white bg-white/18 px-2 py-0.5 rounded-md',
+                    detail: 'text-white/95',
+                    divider: 'border-white/25',
+                  },
+                  {
+                    card: 'bg-[linear-gradient(135deg,#16A765_0%,#28B982_100%)] border-white/25 text-white',
+                    step: 'text-[#F2C94C]',
+                    actor: 'text-white bg-white/18 px-2 py-0.5 rounded-md',
+                    detail: 'text-white/95',
+                    divider: 'border-white/25',
+                  },
+                ];
+                const theme = stepThemes[idx % stepThemes.length];
+                return (
+                  <div
+                    key={`${selectedWorkflow.id}-${idx}`}
+                    className={`relative overflow-hidden ${theme.card} border rounded-2xl flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200`}
+                  >
+                    <div className="p-5">
+                      <div className={`flex items-center justify-between gap-2 mb-3 pb-2.5 border-b ${theme.divider}`}>
+                        <span className={`text-xs font-mono font-bold tabular-nums ${theme.step}`}>
+                          Step {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <span className={`text-[11px] font-bold ${theme.actor}`}>{step.actor}</span>
+                      </div>
+                      <p className={`text-xs sm:text-sm leading-relaxed font-medium ${theme.detail}`}>
+                        {step.detail}
+                      </p>
                     </div>
-                    <p className="text-xs sm:text-sm text-white/95 leading-relaxed font-medium">
-                      {step.detail}
-                    </p>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Four Institutional Role Descriptions — Rich Dark Colourful Cards */}
-      <section id="about" className="bg-white border-y border-slate-200/80 py-16">
+      {/* Four Institutional Role Descriptions — Clean White Cards with Vibrant Exact-Hex Identity */}
+      <section id="about" className="bg-white border-y border-[#32A9D6]/25 py-16">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mb-10">
-            <p className="text-xs font-bold text-[#2563EB] mb-1.5">Role-Based Governance</p>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#172554]">
+            <p className="text-xs font-extrabold text-[#E83E8C] mb-1.5">Role-Based Governance</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#356AE6]">
               Four Dedicated Institutional Dashboards
             </h2>
-            <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+            <p className="text-sm text-[#334155] mt-2 leading-relaxed">
               Each participant signs into a visually distinct, authorized workspace tailored to their operational duties and enforced by Firestore security rules.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Student: Deep Dark Royal Blue */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#172554] via-[#1E3A8A] to-[#1D4ED8] text-white border border-blue-400/35 rounded-2xl p-6 flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
-              <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10" />
-              <div className="relative">
-                <div className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shadow-xs mb-4">
-                  <Users className="w-5 h-5" />
+            {/* Student: Full Medium-Tone Blue #356AE6 → #527FEA */}
+            <div className="relative overflow-hidden bg-[linear-gradient(145deg,#356AE6_0%,#527FEA_100%)] border border-white/25 text-white rounded-2xl flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
+              <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/12" />
+              <div className="relative p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="w-12 h-12 rounded-xl bg-white/20 border border-white/30 text-white flex items-center justify-center mb-4 shadow-xs">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-extrabold text-white">01. Student Portal</h3>
+                  <p className="text-sm text-white/90 mt-2 leading-relaxed">
+                    Submit grievances across all 8 campus categories, track live progress, and confirm final resolution or reopen the same Ticket ID if unresolved.
+                  </p>
                 </div>
-                <h3 className="text-base font-bold text-white">01. Student Portal</h3>
-                <p className="text-sm text-blue-100 mt-2 leading-relaxed">
-                  Submit grievances across all 8 campus categories, track live progress, and confirm final resolution or reopen the same Ticket ID if unresolved.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onOpenAuth('student', 'login')}
-                className="relative mt-6 text-xs font-bold text-[#FEF3C7] hover:text-white hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-              >
-                Open Student Login <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* Branch HOD / Coordinator Consoles: Deep Dark Emerald Green */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#047857] text-white border border-emerald-400/35 rounded-2xl p-6 flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
-              <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10" />
-              <div className="relative">
-                <div className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shadow-xs mb-4">
-                  <ClipboardCheck className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-bold text-white">02. Branch HOD &amp; Coordinator</h3>
-                <p className="text-sm text-emerald-50 mt-2 leading-relaxed">
-                  Eight isolated branch portals (Civil, CAI, CSE, ECE, CSE-DS, EEE, Mechanical, Others). Each HOD reviews only their assigned category without student PII.
-                </p>
-              </div>
-              <div className="relative mt-5 flex flex-wrap gap-1.5">
-                {HOD_ROLES.map((hodRole) => (
-                  <button
-                    key={hodRole}
-                    type="button"
-                    onClick={() => onOpenAuth(hodRole, 'login')}
-                    className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold text-[#FEF3C7] cursor-pointer transition-colors"
-                  >
-                    {HOD_ROLE_META[hodRole].shortLabel}
-                  </button>
-                ))}
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('student', 'login')}
+                  className="mt-6 self-start px-3.5 py-2 rounded-xl bg-white text-[#356AE6] hover:bg-[#F2C94C] hover:text-[#3B2B00] text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Open Student Login <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
 
-            {/* Principal Console: Deep Dark Pink / Magenta */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#831843] via-[#9D174D] to-[#BE185D] text-white border border-pink-400/35 rounded-2xl p-6 flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
-              <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10" />
-              <div className="relative">
-                <div className="w-11 h-11 rounded-xl bg-white/20 text-white flex items-center justify-center shadow-xs mb-4">
-                  <Building2 className="w-5 h-5" />
+            {/* Branch HOD / Coordinator Consoles: Full Medium-Tone Sky Blue #32A9D6 → #55BDE3 */}
+            <div className="relative overflow-hidden bg-[linear-gradient(145deg,#32A9D6_0%,#55BDE3_100%)] border border-white/25 text-white rounded-2xl flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
+              <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/14" />
+              <div className="relative p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="w-12 h-12 rounded-xl bg-white/22 border border-white/35 text-white flex items-center justify-center mb-4 shadow-xs">
+                    <ClipboardCheck className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-extrabold text-white">02. Branch HOD &amp; Coordinator</h3>
+                  <p className="text-sm text-white/92 mt-2 leading-relaxed">
+                    Eight isolated branch portals (Civil, CAI, CSE, ECE, CSE-DS, EEE, Mechanical, Others). Each HOD reviews only their assigned category without student PII.
+                  </p>
                 </div>
-                <h3 className="text-base font-bold text-white">03. Principal Console</h3>
-                <p className="text-sm text-pink-50 mt-2 leading-relaxed">
-                  Reviews only HOD-forwarded complaints across all eight categories, issues instructions back to HODs, resolves cases, or forwards to Management.
-                </p>
+                <div className="mt-5 flex flex-wrap gap-1.5">
+                  {HOD_ROLES.map((hodRole) => (
+                    <button
+                      key={hodRole}
+                      type="button"
+                      onClick={() => onOpenAuth(hodRole, 'login')}
+                      className="px-2.5 py-1 rounded-lg bg-white/92 border border-white/60 hover:bg-[#F2C94C] hover:border-[#F2C94C] hover:text-[#3B2B00] text-[11px] font-bold text-[#1B7CA0] cursor-pointer transition-colors shadow-2xs"
+                    >
+                      {HOD_ROLE_META[hodRole].shortLabel}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => onOpenAuth('principal', 'login')}
-                className="relative mt-6 text-xs font-bold text-[#FEF3C7] hover:text-white hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-              >
-                Principal Login <ArrowRight className="w-3.5 h-3.5" />
-              </button>
             </div>
 
-            {/* Management: Deep Dark Orange & Rich Gold */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#7C2D12] via-[#9A3412] to-[#C2410C] text-white border border-orange-300/35 rounded-2xl p-6 flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
-              <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10" />
-              <div className="relative">
-                <div className="w-11 h-11 rounded-xl bg-[#FEF3C7] text-[#7C2D12] flex items-center justify-center shadow-xs mb-4">
-                  <BarChart3 className="w-5 h-5" />
+            {/* Principal Console: Full Medium-Tone Rose Pink #E83E8C → #F064A6 */}
+            <div className="relative overflow-hidden bg-[linear-gradient(145deg,#E83E8C_0%,#F064A6_100%)] border border-white/25 text-white rounded-2xl flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
+              <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/12" />
+              <div className="relative p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="w-12 h-12 rounded-xl bg-white/20 border border-white/30 text-white flex items-center justify-center mb-4 shadow-xs">
+                    <Building2 className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-extrabold text-white">03. Principal Console</h3>
+                  <p className="text-sm text-white/92 mt-2 leading-relaxed">
+                    Reviews only HOD-forwarded complaints across all eight categories, issues instructions back to HODs, resolves cases, or forwards to Management.
+                  </p>
                 </div>
-                <h3 className="text-base font-bold text-white">04. Management Suite</h3>
-                <p className="text-sm text-orange-50 mt-2 leading-relaxed">
-                  College-wide console across all eight categories with student identity lookup, branch reports, Principal replies, approvals, audit logs, and role slot control.
-                </p>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('principal', 'login')}
+                  className="mt-6 self-start px-3.5 py-2 rounded-xl bg-white text-[#E83E8C] hover:bg-[#F2C94C] hover:text-[#3B2B00] text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Principal Login <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => onOpenAuth('management', 'login')}
-                className="relative mt-6 text-xs font-bold text-[#FEF3C7] hover:text-white hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-              >
-                Management Login <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+            </div>
+
+            {/* Management: Full Medium-Tone Orange #ED8533 → #F29B50 */}
+            <div className="relative overflow-hidden bg-[linear-gradient(145deg,#ED8533_0%,#F29B50_100%)] border border-white/25 text-white rounded-2xl flex flex-col justify-between shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
+              <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/14" />
+              <div className="relative p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="w-12 h-12 rounded-xl bg-white/22 border border-white/35 text-white flex items-center justify-center mb-4 shadow-xs">
+                    <BarChart3 className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-extrabold text-white">04. Management Suite</h3>
+                  <p className="text-sm text-white/92 mt-2 leading-relaxed">
+                    College-wide console across all eight categories with student identity lookup, branch reports, Principal replies, approvals, audit logs, and role slot control.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('management', 'login')}
+                  className="mt-6 self-start px-3.5 py-2 rounded-xl bg-white text-[#B85914] hover:bg-[#F2C94C] hover:text-[#3B2B00] text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Management Login <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -422,12 +463,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-16 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5">
-            <p className="text-xs font-bold text-[#0F766E] mb-1.5">Privacy &amp; Security Architecture</p>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#172554]">
+            <p className="text-xs font-extrabold text-[#E83E8C] mb-1.5">Privacy &amp; Security Architecture</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#356AE6]">
               Database-Enforced Student Confidentiality
             </h2>
-            <p className="text-sm text-slate-600 mt-3 leading-relaxed">
-              Privacy in BrightMove is never a cosmetic frontend toggle. Student identity records are stored in separate collections (<span className="font-mono text-xs text-[#172554]">users</span> and <span className="font-mono text-xs text-[#172554]">complaintPrivateLinks</span>) locked by Cloud Firestore Security Rules so Branch HODs/Coordinators and the Principal receive <span className="font-mono text-xs text-[#172554]">PERMISSION_DENIED</span> on any direct identity lookup.
+            <p className="text-sm text-[#334155] mt-3 leading-relaxed">
+              Privacy in BrightMove is never a cosmetic frontend toggle. Student identity records are stored in separate collections (<span className="font-mono text-xs text-[#2852C2]">users</span> and <span className="font-mono text-xs text-[#2852C2]">complaintPrivateLinks</span>) locked by Cloud Firestore Security Rules so Branch HODs/Coordinators and the Principal receive <span className="font-mono text-xs text-[#B32438]">PERMISSION_DENIED</span> on any direct identity lookup.
             </p>
             <div className="mt-6 space-y-3">
               {[
@@ -436,8 +477,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 'Soft-delete only via Management with mandatory reason and immutable audit log.',
                 'Transactional yearly ticket counter prevents duplicate ticket IDs.',
               ].map((item) => (
-                <div key={item} className="flex items-start gap-2.5 text-sm text-slate-700">
-                  <CheckCircle2 className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+                <div key={item} className="flex items-start gap-2.5 text-sm text-[#1E293B]">
+                  <CheckCircle2 className="w-4 h-4 text-[#16A765] shrink-0 mt-0.5" />
                   <span>{item}</span>
                 </div>
               ))}
@@ -446,14 +487,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               <button
                 type="button"
                 onClick={() => openLegalPage('privacy', 'Back to Home')}
-                className="px-4 py-2 rounded-xl border border-[#2563EB]/30 bg-white text-xs font-semibold text-[#2563EB] hover:bg-[#2563EB] hover:text-white shadow-2xs transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-[#356AE6]/30 bg-white text-xs font-semibold text-[#16A765] hover:bg-[#356AE6] hover:text-white shadow-2xs transition-colors cursor-pointer"
               >
                 Read Privacy Policy
               </button>
               <button
                 type="button"
                 onClick={() => openLegalPage('terms', 'Back to Home')}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-[#172554] hover:bg-[#F1F5F9] shadow-2xs transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-[#356AE6]/30 bg-white text-xs font-semibold text-[#2852C2] hover:bg-[#356AE6] hover:text-white shadow-2xs transition-colors cursor-pointer"
               >
                 Read Terms &amp; Conditions
               </button>
@@ -461,68 +502,76 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Dark Crimson Red */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#7F1D1D] via-[#991B1B] to-[#B91C1C] text-white border border-red-400/35 rounded-2xl p-5 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
-              <div className="pointer-events-none absolute -right-5 -top-5 w-20 h-20 rounded-full bg-white/10" />
-              <div className="relative w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center mb-3.5">
-                <Lock className="w-5 h-5" />
+            {/* Rose Pink #E83E8C */}
+            <div className="relative overflow-hidden bg-[linear-gradient(145deg,#E83E8C_0%,#F064A6_100%)] border border-white/25 text-white rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
+              <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/14" />
+              <div className="relative p-5">
+                <div className="w-11 h-11 rounded-xl bg-white/22 border border-white/35 text-white flex items-center justify-center mb-3.5 shadow-xs">
+                  <Lock className="w-5 h-5" />
+                </div>
+                <h3 className="text-sm font-extrabold text-white">Split Identity Storage</h3>
+                <p className="text-xs text-white/92 mt-1.5 leading-relaxed">
+                  Complaint documents store only ticket number, category, location, description, and workflow state. Identity mapping stays isolated for Management.
+                </p>
               </div>
-              <h3 className="relative text-sm font-bold text-white">Split Identity Storage</h3>
-              <p className="relative text-xs text-red-50 mt-1.5 leading-relaxed">
-                Complaint documents store only ticket number, category, location, description, and workflow state. Identity mapping stays isolated for Management.
-              </p>
             </div>
 
-            {/* Dark Orange */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#7C2D12] via-[#9A3412] to-[#C2410C] text-white border border-orange-400/35 rounded-2xl p-5 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
-              <div className="pointer-events-none absolute -right-5 -top-5 w-20 h-20 rounded-full bg-white/10" />
-              <div className="relative w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center mb-3.5">
-                <FileCheck2 className="w-5 h-5" />
+            {/* Yellow #E6B800 (Dark readable ink) */}
+            <div className="relative overflow-hidden bg-[linear-gradient(145deg,#E6B800_0%,#F2C94C_100%)] border border-[#C49A00]/40 text-[#3B2B00] rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
+              <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/25" />
+              <div className="relative p-5">
+                <div className="w-11 h-11 rounded-xl bg-white/40 border border-white/60 text-[#3B2B00] flex items-center justify-center mb-3.5 shadow-xs">
+                  <FileCheck2 className="w-5 h-5" />
+                </div>
+                <h3 className="text-sm font-extrabold text-[#2E2100]">Sequential Ticket Ledger</h3>
+                <p className="text-xs text-[#3B2B00]/95 mt-1.5 leading-relaxed font-medium">
+                  Atomic Firestore transactions generate sequential yearly ticket identifiers with zero collisions or duplicates.
+                </p>
               </div>
-              <h3 className="relative text-sm font-bold text-white">Sequential Ticket Ledger</h3>
-              <p className="relative text-xs text-orange-50 mt-1.5 leading-relaxed">
-                Atomic Firestore transactions generate sequential yearly ticket identifiers with zero collisions or duplicates.
-              </p>
             </div>
 
-            {/* Dark Pink */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#831843] via-[#9D174D] to-[#BE185D] text-white border border-pink-400/35 rounded-2xl p-5 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
-              <div className="pointer-events-none absolute -right-5 -top-5 w-20 h-20 rounded-full bg-white/10" />
-              <div className="relative w-10 h-10 rounded-xl bg-white/20 text-white flex items-center justify-center mb-3.5">
-                <Bell className="w-5 h-5" />
+            {/* Red #E53950 */}
+            <div className="relative overflow-hidden bg-[linear-gradient(145deg,#E53950_0%,#F05B68_100%)] border border-white/25 text-white rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
+              <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/14" />
+              <div className="relative p-5">
+                <div className="w-11 h-11 rounded-xl bg-white/22 border border-white/35 text-white flex items-center justify-center mb-3.5 shadow-xs">
+                  <Bell className="w-5 h-5" />
+                </div>
+                <h3 className="text-sm font-extrabold text-white">Real-Time Role Alerts</h3>
+                <p className="text-xs text-white/92 mt-1.5 leading-relaxed">
+                  Every workflow handoff pushes instant role-scoped Firestore notifications with unread counters and full timestamped history.
+                </p>
               </div>
-              <h3 className="relative text-sm font-bold text-white">Real-Time Role Alerts</h3>
-              <p className="relative text-xs text-pink-50 mt-1.5 leading-relaxed">
-                Every workflow handoff pushes instant role-scoped Firestore notifications with unread counters and full timestamped history.
-              </p>
             </div>
 
-            {/* Dark Golden Yellow */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-[#713F12] via-[#854D0E] to-[#A16207] text-white border border-yellow-300/35 rounded-2xl p-5 shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-200">
-              <div className="pointer-events-none absolute -right-5 -top-5 w-20 h-20 rounded-full bg-white/10" />
-              <div className="relative w-10 h-10 rounded-xl bg-white/20 text-[#FEF3C7] flex items-center justify-center mb-3.5">
-                <Shield className="w-5 h-5" />
+            {/* Green #16A765 */}
+            <div className="relative overflow-hidden bg-[linear-gradient(145deg,#16A765_0%,#28B982_100%)] border border-white/25 text-white rounded-2xl shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
+              <div className="pointer-events-none absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/14" />
+              <div className="relative p-5">
+                <div className="w-11 h-11 rounded-xl bg-white/22 border border-white/35 text-white flex items-center justify-center mb-3.5 shadow-xs">
+                  <Shield className="w-5 h-5" />
+                </div>
+                <h3 className="text-sm font-extrabold text-white">Strict ₹0 Free-Tier Design</h3>
+                <p className="text-xs text-white/92 mt-1.5 leading-relaxed">
+                  Operates entirely on Firebase Spark tier (<span className="font-mono text-[#F2C94C] font-bold">{FIREBASE_PROJECT_ID}</span>). Paid Storage uploads and paid Cloud Functions email triggers stay disabled and transparently logged.
+                </p>
               </div>
-              <h3 className="relative text-sm font-bold text-white">Strict ₹0 Free-Tier Design</h3>
-              <p className="relative text-xs text-amber-50 mt-1.5 leading-relaxed">
-                Operates entirely on Firebase Spark tier (<span className="font-mono text-[#FEF3C7] font-semibold">{FIREBASE_PROJECT_ID}</span>). Paid Storage uploads and paid Cloud Functions email triggers stay disabled and transparently logged.
-              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Contact / Help & Setup Guide Trigger — Rich Dark Blue & Emerald Banner Box */}
-      <section id="contact" className="bg-white border-t border-slate-200/80 py-14">
+      {/* Contact / Help & Setup Guide Trigger */}
+      <section id="contact" className="bg-white border-t border-[#32A9D6]/30 py-14">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#172554] via-[#1E3A8A] to-[#065F46] p-6 sm:p-8 text-white shadow-lg border border-blue-400/25 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full bg-white/10" />
+          <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#356AE6_0%,#32A9D6_50%,#E83E8C_100%)] p-6 sm:p-8 text-white shadow-md border border-white/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full bg-[#F2C94C]/25" />
             <div className="relative">
-              <p className="text-xs font-bold text-[#FEF3C7] mb-1">Contact &amp; Institutional Support</p>
+              <p className="text-xs font-bold text-[#F2C94C] mb-1">Contact &amp; Institutional Support</p>
               <h2 className="text-xl sm:text-2xl font-extrabold text-white">
                 Need Help Accessing Your BrightMove Portal?
               </h2>
-              <p className="text-sm text-blue-100 mt-1.5 max-w-2xl leading-relaxed">
+              <p className="text-sm text-white/90 mt-1.5 max-w-2xl leading-relaxed">
                 St. John&apos;s College of Engineering and Technology (SJCET), Yerrakota, Yemmiganur, Kurnool District, Andhra Pradesh, India. For staff provisioning or account recovery, contact the SJCET Management Office.
               </p>
             </div>
@@ -530,15 +579,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               <button
                 type="button"
                 onClick={() => setShowGuideModal(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 border border-white/30 text-sm font-semibold text-white hover:bg-white/25 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/18 border border-white/35 text-sm font-semibold text-white hover:bg-white/28 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <BookOpen className="w-4 h-4 text-[#FEF3C7]" />
+                <BookOpen className="w-4 h-4 text-[#F2C94C]" />
                 Firebase &amp; Setup Guide
               </button>
               <button
                 type="button"
                 onClick={() => onOpenAuth('student', 'login')}
-                className="px-5 py-2.5 rounded-xl bg-[#FEF3C7] text-[#172554] text-sm font-bold hover:bg-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                className="px-5 py-2.5 rounded-xl bg-[#F2C94C] text-[#3B2B00] text-sm font-bold hover:bg-white shadow-sm transition-colors cursor-pointer whitespace-nowrap"
               >
                 Open Portal Login
               </button>
@@ -548,7 +597,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       </section>
 
       {/* Institutional Footer */}
-      <footer className="bg-[#172554] text-slate-300 border-t border-white/10 mt-auto">
+      <footer className="bg-[linear-gradient(135deg,#356AE6_0%,#32A9D6_100%)] text-white/95 border-t-4 border-[#E83E8C] mt-auto">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -557,7 +606,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 <p className="text-sm font-bold text-white">
                   BrightMove – Smart College Grievance Management &amp; Resolution System.
                 </p>
-                <p className="text-xs text-blue-100/80 mt-0.5">
+                <p className="text-xs text-white/85 mt-0.5">
                   St. John&apos;s College of Engineering and Technology, Yemmiganur.
                 </p>
               </div>
@@ -566,27 +615,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               <button
                 type="button"
                 onClick={() => openLegalPage('privacy', 'Back to Home')}
-                className="text-blue-100 hover:text-[#FEF3C7] underline-offset-4 hover:underline transition-colors cursor-pointer"
+                className="text-white/90 hover:text-[#F2C94C] underline-offset-4 hover:underline transition-colors cursor-pointer"
               >
                 Privacy Policy
               </button>
-              <span className="text-white/25" aria-hidden="true">
+              <span className="text-white/30" aria-hidden="true">
                 |
               </span>
               <button
                 type="button"
                 onClick={() => openLegalPage('terms', 'Back to Home')}
-                className="text-blue-100 hover:text-[#FEF3C7] underline-offset-4 hover:underline transition-colors cursor-pointer"
+                className="text-white/90 hover:text-[#F2C94C] underline-offset-4 hover:underline transition-colors cursor-pointer"
               >
                 Terms &amp; Conditions
               </button>
             </div>
           </div>
-          <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
-            <p className="text-slate-300/80">
+          <div className="pt-4 border-t border-white/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
+            <p className="text-white/80">
               Confidentiality Enforced via Cloud Firestore Security Rules · Strict ₹0 Free-Tier Portal
             </p>
-            <p className="text-[#FEF3C7] font-semibold">
+            <p className="text-[#F2C94C] font-semibold">
               Developed by B. Vaishnavi, II-CAI (2025–2026).
             </p>
           </div>
@@ -595,25 +644,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
 
       {/* 14-Step Firebase Setup & ₹0 Governance Guide Modal */}
       {showGuideModal && (
-        <div className="fixed inset-0 z-50 bg-[#0B1F3A]/65 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E2E8F0] rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
-            <div className="px-6 py-4 bg-[#0B1F3A] text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-[#1E293B]/65 flex items-center justify-center p-4">
+          <div className="bg-white border border-[#32A9D6]/35 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
+            <div className="px-6 py-4 bg-[linear-gradient(135deg,#356AE6,#32A9D6,#E83E8C)] text-white flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold">BrightMove Firebase &amp; Application Setup Guide</h3>
-                <p className="text-xs text-[#F5E6B3]">
+                <p className="text-xs text-white/90">
                   Connected Project: {FIREBASE_PROJECT_ID} · Strict ₹0 Free-Tier Policy
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowGuideModal(false)}
-                className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+                className="p-1.5 rounded-lg text-white/85 hover:bg-white/15 hover:text-white cursor-pointer"
                 aria-label="Close guide"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-6 overflow-y-auto space-y-3 text-xs sm:text-sm text-[#172B4D]">
+            <div className="p-6 overflow-y-auto space-y-3 text-xs sm:text-sm text-[#1E293B]">
               {[
                 `Step 1: Verified connected Firebase project (${FIREBASE_PROJECT_ID}) without creating a second project or upgrading to Blaze.`,
                 'Step 2: Connected Cloud Firestore via firebase-applet-config.json with explicit database ID and startup connectivity validation.',
@@ -630,7 +679,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 'Step 13: Confirm real-time Firestore notification bell updates and unread counts across all portals.',
                 'Step 14: Paid-billing features intentionally disabled under ₹0 policy: Firebase Storage binary photo uploads (replaced with compressed Firestore image records & Evidence Notes) and paid Cloud Functions SMTP email dispatch (recorded transparently in emailLogs as pending_free_tier).',
               ].map((line) => (
-                <div key={line} className="p-3 rounded-lg bg-[#F4F7FB] border border-[#E2E8F0] leading-relaxed">
+                <div key={line} className="p-3 rounded-xl bg-[#EBF1F9] border border-[#32A9D6]/25 leading-relaxed">
                   {line}
                 </div>
               ))}

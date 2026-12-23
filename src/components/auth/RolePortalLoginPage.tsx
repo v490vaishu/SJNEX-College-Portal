@@ -76,36 +76,38 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
 
   const theme = isHod
     ? {
-        pageBg: 'bg-[#F0FDFA]',
-        headerBorder: 'border-teal-500/30',
-        cardBorder: 'border-teal-200',
-        bannerBg: 'bg-gradient-to-r from-[#172554] via-[#133A5E] to-[#0F766E]',
-        eyebrowText: 'text-teal-200',
-        ringFocus: 'focus:ring-[#0F766E]',
-        primaryBtn: 'bg-[#0F766E] hover:bg-[#115E59] text-white',
-        linkText: 'text-[#0F766E]',
-        tabContainer: 'bg-teal-50 border-teal-200',
-        tabActive: 'bg-[#0F766E] text-white',
-        tabInactive: 'text-teal-900 hover:bg-teal-100',
-        infoBox: 'bg-teal-50 border-teal-200 text-teal-950',
-        iconTint: 'text-[#0F766E]',
-        googleBtn: 'border-teal-300 text-[#0F766E] hover:bg-teal-50',
+        pageBg: 'bg-[#EBF1F9]',
+        headerBg: 'bg-[linear-gradient(135deg,#32A9D6,#16A765)]',
+        headerBorder: 'border-white/20',
+        cardBorder: 'border-[#32A9D6]/35',
+        bannerBg: 'bg-[linear-gradient(135deg,#32A9D6_0%,#55BDE3_48%,#16A765_100%)]',
+        eyebrowText: 'text-[#F2C94C]',
+        ringFocus: 'focus:ring-[#32A9D6]/40 focus:border-[#32A9D6]',
+        primaryBtn: 'bg-[linear-gradient(135deg,#32A9D6,#16A765)] hover:opacity-90 text-white shadow-sm',
+        linkText: 'text-[#1B7CA0]',
+        tabContainer: 'bg-[#32A9D6]/12 border-[#32A9D6]/30',
+        tabActive: 'bg-[#32A9D6] text-white',
+        tabInactive: 'text-[#1B7CA0] hover:bg-[#32A9D6]/20',
+        infoBox: 'bg-[#32A9D6]/12 border-[#32A9D6]/35 text-[#1B7CA0]',
+        iconTint: 'text-[#32A9D6]',
+        googleBtn: 'border-[#32A9D6]/50 text-[#1B7CA0] hover:bg-[#32A9D6]/10',
       }
     : {
-        pageBg: 'bg-[#F5F3FF]',
-        headerBorder: 'border-purple-500/30',
-        cardBorder: 'border-purple-200',
-        bannerBg: 'bg-gradient-to-r from-[#2E1065] via-[#5B21B6] to-[#1D4ED8]',
-        eyebrowText: 'text-purple-200',
-        ringFocus: 'focus:ring-[#5B21B6]',
-        primaryBtn: 'bg-[#5B21B6] hover:bg-[#4C1D95] text-white',
-        linkText: 'text-[#5B21B6]',
-        tabContainer: 'bg-purple-50 border-purple-200',
-        tabActive: 'bg-[#5B21B6] text-white',
-        tabInactive: 'text-purple-900 hover:bg-purple-100',
-        infoBox: 'bg-purple-50 border-purple-200 text-purple-950',
-        iconTint: 'text-[#5B21B6]',
-        googleBtn: 'border-purple-300 text-[#5B21B6] hover:bg-purple-50',
+        pageBg: 'bg-[#EBF1F9]',
+        headerBg: 'bg-[linear-gradient(135deg,#E83E8C,#356AE6)]',
+        headerBorder: 'border-white/20',
+        cardBorder: 'border-[#E83E8C]/30',
+        bannerBg: 'bg-[linear-gradient(135deg,#E83E8C_0%,#F064A6_45%,#356AE6_100%)]',
+        eyebrowText: 'text-[#F2C94C]',
+        ringFocus: 'focus:ring-[#E83E8C]/35 focus:border-[#E83E8C]',
+        primaryBtn: 'bg-[linear-gradient(135deg,#E83E8C,#356AE6)] hover:opacity-90 text-white shadow-sm',
+        linkText: 'text-[#C22B72]',
+        tabContainer: 'bg-[#E83E8C]/10 border-[#E83E8C]/25',
+        tabActive: 'bg-[#E83E8C] text-white',
+        tabInactive: 'text-[#C22B72] hover:bg-[#E83E8C]/15',
+        infoBox: 'bg-[#E83E8C]/10 border-[#E83E8C]/30 text-[#C22B72]',
+        iconTint: 'text-[#E83E8C]',
+        googleBtn: 'border-[#E83E8C]/40 text-[#C22B72] hover:bg-[#E83E8C]/8',
       };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -233,13 +235,14 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
 
   return (
     <div className={`min-h-screen ${theme.pageBg} flex flex-col`}>
+      <div className="h-1 bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
       <header
-        className={`px-4 sm:px-8 py-3.5 bg-[#172554] text-white border-b ${theme.headerBorder} flex items-center justify-between shadow-sm`}
+        className={`px-4 sm:px-8 py-3.5 ${theme.headerBg} text-white border-b ${theme.headerBorder} flex items-center justify-between shadow-sm`}
       >
         <button
           type="button"
           onClick={onBackToHome}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-100 hover:text-white transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-[#F2C94C] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to BrightMove Home
@@ -281,14 +284,14 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
 
           <div className="p-6 sm:p-8">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-[#172554] font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#356AE6]/8 border border-[#356AE6]/20 text-[#356AE6] font-semibold">
                 <ShieldCheck className={`w-3.5 h-3.5 ${theme.iconTint}`} />
                 {portalScopeText}
               </span>
-              <span className="text-slate-500 font-medium">Zero Student PII Exposure</span>
+              <span className="text-[#475569] font-medium">Zero Student PII Exposure</span>
             </div>
 
-            <p className="text-xs text-slate-600 mb-5 leading-relaxed">
+            <p className="text-xs text-[#334155] mb-5 leading-relaxed">
               {mode === 'reset'
                 ? `Enter the registered ${roleTitle} email address to receive a Firebase password reset link.`
                 : mode === 'initial-setup'
@@ -299,15 +302,15 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
             </p>
 
             {displayError && (
-              <div className="mb-4 p-3 rounded-xl bg-[#DC2626]/10 border border-[#DC2626]/25 text-xs font-medium text-[#B91C1C] flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="mb-4 p-3 rounded-xl bg-[#E53950]/10 border border-[#E53950]/30 text-xs font-medium text-[#B32438] flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#E53950]" />
                 <span>{displayError}</span>
               </div>
             )}
 
             {infoMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-[#16A34A]/10 border border-[#16A34A]/25 text-xs text-[#15803D] flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="mb-4 p-3 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 text-xs font-medium text-[#0E6F43] flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#16A765]" />
                 <span>{infoMsg}</span>
               </div>
             )}
@@ -315,7 +318,7 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
             {mode === 'reset' ? (
               <form onSubmit={handleReset} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                     Registered {roleTitle} Email
                   </label>
                   <input
@@ -324,7 +327,7 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="authority@gmail.com"
-                    className={`w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 ${theme.ringFocus}`}
+                    className={`w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 ${theme.ringFocus}`}
                   />
                 </div>
                 <button
@@ -371,7 +374,7 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                     {roleTitle} Full Name
                   </label>
                   <input
@@ -380,11 +383,11 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder={hodMeta ? `e.g., Dr. ${hodMeta.shortLabel} HOD` : 'e.g., Dr. Principal'}
-                    className={`w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 ${theme.ringFocus}`}
+                    className={`w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 ${theme.ringFocus}`}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                     Authorized {roleTitle} Email
                   </label>
                   <input
@@ -393,11 +396,11 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="authority@gmail.com"
-                    className={`w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 ${theme.ringFocus}`}
+                    className={`w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 ${theme.ringFocus}`}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                     Password
                   </label>
                   <div className="relative">
@@ -408,12 +411,12 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimum 6 characters"
-                      className={`w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 ${theme.ringFocus}`}
+                      className={`w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 ${theme.ringFocus}`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#1E293B] cursor-pointer"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -422,7 +425,7 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                 </div>
                 {setupMethod === 'new-email' && (
                   <div>
-                    <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                    <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                       Confirm Password
                     </label>
                     <input
@@ -431,7 +434,7 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter password"
-                      className={`w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 ${theme.ringFocus}`}
+                      className={`w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 ${theme.ringFocus}`}
                     />
                   </div>
                 )}
@@ -443,7 +446,7 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                     type="checkbox"
                     checked={confirmAuthority}
                     onChange={(e) => setConfirmAuthority(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-slate-400 shrink-0 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded border-[#32A9D6] shrink-0 cursor-pointer"
                   />
                   <span>
                     I confirm I am the authorized SJCET officer for <strong>{roleTitle}</strong>. Only one active account is allowed for this role slot.
@@ -483,7 +486,7 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
             ) : (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                     Authorized {roleTitle} Email
                   </label>
                   <input
@@ -492,12 +495,12 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="authority@gmail.com"
-                    className={`w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 ${theme.ringFocus}`}
+                    className={`w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 ${theme.ringFocus}`}
                   />
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-semibold text-[#172B4D]">Password</label>
+                    <label className="block text-xs font-semibold text-[#1E293B]">Password</label>
                     <button
                       type="button"
                       onClick={() => {
@@ -516,12 +519,12 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={`Enter your ${roleTitle} password`}
-                      className={`w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 ${theme.ringFocus}`}
+                      className={`w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 ${theme.ringFocus}`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#1E293B] cursor-pointer"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -539,10 +542,10 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
 
                 <div className="relative py-2">
                   <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-slate-200" />
+                    <div className="w-full border-t border-[#D4E0F0]" />
                   </div>
                   <div className="relative flex justify-center text-xs">
-                    <span className="bg-white px-3 text-slate-500">or continue with</span>
+                    <span className="bg-white px-3 text-[#475569]">or continue with</span>
                   </div>
                 </div>
 
@@ -550,7 +553,7 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                   type="button"
                   disabled={busy}
                   onClick={() => void handleGoogle(false)}
-                  className="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white text-[#172B4D] text-sm font-semibold hover:bg-slate-50 transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#B8CCE6] bg-white text-[#1E293B] text-sm font-semibold hover:bg-[#E6F4FA] transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -573,7 +576,7 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                   Sign In with Google ({roleTitle})
                 </button>
 
-                <p className="text-center text-xs text-slate-600 pt-1">
+                <p className="text-center text-xs text-[#334155] pt-1">
                   First-time {roleTitle} slot setup?{' '}
                   <button
                     type="button"

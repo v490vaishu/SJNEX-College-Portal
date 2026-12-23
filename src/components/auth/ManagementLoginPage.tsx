@@ -176,12 +176,13 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#FFF7ED] flex flex-col">
-      <header className="px-4 sm:px-8 py-3.5 bg-[#172554] text-white border-b border-amber-500/30 flex items-center justify-between shadow-sm">
+    <div className="min-h-screen bg-[#EBF1F9] flex flex-col">
+      <div className="h-1 bg-[linear-gradient(to_right,#356AE6,#32A9D6,#16A765,#E6B800,#ED8533,#E53950,#E83E8C)]" />
+      <header className="px-4 sm:px-8 py-3.5 bg-[linear-gradient(135deg,#ED8533,#E53950)] text-white border-b border-white/20 flex items-center justify-between shadow-sm">
         <button
           type="button"
           onClick={onBackToHome}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-amber-100 hover:text-white transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-[#F2C94C] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to BrightMove Home
@@ -195,14 +196,14 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
       </header>
 
       <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="max-w-lg w-full bg-white border border-amber-200 rounded-2xl shadow-xl overflow-hidden">
-          <div className="bg-gradient-to-r from-[#7C2D12] via-[#C2410C] to-[#D97706] px-6 py-5 text-white flex items-center justify-between">
+        <div className="max-w-lg w-full bg-white border border-[#ED8533]/35 rounded-2xl shadow-xl overflow-hidden">
+          <div className="bg-[linear-gradient(135deg,#ED8533_0%,#E53950_52%,#E83E8C_100%)] px-6 py-5 text-white flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
-                <ShieldCheck className="w-6 h-6 text-[#FEF3C7]" />
+              <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/30 flex items-center justify-center">
+                <ShieldCheck className="w-6 h-6 text-[#F2C94C]" />
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-amber-100">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[#F2C94C]">
                   Executive Governance Portal
                 </p>
                 <h1 className="text-xl font-extrabold tracking-tight">
@@ -220,7 +221,7 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
           </div>
 
           <div className="p-6 sm:p-8">
-            <p className="text-xs text-slate-600 mb-5 leading-relaxed">
+            <p className="text-xs text-[#334155] mb-5 leading-relaxed">
               {mode === 'reset'
                 ? 'Enter the registered Management email address to receive a Firebase password reset link.'
                 : mode === 'initial-setup'
@@ -229,15 +230,15 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
             </p>
 
             {displayError && (
-              <div className="mb-4 p-3 rounded-xl bg-[#DC2626]/10 border border-[#DC2626]/25 text-xs font-medium text-[#B91C1C] flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="mb-4 p-3 rounded-xl bg-[#E53950]/10 border border-[#E53950]/30 text-xs font-medium text-[#B32438] flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#E53950]" />
                 <span>{displayError}</span>
               </div>
             )}
 
             {infoMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-[#16A34A]/10 border border-[#16A34A]/25 text-xs text-[#15803D] flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="mb-4 p-3 rounded-xl bg-[#16A765]/12 border border-[#16A765]/35 text-xs font-medium text-[#0E6F43] flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#16A765]" />
                 <span>{infoMsg}</span>
               </div>
             )}
@@ -245,7 +246,7 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
             {mode === 'reset' ? (
               <form onSubmit={handleReset} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                     Registered Management Email
                   </label>
                   <input
@@ -254,13 +255,13 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="management@gmail.com"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#ED8533]/40 focus:border-[#ED8533]"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#172554] text-[#FEF3C7] text-sm font-bold hover:bg-[#1E3A8A] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#ED8533,#E53950)] text-white text-sm font-bold hover:opacity-90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
                 >
                   <KeyRound className="w-4 h-4" />
                   {busy ? 'Sending Link...' : 'Send Password Reset Link'}
@@ -272,21 +273,21 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                     setLocalError(null);
                     setInfoMsg(null);
                   }}
-                  className="w-full py-2 text-xs font-semibold text-[#C2410C] hover:underline cursor-pointer"
+                  className="w-full py-2 text-xs font-semibold text-[#C22B72] hover:underline cursor-pointer"
                 >
                   Return to Management Sign In
                 </button>
               </form>
             ) : mode === 'initial-setup' ? (
               <form onSubmit={handleInitialSetupSubmit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-2 bg-orange-50 p-1 rounded-xl border border-orange-200">
+                <div className="grid grid-cols-2 gap-2 bg-[#ED8533]/10 p-1 rounded-xl border border-[#ED8533]/30">
                   <button
                     type="button"
                     onClick={() => setSetupMethod('new-email')}
                     className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                       setupMethod === 'new-email'
-                        ? 'bg-[#C2410C] text-white'
-                        : 'text-orange-900 hover:bg-orange-100'
+                        ? 'bg-[#ED8533] text-white'
+                        : 'text-[#B85914] hover:bg-[#ED8533]/18'
                     }`}
                   >
                     Create New Account
@@ -296,8 +297,8 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                     onClick={() => setSetupMethod('existing-email')}
                     className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                       setupMethod === 'existing-email'
-                        ? 'bg-[#C2410C] text-white'
-                        : 'text-orange-900 hover:bg-orange-100'
+                        ? 'bg-[#ED8533] text-white'
+                        : 'text-[#B85914] hover:bg-[#ED8533]/18'
                     }`}
                   >
                     Use Existing Email
@@ -305,7 +306,7 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                     Management Officer Full Name
                   </label>
                   <input
@@ -314,11 +315,11 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g., Principal / Management Director"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#ED8533]/40 focus:border-[#ED8533]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                     Authorized Management Email
                   </label>
                   <input
@@ -327,11 +328,11 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="management@gmail.com"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#ED8533]/40 focus:border-[#ED8533]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                     Password
                   </label>
                   <div className="relative">
@@ -342,12 +343,12 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimum 6 characters"
-                      className="w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
+                      className="w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#ED8533]/40 focus:border-[#ED8533]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#1E293B] cursor-pointer"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -356,7 +357,7 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                 </div>
                 {setupMethod === 'new-email' && (
                   <div>
-                    <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                    <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                       Confirm Password
                     </label>
                     <input
@@ -365,17 +366,17 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter password"
-                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#ED8533]/40 focus:border-[#ED8533]"
                     />
                   </div>
                 )}
 
-                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed cursor-pointer">
+                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#ED8533]/10 border border-[#ED8533]/30 text-xs text-[#B85914] leading-relaxed cursor-pointer">
                   <input
                     type="checkbox"
                     checked={confirmAuthority}
                     onChange={(e) => setConfirmAuthority(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-amber-400 text-[#C2410C] shrink-0 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded accent-[#ED8533] shrink-0 cursor-pointer"
                   />
                   <span>
                     I confirm I am authorized by SJCET to initialize the single permanent Management account. This action is logged immutably in Firestore and cannot be claimed by any second account.
@@ -385,7 +386,7 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                 <button
                   type="submit"
                   disabled={busy || !confirmAuthority}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#C2410C] text-white text-sm font-bold hover:bg-[#9A3412] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#ED8533,#E53950)] text-white text-sm font-bold hover:opacity-90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
                 >
                   <Lock className="w-4 h-4" />
                   {busy ? 'Initializing Management...' : 'Complete Initial Management Setup'}
@@ -395,7 +396,7 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                   type="button"
                   disabled={busy || !confirmAuthority}
                   onClick={() => void handleGoogle(true)}
-                  className="w-full py-2.5 px-4 rounded-xl border border-orange-300 bg-white text-[#7C2D12] text-sm font-semibold hover:bg-orange-50 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#ED8533]/45 bg-white text-[#B85914] text-sm font-semibold hover:bg-[#ED8533]/10 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   Initialize Management with Google Account
                 </button>
@@ -407,7 +408,7 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                     setLocalError(null);
                     setInfoMsg(null);
                   }}
-                  className="w-full py-2 text-xs font-semibold text-[#C2410C] hover:underline cursor-pointer"
+                  className="w-full py-2 text-xs font-semibold text-[#C22B72] hover:underline cursor-pointer"
                 >
                   Return to Management Sign In
                 </button>
@@ -415,7 +416,7 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
             ) : (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B4D] mb-1.5">
+                  <label className="block text-xs font-semibold text-[#1E293B] mb-1.5">
                     Authorized Management Email
                   </label>
                   <input
@@ -424,19 +425,19 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="management@gmail.com"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#ED8533]/40 focus:border-[#ED8533]"
                   />
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-semibold text-[#172B4D]">Password</label>
+                    <label className="block text-xs font-semibold text-[#1E293B]">Password</label>
                     <button
                       type="button"
                       onClick={() => {
                         setMode('reset');
                         setLocalError(null);
                       }}
-                      className="text-xs font-semibold text-[#C2410C] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#356AE6] hover:underline cursor-pointer"
                     >
                       Forgot Password?
                     </button>
@@ -448,12 +449,12 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your Management password"
-                      className="w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#C2410C]"
+                      className="w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#ED8533]/40 focus:border-[#ED8533]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#1E293B] cursor-pointer"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -464,17 +465,17 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#172554] text-[#FEF3C7] text-sm font-bold hover:bg-[#1E3A8A] transition-colors cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#ED8533,#E53950,#E83E8C)] text-white text-sm font-bold hover:opacity-90 transition-all cursor-pointer disabled:opacity-60 shadow-sm"
                 >
                   {busy ? 'Verifying Management Authority...' : 'Sign In to Management Dashboard'}
                 </button>
 
                 <div className="relative py-2">
                   <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-slate-200" />
+                    <div className="w-full border-t border-[#D4E0F0]" />
                   </div>
                   <div className="relative flex justify-center text-xs">
-                    <span className="bg-white px-3 text-slate-500">or continue with</span>
+                    <span className="bg-white px-3 text-[#475569]">or continue with</span>
                   </div>
                 </div>
 
@@ -482,7 +483,7 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                   type="button"
                   disabled={busy}
                   onClick={() => void handleGoogle(false)}
-                  className="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white text-[#172B4D] text-sm font-semibold hover:bg-orange-50/50 transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#B8CCE6] bg-white text-[#1E293B] text-sm font-semibold hover:bg-[#EBF1F9] transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -505,7 +506,7 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                   Sign In with Google (Management)
                 </button>
 
-                <p className="text-center text-xs text-slate-600 pt-1">
+                <p className="text-center text-xs text-[#334155] pt-1">
                   First-time institutional setup?{' '}
                   <button
                     type="button"
@@ -514,14 +515,14 @@ export const ManagementLoginPage: React.FC<ManagementLoginPageProps> = ({
                       setLocalError(null);
                       setInfoMsg(null);
                     }}
-                    className="font-bold text-[#C2410C] hover:underline cursor-pointer"
+                    className="font-bold text-[#C22B72] hover:underline cursor-pointer"
                   >
                     Secure Initial Management Setup
                   </button>
                 </p>
 
-                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-950 flex items-start gap-2 leading-relaxed">
-                  <ShieldCheck className="w-4 h-4 text-[#C2410C] shrink-0 mt-0.5" />
+                <div className="p-3.5 rounded-xl bg-[#ED8533]/10 border border-[#ED8533]/30 text-[11px] text-[#B85914] flex items-start gap-2 leading-relaxed">
+                  <ShieldCheck className="w-4 h-4 text-[#ED8533] shrink-0 mt-0.5" />
                   <span>
                     <strong>Single Executive Account:</strong> Management privileges are locked strictly to one verified Firebase UID in Firestore. Students, Branch HODs/Coordinators, and Principal can never access or claim Management.
                   </span>

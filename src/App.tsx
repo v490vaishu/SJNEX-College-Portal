@@ -154,14 +154,14 @@ const AppRouter: React.FC = () => {
   const renderPrimaryApp = () => {
     if (!authReady || (user && loadingProfile)) {
       return (
-        <div className="min-h-screen bg-[#F1F5F9] flex flex-col items-center justify-center p-6">
+        <div className="min-h-screen bg-[#EBF1F9] flex flex-col items-center justify-center p-6">
           <div className="flex items-center justify-center mb-4">
             <CollegeLogo size="lg" className="shadow-sm" />
           </div>
-          <p className="text-xs font-semibold text-[#172554]">
+          <p className="text-xs font-semibold text-[#356AE6]">
             Smart College Grievance Management &amp; Resolution System
           </p>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-[#334155] mt-1">
             Verifying Firebase UID &amp; institutional role permissions…
           </p>
         </div>
