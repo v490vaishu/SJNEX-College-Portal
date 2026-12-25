@@ -112,25 +112,25 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
   if (user && needsProfileCompletion) {
     return (
       <div className="min-h-screen bg-[#EBF1F9] flex items-center justify-center p-4">
-        <div className="max-w-lg w-full bg-white border border-[#238DBB]/30 rounded-2xl shadow-xl overflow-hidden">
-          <div className="h-1.5 bg-[linear-gradient(to_right,#2857CC,#238DBB,#128653,#D4A900,#D97324,#D92D43,#D92E7A)]" />
+        <div className="max-w-lg w-full bg-white border border-[#167DA8]/30 rounded-2xl shadow-xl overflow-hidden">
+          <div className="h-1.5 bg-[linear-gradient(to_right,#2048B5,#167DA8,#087A45,#C49A00,#C85C16,#C9233A)]" />
           <div className="p-7 sm:p-8">
             <div className="flex items-center gap-3 mb-6">
               <CollegeLogo size="md" />
               <div>
-                <h1 className="text-lg font-extrabold text-[#2857CC]">Complete Student Registration</h1>
+                <h1 className="text-lg font-extrabold text-[#2048B5]">Complete Student Registration</h1>
                 <p className="text-xs text-[#475569]">
-                  Signed in as <span className="font-mono text-[#128653] font-semibold">{user.email}</span>
+                  Signed in as <span className="font-mono text-[#087A45] font-semibold">{user.email}</span>
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-[#156A8B] mb-5 leading-relaxed bg-[#238DBB]/12 border border-[#238DBB]/35 rounded-xl p-3.5">
+            <p className="text-xs text-[#0F5F82] mb-5 leading-relaxed bg-[#167DA8]/12 border border-[#167DA8]/35 rounded-xl p-3.5">
               Your identity details are strictly isolated and visible only to you and authorized SJCET Management. Branch HODs/Coordinators and the Principal never see your personal details.
             </p>
 
             {displayError && (
-              <div className="mb-4 p-3 rounded-lg bg-[#D92D43]/10 border border-[#D92D43]/30 text-xs font-medium text-[#9E1D2F]">
+              <div className="mb-4 p-3 rounded-lg bg-[#C9233A]/10 border border-[#C9233A]/30 text-xs font-medium text-[#9B182B]">
                 {displayError}
               </div>
             )}
@@ -143,8 +143,8 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g., B. Vaishnavi"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                  placeholder="e.g., Student Full Name"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                 />
               </div>
 
@@ -158,7 +158,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                   value={collegeEmail}
                   onChange={(e) => setCollegeEmail(e.target.value)}
                   placeholder="e.g., 25g31a3105@sjcet.ac.in"
-                  className="w-full px-3.5 py-2.5 text-sm font-mono rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                  className="w-full px-3.5 py-2.5 text-sm font-mono rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                 />
               </div>
 
@@ -171,7 +171,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     value={rollNumber}
                     onChange={(e) => setRollNumber(e.target.value)}
                     placeholder="e.g., 25G31A3105"
-                    className="w-full px-3.5 py-2.5 text-sm font-mono rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                    className="w-full px-3.5 py-2.5 text-sm font-mono rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                   />
                 </div>
                 <div>
@@ -179,7 +179,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                   <select
                     value={academicYear}
                     onChange={(e) => setAcademicYear(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                   >
                     {ACADEMIC_YEARS.map((yr) => (
                       <option key={yr} value={yr}>
@@ -196,7 +196,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                   <select
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                   >
                     {DEPARTMENTS.map((d) => (
                       <option key={d} value={d}>
@@ -210,7 +210,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                   <select
                     value={section}
                     onChange={(e) => setSection(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                   >
                     {SECTIONS.map((s) => (
                       <option key={s} value={s}>
@@ -221,8 +221,8 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-[#EBF1F9] border border-[#238DBB]/25 space-y-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#2857CC]">
+              <div className="p-3.5 rounded-lg bg-[#EBF1F9] border border-[#167DA8]/25 space-y-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#2048B5]">
                   Mandatory Institutional Policy Acceptance
                 </p>
                 <label className="flex items-start gap-2.5 text-xs text-[#1E293B] leading-relaxed cursor-pointer">
@@ -231,14 +231,14 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     required
                     checked={acceptedPrivacy}
                     onChange={(e) => setAcceptedPrivacy(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-[#B8CCE6] accent-[#2857CC] shrink-0 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded border-[#B8CCE6] accent-[#2048B5] shrink-0 cursor-pointer"
                   />
                   <span>
                     I have read and accept the{' '}
                     <button
                       type="button"
                       onClick={() => openLegalPage('privacy', 'Back to Registration')}
-                      className="font-semibold text-[#128653] underline hover:text-[#2857CC] cursor-pointer"
+                      className="font-semibold text-[#087A45] underline hover:text-[#2048B5] cursor-pointer"
                     >
                       Privacy Policy
                     </button>
@@ -251,14 +251,14 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     required
                     checked={acceptedTerms}
                     onChange={(e) => setAcceptedTerms(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-[#B8CCE6] accent-[#2857CC] shrink-0 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded border-[#B8CCE6] accent-[#2048B5] shrink-0 cursor-pointer"
                   />
                   <span>
                     I have read and agree to the{' '}
                     <button
                       type="button"
                       onClick={() => openLegalPage('terms', 'Back to Registration')}
-                      className="font-semibold text-[#128653] underline hover:text-[#2857CC] cursor-pointer"
+                      className="font-semibold text-[#087A45] underline hover:text-[#2048B5] cursor-pointer"
                     >
                       Terms &amp; Conditions
                     </button>
@@ -271,7 +271,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                 <button
                   type="submit"
                   disabled={busy || !acceptedPrivacy || !acceptedTerms}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#2857CC,#238DBB)] text-white text-sm font-bold hover:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-60"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#2048B5,#167DA8)] text-white text-sm font-bold hover:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-60"
                 >
                   {busy ? 'Saving Profile...' : 'Save & Enter Student Dashboard'}
                 </button>
@@ -399,8 +399,8 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
 
   return (
     <div className="min-h-screen bg-[#EBF1F9] flex flex-col">
-      <div className="h-1 bg-[linear-gradient(to_right,#2857CC,#238DBB,#128653,#D4A900,#D97324,#D92D43,#D92E7A)]" />
-      <header className="px-4 sm:px-8 py-3.5 bg-[linear-gradient(135deg,#2857CC,#238DBB)] text-white border-b border-white/20 flex items-center justify-between shadow-sm">
+      <div className="h-1 bg-[linear-gradient(to_right,#2048B5,#167DA8,#087A45,#C49A00,#C85C16,#C9233A)]" />
+      <header className="px-4 sm:px-8 py-3.5 bg-[linear-gradient(135deg,#2048B5,#167DA8)] text-white border-b border-white/20 flex items-center justify-between shadow-sm">
         <button
           type="button"
           onClick={onBackToHome}
@@ -418,8 +418,8 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
       </header>
 
       <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="max-w-lg w-full bg-white border border-[#238DBB]/30 rounded-2xl shadow-xl overflow-hidden">
-          <div className="bg-[linear-gradient(135deg,#356AE6_0%,#32A9D6_55%,#E83E8C_100%)] px-6 py-5 text-white flex items-center justify-between">
+        <div className="max-w-lg w-full bg-white border border-[#167DA8]/30 rounded-2xl shadow-xl overflow-hidden">
+          <div className="bg-[linear-gradient(135deg,#2048B5_0%,#167DA8_55%,#087A45_100%)] px-6 py-5 text-white flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/30 flex items-center justify-center">
                 <GraduationCap className="w-6 h-6 text-[#F2C94C]" />
@@ -445,22 +445,22 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
           <div className="p-6 sm:p-8">
             <p className="text-xs text-[#334155] mb-5 leading-relaxed">
               {mode === 'reset'
-                ? 'Enter your registered personal login email to receive a Firebase password reset link.'
+                ? 'Enter your registered personal login email to receive a password reset link.'
                 : mode === 'register'
-                  ? 'Register with your personal Gmail for login and your official @sjcet.ac.in email for Management verification.'
-                  : 'Sign in exclusively to the SJCET Student Grievance Portal to file and track your complaints.'}
+                  ? 'Register with your personal Gmail for sign-in and your official @sjcet.ac.in email for Management verification.'
+                  : 'Sign in to the Student Complaint Portal to submit and track your complaints.'}
             </p>
 
             {displayError && (
-              <div className="mb-4 p-3 rounded-xl bg-[#D92D43]/10 border border-[#D92D43]/30 text-xs font-medium text-[#9E1D2F] flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#D92D43]" />
+              <div className="mb-4 p-3 rounded-xl bg-[#C9233A]/10 border border-[#C9233A]/30 text-xs font-medium text-[#9B182B] flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#C9233A]" />
                 <span>{displayError}</span>
               </div>
             )}
 
             {infoMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-[#128653]/12 border border-[#128653]/35 text-xs font-medium text-[#0B5D38] flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#128653]" />
+              <div className="mb-4 p-3 rounded-xl bg-[#087A45]/12 border border-[#087A45]/35 text-xs font-medium text-[#065E35] flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#087A45]" />
                 <span>{infoMsg}</span>
               </div>
             )}
@@ -477,13 +477,13 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="yourname@gmail.com"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#2857CC,#238DBB)] text-white text-sm font-bold hover:opacity-90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#2048B5,#167DA8)] text-white text-sm font-bold hover:opacity-90 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
                   <KeyRound className="w-4 h-4" />
                   {busy ? 'Sending Reset Link...' : 'Send Password Reset Link'}
@@ -495,7 +495,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     setLocalError(null);
                     setInfoMsg(null);
                   }}
-                  className="w-full py-2 text-xs font-semibold text-[#128653] hover:text-[#2857CC] hover:underline cursor-pointer"
+                  className="w-full py-2 text-xs font-semibold text-[#087A45] hover:text-[#2048B5] hover:underline cursor-pointer"
                 >
                   Return to Student Sign In
                 </button>
@@ -509,8 +509,8 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="e.g., B. Vaishnavi"
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                    placeholder="e.g., Student Full Name"
+                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -522,7 +522,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                       value={rollNumber}
                       onChange={(e) => setRollNumber(e.target.value)}
                       placeholder="25G31A3105"
-                      className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                      className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                     />
                   </div>
                   <div>
@@ -530,7 +530,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     <select
                       value={academicYear}
                       onChange={(e) => setAcademicYear(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                     >
                       {ACADEMIC_YEARS.map((yr) => (
                         <option key={yr} value={yr}>
@@ -546,7 +546,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     <select
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                     >
                       {DEPARTMENTS.map((d) => (
                         <option key={d} value={d}>
@@ -560,7 +560,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     <select
                       value={section}
                       onChange={(e) => setSection(e.target.value)}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-[#D4E0F0] bg-white focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                     >
                       {SECTIONS.map((s) => (
                         <option key={s} value={s}>
@@ -580,7 +580,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     value={collegeEmail}
                     onChange={(e) => setCollegeEmail(e.target.value)}
                     placeholder="25g31a3105@sjcet.ac.in"
-                    className="w-full px-3.5 py-2 text-sm font-mono rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                    className="w-full px-3.5 py-2 text-sm font-mono rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                   />
                 </div>
                 <div>
@@ -593,7 +593,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="yourname@gmail.com"
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                   />
                 </div>
                 <div>
@@ -606,12 +606,12 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimum 6 characters"
-                      className="w-full px-3.5 py-2 pr-10 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                      className="w-full px-3.5 py-2 pr-10 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#2857CC] cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#2048B5] cursor-pointer"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -626,12 +626,12 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter password"
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#238DBB]"
+                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#167DA8]"
                   />
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-[#EBF1F9] border border-[#238DBB]/25 space-y-2.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#2857CC]">
+                <div className="p-3.5 rounded-lg bg-[#EBF1F9] border border-[#167DA8]/25 space-y-2.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#2048B5]">
                     Mandatory Acceptance
                   </p>
                   <label className="flex items-start gap-2.5 text-xs text-[#1E293B] leading-relaxed cursor-pointer">
@@ -640,14 +640,14 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                       required
                       checked={acceptedPrivacy}
                       onChange={(e) => setAcceptedPrivacy(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded border-[#B8CCE6] accent-[#2857CC] shrink-0 cursor-pointer"
+                      className="mt-0.5 w-4 h-4 rounded border-[#B8CCE6] accent-[#2048B5] shrink-0 cursor-pointer"
                     />
                     <span>
                       I have read and accept the{' '}
                       <button
                         type="button"
                         onClick={() => openLegalPage('privacy', 'Back to Registration')}
-                        className="font-semibold text-[#128653] underline hover:text-[#2857CC] cursor-pointer"
+                        className="font-semibold text-[#087A45] underline hover:text-[#2048B5] cursor-pointer"
                       >
                         Privacy Policy
                       </button>
@@ -660,14 +660,14 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                       required
                       checked={acceptedTerms}
                       onChange={(e) => setAcceptedTerms(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded border-[#B8CCE6] accent-[#2857CC] shrink-0 cursor-pointer"
+                      className="mt-0.5 w-4 h-4 rounded border-[#B8CCE6] accent-[#2048B5] shrink-0 cursor-pointer"
                     />
                     <span>
                       I agree to the{' '}
                       <button
                         type="button"
                         onClick={() => openLegalPage('terms', 'Back to Registration')}
-                        className="font-semibold text-[#128653] underline hover:text-[#2857CC] cursor-pointer"
+                        className="font-semibold text-[#087A45] underline hover:text-[#2048B5] cursor-pointer"
                       >
                         Terms &amp; Conditions
                       </button>{' '}
@@ -679,7 +679,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                 <button
                   type="submit"
                   disabled={busy || !acceptedPrivacy || !acceptedTerms}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#2857CC,#238DBB)] text-white text-sm font-bold hover:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#2048B5,#167DA8)] text-white text-sm font-bold hover:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-60"
                 >
                   {busy ? 'Creating Student Account...' : 'Create Student Account'}
                 </button>
@@ -692,7 +692,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                       setMode('login');
                       setLocalError(null);
                     }}
-                    className="font-semibold text-[#128653] hover:text-[#2857CC] hover:underline cursor-pointer"
+                    className="font-semibold text-[#087A45] hover:text-[#2048B5] hover:underline cursor-pointer"
                   >
                     Sign In
                   </button>
@@ -710,7 +710,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="yourname@gmail.com"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#2857CC]/30 focus:border-[#2857CC]"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#2048B5]/30 focus:border-[#2048B5]"
                   />
                 </div>
                 <div>
@@ -722,7 +722,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                         setMode('reset');
                         setLocalError(null);
                       }}
-                      className="text-xs font-semibold text-[#2857CC] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#2048B5] hover:underline cursor-pointer"
                     >
                       Forgot Password?
                     </button>
@@ -734,12 +734,12 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#2857CC]/30 focus:border-[#2857CC]"
+                      className="w-full px-3.5 py-2.5 pr-10 text-sm rounded-lg border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#2048B5]/30 focus:border-[#2048B5]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#2857CC] cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#2048B5] cursor-pointer"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -750,7 +750,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#2857CC,#238DBB)] text-white text-sm font-bold hover:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#2048B5,#167DA8)] text-white text-sm font-bold hover:opacity-90 transition-all shadow-sm cursor-pointer disabled:opacity-60"
                 >
                   {busy ? 'Signing In...' : 'Sign In to Student Dashboard'}
                 </button>
@@ -768,7 +768,7 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                   type="button"
                   disabled={busy}
                   onClick={handleGoogle}
-                  className="w-full py-2.5 px-4 rounded-xl border border-[#238DBB]/40 bg-white text-[#1E293B] text-sm font-semibold hover:bg-[#238DBB]/8 transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+                  className="w-full py-2.5 px-4 rounded-xl border border-[#167DA8]/40 bg-white text-[#1E293B] text-sm font-semibold hover:bg-[#167DA8]/8 transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -799,14 +799,14 @@ export const StudentLoginPage: React.FC<StudentLoginPageProps> = ({
                       setMode('register');
                       setLocalError(null);
                     }}
-                    className="font-semibold text-[#128653] hover:text-[#2857CC] hover:underline cursor-pointer"
+                    className="font-semibold text-[#087A45] hover:text-[#2048B5] hover:underline cursor-pointer"
                   >
                     Register Student Account
                   </button>
                 </p>
 
-                <div className="p-3 rounded-xl bg-[#238DBB]/12 border border-[#238DBB]/35 text-[11px] text-[#156A8B] flex items-start gap-2">
-                  <Shield className="w-4 h-4 text-[#238DBB] shrink-0 mt-0.5" />
+                <div className="p-3 rounded-xl bg-[#167DA8]/12 border border-[#167DA8]/35 text-[11px] text-[#0F5F82] flex items-start gap-2">
+                  <Shield className="w-4 h-4 text-[#167DA8] shrink-0 mt-0.5" />
                   <span>
                     Student accounts are strictly isolated from Branch HOD/Coordinator, Principal, and Management dashboards by Firestore Security Rules.
                   </span>

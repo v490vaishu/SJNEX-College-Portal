@@ -29,12 +29,12 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
     <div className="min-h-screen bg-[#EBF1F9] text-[#1E293B] flex flex-col">
       {/* Top Institutional Navigation Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#D4E0F0]/85 shadow-xs">
-        <div className="h-1 bg-[linear-gradient(to_right,#2857CC,#238DBB,#128653,#D4A900,#D97324,#D92D43,#D92E7A)]" />
+        <div className="h-1 bg-[linear-gradient(to_right,#2048B5,#167DA8,#087A45,#C49A00,#C85C16,#C9233A)]" />
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#2857CC] hover:text-[#D92E7A] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#2048B5] hover:text-[#C85C16] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
             <span className="truncate">{returnLabel}</span>
@@ -44,7 +44,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
             <button
               type="button"
               onClick={onSwitchToTerms}
-              className="px-3.5 py-1.5 rounded-xl border border-[#2857CC]/25 text-xs font-semibold text-[#2857CC] hover:bg-[#2857CC]/8 transition-colors cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-xl border border-[#2048B5]/25 text-xs font-semibold text-[#2048B5] hover:bg-[#2048B5]/8 transition-colors cursor-pointer whitespace-nowrap"
             >
               Terms &amp; Conditions
             </button>
@@ -56,7 +56,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       </header>
 
       {/* Hero Banner */}
-      <section className="bg-[linear-gradient(135deg,#356AE6_0%,#32A9D6_52%,#E83E8C_100%)] text-white border-b border-white/20">
+      <section className="bg-[linear-gradient(135deg,#2048B5_0%,#167DA8_52%,#087A45_100%)] text-white border-b border-white/20">
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/30 text-[#F2C94C] flex items-center justify-center shrink-0">
@@ -64,10 +64,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
             </div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[#F2C94C]">
-                St. John&apos;s College of Engineering and Technology (SJCET)
+                St. Johns College of Engineering &amp; Technology (Autonomous)
               </p>
               <p className="text-xs text-white/90">
-                BrightMove – Smart College Grievance Management &amp; Resolution System
+                BrightMove – Student Complaint Management Portal
               </p>
             </div>
           </div>
@@ -75,9 +75,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
             Privacy Policy
           </h1>
           <p className="text-sm sm:text-base text-white/90 mt-3 max-w-3xl leading-relaxed">
-            This Privacy Policy explains what student information is collected in BrightMove, why it
-            is needed, how it is isolated and protected at the database level, and who is authorized
-            to view it across SJCET Yemmiganur.
+            This Privacy Policy explains what student information BrightMove collects, why it is
+            needed, how it is kept separate from complaint details, and who is permitted to view it
+            at St. Johns College of Engineering &amp; Technology (Autonomous).
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-5 text-xs text-white/90">
             <span>
@@ -85,11 +85,11 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              <strong className="text-[#F2C94C]">Institution:</strong> SJCET, Yemmiganur, Andhra Pradesh
+              <strong className="text-[#F2C94C]">Institution:</strong> St. Johns College of Engineering &amp; Technology (Autonomous), Yemmiganur
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              <strong className="text-[#F2C94C]">Access Guarantee:</strong> Management-Only Student Identity
+              <strong className="text-[#F2C94C]">Student Identity Access:</strong> Authorized Management Only
             </span>
           </div>
         </div>
@@ -101,8 +101,8 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
           {/* Quick Navigation Sidebar */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
             <div className="bg-white border border-[#D4E0F0] rounded-2xl p-5 shadow-sm overflow-hidden relative">
-              <div className="h-1 bg-[linear-gradient(to_right,#2857CC,#238DBB,#2857CC)] -mx-5 -mt-5 mb-4" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[#2857CC] mb-3">
+              <div className="h-1 bg-[linear-gradient(to_right,#2048B5,#167DA8,#2048B5)] -mx-5 -mt-5 mb-4" />
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#2048B5] mb-3">
                 Policy Sections
               </h2>
               <nav className="space-y-1 text-xs font-medium">
@@ -117,7 +117,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   <a
                     key={item.id}
                     href={`#${item.id}`}
-                    className="block px-3 py-2 rounded-xl text-[#1E293B] hover:bg-[#238DBB]/12 hover:text-[#2857CC] transition-colors"
+                    className="block px-3 py-2 rounded-xl text-[#1E293B] hover:bg-[#167DA8]/12 hover:text-[#2048B5] transition-colors"
                   >
                     {item.label}
                   </a>
@@ -125,7 +125,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               </nav>
             </div>
 
-            <div className="bg-[linear-gradient(135deg,#16A765_0%,#28B982_50%,#32A9D6_100%)] text-white border border-white/20 rounded-2xl p-5 shadow-md space-y-2.5">
+            <div className="bg-[linear-gradient(135deg,#087A45_0%,#0E9657_50%,#167DA8_100%)] text-white border border-white/20 rounded-2xl p-5 shadow-md space-y-2.5">
               <div className="flex items-center gap-2 text-[#F2C94C] text-xs font-bold">
                 <Lock className="w-4 h-4 shrink-0" />
                 Core Confidentiality Promise
@@ -138,7 +138,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               <button
                 type="button"
                 onClick={onSwitchToTerms}
-                className="w-full mt-2 py-2.5 px-3 rounded-xl bg-[#EBC130] text-[#3B2B00] text-xs font-bold hover:bg-[#D4A900] transition-colors cursor-pointer shadow-xs"
+                className="w-full mt-2 py-2.5 px-3 rounded-xl bg-[#DDA800] text-[#2B2000] text-xs font-bold hover:bg-[#C49A00] transition-colors cursor-pointer shadow-xs"
               >
                 Read Terms &amp; Conditions
               </button>
@@ -152,9 +152,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               id="collected"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#2857CC] to-[#238DBB] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#2048B5] to-[#167DA8] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#2857CC]/10 text-[#2857CC] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#2048B5]/10 text-[#2048B5] flex items-center justify-center shrink-0">
                   <UserCheck className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -162,44 +162,44 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 </h2>
               </div>
               <p className="text-sm text-[#1E293B] leading-relaxed mb-4">
-                BrightMove collects only the minimum institutional information needed to verify that a
-                complaint is filed by a genuine student of St. John&apos;s College of Engineering and
-                Technology (SJCET) and to maintain accountability:
+                BrightMove collects only the basic details needed to verify that a complaint is
+                submitted by a student of St. Johns College of Engineering &amp; Technology
+                (Autonomous) and to follow up properly:
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                 {[
                   {
                     field: 'Full Name & Roll Number',
-                    why: 'Verifies authentic SJCET student enrollment for Management review when required.',
+                    why: 'Confirms student enrollment when Management needs to review an issue.',
                   },
                   {
                     field: 'College Email (@sjcet.ac.in)',
-                    why: 'Confirms official institutional identity separately from personal login credentials.',
+                    why: 'Verifies institutional identity separately from your personal sign-in email.',
                   },
                   {
                     field: 'Personal / Login Email (Gmail)',
-                    why: 'Used strictly for Firebase Authentication, email verification, and password recovery.',
+                    why: 'Used only for signing in, verifying your account, and resetting your password.',
                   },
                   {
                     field: 'Department, Academic Year & Section',
-                    why: 'Provides institutional context for Management governance and campus accountability.',
+                    why: 'Helps Management understand the academic context when reviewing escalated complaints.',
                   },
                   {
                     field: 'Policy Acceptance Record',
-                    why: 'Records confirmation and server timestamp that Privacy Policy and Terms were accepted.',
+                    why: 'Records the date and time you accepted the Privacy Policy and Terms & Conditions.',
                   },
                   {
-                    field: 'Complaint Details (No PII)',
-                    why: 'Title, category, campus location, description, and text evidence notes to resolve the issue.',
+                    field: 'Complaint Details (No Personal Info)',
+                    why: 'Title, category, campus location, description, and optional notes or evidence photo.',
                   },
                 ].map((row, idx) => {
                   const cardThemes = [
-                    'bg-[linear-gradient(135deg,#356AE6_0%,#527FEA_100%)] text-white border-white/25',
-                    'bg-[linear-gradient(135deg,#32A9D6_0%,#55BDE3_100%)] text-white border-white/25',
-                    'bg-[linear-gradient(135deg,#E83E8C_0%,#F064A6_100%)] text-white border-white/25',
-                    'bg-[linear-gradient(135deg,#16A765_0%,#28B982_100%)] text-white border-white/25',
-                    'bg-[linear-gradient(135deg,#ED8533_0%,#F29B50_100%)] text-white border-white/25',
-                    'bg-[linear-gradient(135deg,#E6B800_0%,#EBC130_100%)] text-[#3B2B00] border-[#AD8800]/40',
+                    'bg-[linear-gradient(135deg,#2048B5_0%,#2F5ED4_100%)] text-white border-white/25',
+                    'bg-[linear-gradient(135deg,#167DA8_0%,#2196C4_100%)] text-white border-white/25',
+                    'bg-[linear-gradient(135deg,#C9233A_0%,#DF344C_100%)] text-white border-white/25',
+                    'bg-[linear-gradient(135deg,#087A45_0%,#0E9657_100%)] text-white border-white/25',
+                    'bg-[linear-gradient(135deg,#C85C16_0%,#DE7224_100%)] text-white border-white/25',
+                    'bg-[linear-gradient(135deg,#C49A00_0%,#DDA800_100%)] text-[#2B2000] border-[#8A6C00]/40',
                   ];
                   const isYellow = idx === 5;
                   return (
@@ -207,18 +207,18 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                       key={row.field}
                       className={`p-4 rounded-xl border shadow-sm ${cardThemes[idx % cardThemes.length]}`}
                     >
-                      <p className={`text-xs font-extrabold ${isYellow ? 'text-[#2E2100]' : 'text-white'}`}>
+                      <p className={`text-xs font-extrabold ${isYellow ? 'text-[#1E1600]' : 'text-white'}`}>
                         {row.field}
                       </p>
-                      <p className={`text-xs mt-1 leading-relaxed ${isYellow ? 'text-[#3B2B00]/95 font-medium' : 'text-white/92'}`}>
+                      <p className={`text-xs mt-1 leading-relaxed ${isYellow ? 'text-[#2B2000]/95 font-medium' : 'text-white/92'}`}>
                         {row.why}
                       </p>
                     </div>
                   );
                 })}
               </div>
-              <div className="p-3.5 rounded-xl bg-[#128653]/12 border border-[#128653]/35 flex items-start gap-2.5 text-xs text-[#0B5D38]">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#128653]" />
+              <div className="p-3.5 rounded-xl bg-[#087A45]/12 border border-[#087A45]/35 flex items-start gap-2.5 text-xs text-[#065E35]">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#087A45]" />
                 <span>
                   <strong>Data Minimization Commitment:</strong> Phone numbers, residential
                   addresses, financial details, and uploaded personal media files are{' '}
@@ -232,9 +232,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               id="storage"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#238DBB] to-[#128653] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#167DA8] to-[#087A45] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#238DBB]/14 text-[#156A8B] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#167DA8]/14 text-[#0F5F82] flex items-center justify-center shrink-0">
                   <Database className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -242,18 +242,18 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 </h2>
               </div>
               <p className="text-sm text-[#1E293B] leading-relaxed mb-4">
-                BrightMove uses a split-collection privacy architecture powered by Firebase
-                Authentication and Cloud Firestore with strict server-side Security Rules:
+                BrightMove keeps student identity details separate from submitted complaint records
+                and restricts access based on each user&apos;s assigned role:
               </p>
               <ul className="space-y-2.5 text-sm text-[#1E293B]">
                 {[
-                  'Encrypted Transmission & Verified Sessions: All portal traffic uses HTTPS encryption, and Firestore access requires verified Firebase Authentication sessions.',
-                  'Separated Identity Storage: Student profiles (users) and ticket-to-student identity mappings (complaintPrivateLinks) are physically separated from operational complaint records.',
-                  'Zero-PII Complaint Documents: The complaints and complaintHistory collections store only the ticket ID, issue category, location, description, and resolution status—never student names, roll numbers, or emails.',
-                  'Role-Based Access Control (RBAC): Authoritative roles are verified server-side via Firestore Security Rules, mathematically preventing self-escalation to staff or management roles.',
+                  'Encrypted Connections & Verified Sign-In: All portal traffic uses HTTPS, and account access requires a verified sign-in.',
+                  'Separate Identity Records: Student profiles and ticket ownership links are stored separately from general complaint records.',
+                  'No Personal Details on Complaints: Complaint records contain only the ticket number, category, location, description, and status—never student names, roll numbers, or emails.',
+                  'Strict Role Permissions: Server-side access checks prevent students from accessing staff or management accounts.',
                 ].map((point) => (
                   <li key={point} className="flex items-start gap-2.5 leading-relaxed">
-                    <CheckCircle2 className="w-4 h-4 text-[#128653] shrink-0 mt-1" />
+                    <CheckCircle2 className="w-4 h-4 text-[#087A45] shrink-0 mt-1" />
                     <span>{point}</span>
                   </li>
                 ))}
@@ -265,9 +265,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               id="management-only"
               className="bg-white border border-[#D4E0F0]/70 rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-[linear-gradient(to_right,#D4A900,#D97324)] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-[linear-gradient(to_right,#C49A00,#C85C16)] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#EBC130]/25 text-[#785E00] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#DDA800]/25 text-[#6E5500] flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -292,10 +292,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
             {/* Section 4 */}
             <section
               id="admin-isolation"
-              className="bg-[linear-gradient(135deg,#356AE6_0%,#527FEA_50%,#E83E8C_100%)] text-white border border-white/25 rounded-2xl p-6 sm:p-7 shadow-md scroll-mt-24"
+              className="bg-[linear-gradient(135deg,#2048B5_0%,#2F5ED4_50%,#167DA8_100%)] text-white border border-white/25 rounded-2xl p-6 sm:p-7 shadow-md scroll-mt-24"
             >
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#EBC130] text-[#3B2B00] flex items-center justify-center shrink-0 shadow-xs">
+                <div className="w-10 h-10 rounded-xl bg-[#DDA800] text-[#2B2000] flex items-center justify-center shrink-0 shadow-xs">
                   <EyeOff className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-white">
@@ -303,28 +303,25 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                 </h2>
               </div>
               <p className="text-sm text-white/95 leading-relaxed">
-                To ensure impartial, bias-free campus complaint resolution,{' '}
+                To keep complaint handling fair and impartial,{' '}
                 <strong className="text-[#F2C94C]">
-                  Branch HODs/Coordinators and the Principal must never access student personal information
+                  Branch HODs/Coordinators and the Principal cannot view student personal details
                 </strong>
-                . This protection is not merely hidden in the user interface—it is enforced directly
-                by Cloud Firestore Security Rules:
+                . Access restrictions are enforced directly on the server, not just hidden on screen:
               </p>
               <ul className="mt-4 space-y-2.5 text-sm text-white/95">
                 <li className="flex items-start gap-2.5">
                   <Lock className="w-4 h-4 text-[#F2C94C] shrink-0 mt-1" />
                   <span>
-                    Any attempt by a Branch HOD/Coordinator or the Principal to read the <span className="font-mono text-xs text-[#F2C94C]">users</span> or{' '}
-                    <span className="font-mono text-xs text-[#F2C94C]">complaintPrivateLinks</span>{' '}
-                    collections is automatically rejected with <span className="font-mono text-xs text-[#F2C94C]">PERMISSION_DENIED</span>.
+                    Any attempt by a Branch HOD, the Others Coordinator, or the Principal to open
+                    student identity records is automatically blocked.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Lock className="w-4 h-4 text-[#F2C94C] shrink-0 mt-1" />
                   <span>
-                    Branch HODs/Coordinators and the Principal view only the unique sequential ticket number, category,
-                    campus location, issue description, and workflow history needed to fix the
-                    problem.
+                    They see only the ticket number, category, campus location, issue description,
+                    and status history needed to resolve the complaint.
                   </span>
                 </li>
               </ul>
@@ -335,9 +332,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               id="workflow-records"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#2857CC] to-[#D97324] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#2048B5] to-[#C85C16] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#D92E7A]/12 text-[#AD2263] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#2048B5]/12 text-[#18378E] flex items-center justify-center shrink-0">
                   <Bell className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -380,9 +377,9 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               id="usage-rights"
               className="bg-white border border-[#D4E0F0] rounded-2xl p-6 sm:p-7 shadow-sm scroll-mt-24 overflow-hidden relative"
             >
-              <div className="h-1 bg-gradient-to-r from-[#D97324] to-[#2857CC] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
+              <div className="h-1 bg-gradient-to-r from-[#C85C16] to-[#2048B5] -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 mb-5" />
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#D97324]/14 text-[#A34C0F] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#C85C16]/14 text-[#9A430D] flex items-center justify-center shrink-0">
                   <ShieldAlert className="w-5 h-5" />
                 </div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
@@ -394,10 +391,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
                   'Institutional Purpose Only: Student records are used solely to operate the SJCET campus grievance resolution workflow, verify authenticity, and uphold fair institutional governance.',
                   'Zero Third-Party Commercial Sharing: BrightMove never sells, rents, or shares student personal information with advertisers, external marketers, or unauthorized third parties.',
                   'Student Account Control: Students may review and update their academic profile details, verify their institutional email, and change their account password directly inside the Student Dashboard.',
-                  'Questions & Data Concerns: For privacy inquiries, account deactivation questions, or identity verification requests, students may contact the SJCET Management Office, Yemmiganur.',
+                  'Questions & Data Concerns: For privacy questions, account issues, or verification requests, please contact the college Management Office at Yerrakota, Yemmiganur – 518360 (principal@sjcet.ac.in · +91-9963623801).',
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <FileText className="w-4 h-4 text-[#2857CC] shrink-0 mt-1" />
+                    <FileText className="w-4 h-4 text-[#2048B5] shrink-0 mt-1" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -409,7 +406,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2857CC] to-[#D97324] text-white text-sm font-semibold hover:from-[#128653] hover:to-[#2857CC] shadow-sm transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2048B5] to-[#C85C16] text-white text-sm font-semibold hover:from-[#087A45] hover:to-[#2048B5] shadow-sm transition-all cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 {returnLabel}
@@ -417,7 +414,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
               <button
                 type="button"
                 onClick={onSwitchToTerms}
-                className="px-5 py-2.5 rounded-xl border border-[#D92E7A]/35 bg-white text-sm font-semibold text-[#AD2263] hover:bg-[#D92E7A]/8 transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-xl border border-[#2048B5]/35 bg-white text-sm font-semibold text-[#18378E] hover:bg-[#2048B5]/8 transition-colors cursor-pointer"
               >
                 View Terms &amp; Conditions →
               </button>
@@ -427,10 +424,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
       </main>
 
       {/* Footer */}
-      <footer className="bg-[linear-gradient(135deg,#2857CC,#238DBB)] text-white/95 border-t-4 border-[#D92E7A] mt-12">
+      <footer className="bg-[linear-gradient(135deg,#2048B5,#167DA8)] text-white/95 border-t-4 border-[#C85C16] mt-12">
         <div className="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
           <p className="text-white font-semibold">
-            BrightMove · St. John&apos;s College of Engineering and Technology, Yemmiganur
+            BrightMove · St. Johns College of Engineering &amp; Technology (Autonomous), Yemmiganur
           </p>
           <p className="text-[#F2C94C] font-semibold">Privacy Policy · Version {LEGAL_POLICY_VERSION}</p>
         </div>

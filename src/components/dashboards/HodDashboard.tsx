@@ -350,10 +350,10 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
   ];
 
   const renderTable = (rows: ComplaintRecord[], emptyMessage: string) => (
-    <div className="bg-white border border-[#238DBB]/30 rounded-2xl shadow-sm overflow-hidden">
+    <div className="bg-white border border-[#167DA8]/30 rounded-2xl shadow-sm overflow-hidden">
       {rows.length === 0 ? (
         <div className="p-12 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-[#238DBB]/15 text-[#2857CC] flex items-center justify-center mx-auto mb-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#167DA8]/15 text-[#2048B5] flex items-center justify-center mx-auto mb-3">
             <Inbox className="w-6 h-6" />
           </div>
           <p className="text-sm font-bold text-[#1E293B]">{emptyMessage}</p>
@@ -376,8 +376,8 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
               {rows.map((c) => (
-                <tr key={c.complaintId} className="hover:bg-[#238DBB]/6 transition-colors">
-                  <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#128653] whitespace-nowrap">
+                <tr key={c.complaintId} className="hover:bg-[#167DA8]/6 transition-colors">
+                  <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#087A45] whitespace-nowrap">
                     {c.ticketNumber}
                   </td>
                   <td className="py-3.5 px-4 font-semibold text-[#1E293B] max-w-xs truncate">
@@ -393,19 +393,19 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <StatusBadge status={c.status} />
                       {c.status === 'Reopened / Pending' ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EBC130]/28 text-[#AD2263] border border-[#D4E0F0]/75">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#DDA800]/28 text-[#9A430D] border border-[#D4E0F0]/75">
                           Reopened #{c.reopenCount || 1}
                         </span>
                       ) : c.forwardedToPrincipal ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#2857CC]/12 text-[#AD2263] border border-[#2857CC]/30">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#2048B5]/12 text-[#18378E] border border-[#2048B5]/35">
                           Principal Notified
                         </span>
                       ) : c.hodAcknowledged ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#128653]/12 text-[#0B5D38] border border-[#128653]/35">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#087A45]/12 text-[#065E35] border border-[#087A45]/35">
                           Acknowledged
                         </span>
                       ) : !isTerminalStatus(c.status) ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EBC130]/22 text-[#AD2263] border border-[#D4A900]/65">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#DDA800]/22 text-[#9A430D] border border-[#C49A00]/65">
                           Needs Ack
                         </span>
                       ) : null}
@@ -415,7 +415,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                     <button
                       type="button"
                       onClick={() => openComplaintDetail(c.complaintId)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[linear-gradient(135deg,#2857CC,#128653)] text-white text-xs font-semibold hover:opacity-92 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                      className="px-3.5 py-1.5 rounded-lg bg-[linear-gradient(135deg,#2048B5,#087A45)] text-white text-xs font-semibold hover:opacity-92 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Inspect &amp; Act
                     </button>
@@ -445,30 +445,30 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
         <button
           type="button"
           onClick={() => setSelectedComplaintId(null)}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#128653] hover:text-[#2857CC] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#087A45] hover:text-[#2048B5] hover:underline cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to {meta.category} Complaints
         </button>
 
-        <div className="bg-[linear-gradient(135deg,#32A9D6_0%,#55BDE3_48%,#16A765_100%)] text-white rounded-2xl p-4 shadow-sm border border-white/25 flex items-center gap-3">
+        <div className="bg-[linear-gradient(135deg,#167DA8_0%,#2196C4_48%,#087A45_100%)] text-white rounded-2xl p-4 shadow-sm border border-white/25 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-white/15 text-[#F2C94C] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <p className="text-xs text-white/95 leading-relaxed">
-            <strong className="text-[#F2C94C]">Privacy-Enforced {meta.label} View:</strong> Student personal identity (name, roll number, email) is strictly isolated by Firestore Security Rules and never exposed in this console.
+            <strong className="text-[#F2C94C]">Student Privacy Notice ({meta.label}):</strong> Student personal details (name, roll number, email) are kept separate and are not visible in this portal.
           </p>
         </div>
 
         {actionError && (
-          <div className="p-3.5 rounded-xl bg-[#D92D43]/10 border border-[#D92D43]/30 text-xs text-[#9E1D2F] font-semibold flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-[#D92D43]" />
+          <div className="p-3.5 rounded-xl bg-[#C9233A]/10 border border-[#C9233A]/30 text-xs text-[#9B182B] font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-[#C9233A]" />
             <span>{actionError}</span>
           </div>
         )}
         {actionSuccess && (
-          <div className="p-3.5 rounded-xl bg-[#128653]/12 border border-[#128653]/35 text-xs text-[#0B5D38] font-semibold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#128653]" />
+          <div className="p-3.5 rounded-xl bg-[#087A45]/12 border border-[#087A45]/35 text-xs text-[#065E35] font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#087A45]" />
             <span>{actionSuccess}</span>
           </div>
         )}
@@ -478,7 +478,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
             <div className="bg-white border border-[#D4E0F0]/85 rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-mono text-sm font-bold text-[#2857CC]">{c.ticketNumber}</p>
+                  <p className="font-mono text-sm font-bold text-[#2048B5]">{c.ticketNumber}</p>
                   <h2 className="text-xl font-extrabold text-[#1E293B] mt-1">{c.title}</h2>
                 </div>
                 <StatusBadge status={c.status} />
@@ -497,14 +497,14 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
               </div>
 
               {isReopened && (
-                <div className="p-4 rounded-xl bg-[#E6F4FA] border-2 border-[#238DBB] space-y-1">
-                  <p className="text-xs font-extrabold text-[#1E43A8]">
+                <div className="p-4 rounded-xl bg-[#E6F4FA] border-2 border-[#167DA8] space-y-1">
+                  <p className="text-xs font-extrabold text-[#18378E]">
                     Reopened by Student (Attempt #{c.reopenCount || 1})
                   </p>
-                  <p className="text-xs text-[#1E43A8]/90 leading-relaxed">
+                  <p className="text-xs text-[#18378E]/90 leading-relaxed">
                     Student reported: &ldquo;{c.studentReopenNote || 'Complaint still not yet resolved. Please look into it.'}&rdquo;
                   </p>
-                  <p className="text-[11px] text-[#0B5D38] font-medium">
+                  <p className="text-[11px] text-[#065E35] font-medium">
                     Same Ticket ID {c.ticketNumber} remains active until resolved and confirmed by the student.
                   </p>
                 </div>
@@ -525,7 +525,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                   </p>
                   <p
                     className={`text-xs font-bold mt-1 ${
-                      c.hodAcknowledged ? 'text-[#2857CC]' : 'text-[#238DBB]'
+                      c.hodAcknowledged ? 'text-[#2048B5]' : 'text-[#167DA8]'
                     }`}
                   >
                     {c.hodAcknowledged
@@ -539,7 +539,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                   </p>
                   <p
                     className={`text-xs font-bold mt-1 ${
-                      c.forwardedToPrincipal ? 'text-[#AD2263]' : 'text-[#1E293B]'
+                      c.forwardedToPrincipal ? 'text-[#9A430D]' : 'text-[#1E293B]'
                     }`}
                   >
                     {c.forwardedToPrincipal ? 'Forwarded to Principal' : 'Branch Level Review'}
@@ -566,8 +566,8 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
               <ComplaintPhotoCard complaintId={c.complaintId} />
 
               {c.principalReplyToHod && (
-                <div className="p-4 rounded-xl bg-[#2857CC]/8 border border-[#2857CC]/25 space-y-1">
-                  <p className="text-xs font-bold text-[#AD2263] flex items-center gap-1.5">
+                <div className="p-4 rounded-xl bg-[#2048B5]/8 border border-[#2048B5]/25 space-y-1">
+                  <p className="text-xs font-bold text-[#9A430D] flex items-center gap-1.5">
                     <MessageSquare className="w-3.5 h-3.5" />
                     Principal Reply &amp; Instructions
                   </p>
@@ -576,8 +576,8 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
               )}
 
               {c.managementReplyToPrincipal && (
-                <div className="p-4 rounded-xl bg-[#EBC130]/18 border border-[#D4A900]/60 space-y-1">
-                  <p className="text-xs font-bold text-[#0B5D38]">
+                <div className="p-4 rounded-xl bg-[#DDA800]/18 border border-[#C49A00]/60 space-y-1">
+                  <p className="text-xs font-bold text-[#065E35]">
                     Management Response ({c.approvalStatus})
                   </p>
                   <p className="text-sm text-[#1E293B]">{c.managementReplyToPrincipal}</p>
@@ -585,11 +585,11 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
               )}
 
               {c.resolutionDetails && (
-                <div className="p-4 rounded-xl bg-[#128653]/12 border border-[#128653]/35 space-y-1">
-                  <p className="text-xs font-bold text-[#0B5D38]">Recorded Resolution</p>
+                <div className="p-4 rounded-xl bg-[#087A45]/12 border border-[#087A45]/35 space-y-1">
+                  <p className="text-xs font-bold text-[#065E35]">Recorded Resolution</p>
                   <p className="text-sm text-[#1E293B]">{c.resolutionDetails}</p>
                   {isStudentConfirmedStatus(c.status) && c.studentConfirmedAt && (
-                    <p className="text-[11px] font-mono text-[#0B5D38] pt-1">
+                    <p className="text-[11px] font-mono text-[#065E35] pt-1">
                       Student confirmed on {formatTimestamp(c.studentConfirmedAt)}
                     </p>
                   )}
@@ -597,16 +597,16 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
               )}
             </div>
 
-            <div className="bg-white border border-[#238DBB]/25 rounded-2xl p-6 shadow-sm">
-              <h3 className="text-base font-bold text-[#2857CC] mb-4">Workflow Timeline</h3>
+            <div className="bg-white border border-[#167DA8]/25 rounded-2xl p-6 shadow-sm">
+              <h3 className="text-base font-bold text-[#2048B5] mb-4">Workflow Timeline</h3>
               <WorkflowTimeline events={selectedTimeline} loading={loadingTimeline} />
             </div>
           </div>
 
           <div className="lg:col-span-5 space-y-5">
             {isTerminal ? (
-              <div className="bg-white border border-[#128653]/40 rounded-2xl p-6 shadow-sm space-y-1.5">
-                <h3 className="text-base font-bold text-[#0B5D38]">
+              <div className="bg-white border border-[#087A45]/40 rounded-2xl p-6 shadow-sm space-y-1.5">
+                <h3 className="text-base font-bold text-[#065E35]">
                   {isStudentConfirmedStatus(c.status)
                     ? 'Closed — Confirmed by Student'
                     : 'Ticket Closed'}
@@ -618,8 +618,8 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                 </p>
               </div>
             ) : awaitingConfirm ? (
-              <div className="bg-[#238DBB]/12 border-2 border-[#238DBB]/55 rounded-2xl p-6 shadow-sm space-y-2">
-                <h3 className="text-base font-bold text-[#AD2263]">
+              <div className="bg-[#167DA8]/12 border-2 border-[#167DA8]/55 rounded-2xl p-6 shadow-sm space-y-2">
+                <h3 className="text-base font-bold text-[#9A430D]">
                   Marked Solved — Awaiting Student Confirmation
                 </h3>
                 <p className="text-sm text-[#1E293B] leading-relaxed">
@@ -627,8 +627,8 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                 </p>
               </div>
             ) : !canHodAct ? (
-              <div className="bg-white border-2 border-[#2857CC]/35 rounded-2xl p-6 shadow-sm space-y-2">
-                <h3 className="text-base font-bold text-[#AD2263]">
+              <div className="bg-white border-2 border-[#2048B5]/35 rounded-2xl p-6 shadow-sm space-y-2">
+                <h3 className="text-base font-bold text-[#9A430D]">
                   Forwarded to Principal for Review
                 </h3>
                 <p className="text-sm text-[#334155] leading-relaxed">
@@ -638,7 +638,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
             ) : (
               <>
                 {(!c.hodAcknowledged || isReopened) && (
-                  <div className="bg-[linear-gradient(135deg,#0B5D38,#356AE6_52%,#238DBB)] border border-[#238DBB]/45 rounded-2xl p-6 shadow-sm space-y-3 text-white">
+                  <div className="bg-[linear-gradient(135deg,#065E35,#2048B5_52%,#167DA8)] border border-[#167DA8]/45 rounded-2xl p-6 shadow-sm space-y-3 text-white">
                     <div>
                       <h3 className="text-base font-bold text-white">
                         Step 1: Acknowledge Complaint
@@ -658,7 +658,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                       <button
                         type="submit"
                         disabled={actionBusy}
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#EBC130] text-[#3B2B00] text-sm font-bold hover:bg-white shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+                        className="w-full py-2.5 px-4 rounded-xl bg-[#DDA800] text-[#2B2000] text-sm font-bold hover:bg-white shadow-sm transition-colors cursor-pointer disabled:opacity-60"
                       >
                         {actionBusy ? 'Acknowledging...' : 'Acknowledge Complaint'}
                       </button>
@@ -666,7 +666,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                   </div>
                 )}
 
-                <div className="bg-white border border-[#D97324]/30 rounded-2xl p-6 shadow-sm space-y-3">
+                <div className="bg-white border border-[#C85C16]/30 rounded-2xl p-6 shadow-sm space-y-3">
                   <div>
                     <h3 className="text-base font-bold text-[#1E293B]">Update Status &amp; Remarks</h3>
                     <p className="text-xs text-[#475569] mt-0.5">
@@ -683,8 +683,8 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                           className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                             statusChoice === st
                               ? st === 'In Process'
-                                ? 'bg-[#D97324] text-[#3B2B00] border-[#D97324]'
-                                : 'bg-[#EBC130] text-[#3B2B00] border-[#D4E0F0]'
+                                ? 'bg-[#C85C16] text-[#2B2000] border-[#C85C16]'
+                                : 'bg-[#DDA800] text-[#2B2000] border-[#D4E0F0]'
                               : 'bg-[#EBF1F9] text-[#334155] border-[#D4E0F0] hover:bg-[#D4E0F0]'
                           }`}
                         >
@@ -698,21 +698,21 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                       value={statusRemarks}
                       onChange={(e) => setStatusRemarks(e.target.value)}
                       placeholder="Enter remarks explaining current progress..."
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#2857CC]/25 focus:border-[#2857CC]"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#2048B5]/25 focus:border-[#2048B5]"
                     />
                     <button
                       type="submit"
                       disabled={actionBusy}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#2857CC,#D97324)] text-white text-sm font-semibold hover:opacity-92 shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#2048B5,#C85C16)] text-white text-sm font-semibold hover:opacity-92 shadow-xs transition-colors cursor-pointer disabled:opacity-60"
                     >
                       {actionBusy ? 'Updating...' : `Save Status as ${statusChoice}`}
                     </button>
                   </form>
                 </div>
 
-                <div className="bg-white border border-[#128653]/35 rounded-2xl p-6 shadow-sm space-y-3">
+                <div className="bg-white border border-[#087A45]/35 rounded-2xl p-6 shadow-sm space-y-3">
                   <div>
-                    <h3 className="text-base font-bold text-[#0B5D38]">Mark as Solved</h3>
+                    <h3 className="text-base font-bold text-[#065E35]">Mark as Solved</h3>
                     <p className="text-xs text-[#475569] mt-0.5">
                       Records your resolution details and prompts the student to confirm resolution.
                     </p>
@@ -726,21 +726,21 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                       value={resolutionText}
                       onChange={(e) => setResolutionText(e.target.value)}
                       placeholder="Describe the action taken to resolve this complaint (min 10 chars)..."
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#128653]/30 focus:border-[#128653]"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#087A45]/30 focus:border-[#087A45]"
                     />
                     <button
                       type="submit"
                       disabled={actionBusy}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#128653] text-[#3B2B00] text-sm font-bold hover:bg-[#2857CC] shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#087A45] text-[#2B2000] text-sm font-bold hover:bg-[#2048B5] shadow-sm transition-colors cursor-pointer disabled:opacity-60"
                     >
                       {actionBusy ? 'Saving...' : 'Mark as Solved'}
                     </button>
                   </form>
                 </div>
 
-                <div className="bg-white border border-[#2857CC]/35 rounded-2xl p-6 shadow-sm space-y-3">
+                <div className="bg-white border border-[#2048B5]/35 rounded-2xl p-6 shadow-sm space-y-3">
                   <div>
-                    <h3 className="text-base font-bold text-[#AD2263]">Forward to Principal</h3>
+                    <h3 className="text-base font-bold text-[#9A430D]">Forward to Principal</h3>
                     <p className="text-xs text-[#475569] mt-0.5">
                       Escalate this issue to the Principal with a mandatory institutional reason.
                     </p>
@@ -748,7 +748,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                   <form onSubmit={handleForwardToPrincipal} className="space-y-3">
                     <div>
                       <label className="block text-xs font-semibold text-[#1E293B] mb-1">
-                        Mandatory Forwarding Reason <span className="text-[#D92D43]">*</span>
+                        Mandatory Forwarding Reason <span className="text-[#C9233A]">*</span>
                       </label>
                       <input
                         type="text"
@@ -758,7 +758,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                         value={forwardReason}
                         onChange={(e) => setForwardReason(e.target.value)}
                         placeholder="e.g., Requires cross-department sanction / Principal approval"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#2857CC]/28 focus:border-[#2857CC]"
+                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#2048B5]/28 focus:border-[#2048B5]"
                       />
                     </div>
                     <textarea
@@ -767,12 +767,12 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                       value={forwardNote}
                       onChange={(e) => setForwardNote(e.target.value)}
                       placeholder="Optional additional context or preliminary inspection findings..."
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#2857CC]/28 focus:border-[#2857CC]"
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D4E0F0] focus:outline-none focus:ring-2 focus:ring-[#2048B5]/28 focus:border-[#2048B5]"
                     />
                     <button
                       type="submit"
                       disabled={actionBusy}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#2857CC,#128653)] text-white text-sm font-bold hover:opacity-92 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[linear-gradient(135deg,#2048B5,#087A45)] text-white text-sm font-bold hover:opacity-92 shadow-sm transition-colors cursor-pointer disabled:opacity-60"
                     >
                       {actionBusy ? 'Forwarding...' : 'Forward to Principal'}
                     </button>
@@ -822,7 +822,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
         />
       ) : (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-[linear-gradient(135deg,#32A9D6_0%,#55BDE3_46%,#16A765_100%)] p-6 text-white shadow-md border border-white/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl bg-[linear-gradient(135deg,#167DA8_0%,#2196C4_46%,#087A45_100%)] p-6 text-white shadow-md border border-white/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-[#F2C94C]">
                 {meta.category} Category · Single-Authority Branch Console
@@ -855,14 +855,14 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search ticket, title, location..."
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white text-[#1E293B] placeholder:text-slate-400 rounded-xl border border-white/25 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#EBC130]"
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-white text-[#1E293B] placeholder:text-slate-400 rounded-xl border border-white/25 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#DDA800]"
               />
             </div>
           </div>
 
           {activeTab === 'dashboard' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#32A9D6_0%,#55BDE3_100%)] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
+              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#167DA8_0%,#2196C4_100%)] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                     Total {meta.shortLabel}
@@ -877,22 +877,22 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                 <p className="text-xs text-white/85 mt-1">Assigned to {meta.label}</p>
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#E6B800_0%,#EBC130_100%)] text-[#3B2B00] shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
+              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#C49A00_0%,#DDA800_100%)] text-[#2B2000] shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#4A3600]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#382A00]">
                     Pending / Reopened
                   </p>
-                  <span className="w-10 h-10 rounded-xl bg-[#3B2B00]/12 text-[#3B2B00] flex items-center justify-center shrink-0">
+                  <span className="w-10 h-10 rounded-xl bg-[#2B2000]/12 text-[#2B2000] flex items-center justify-center shrink-0">
                     <Clock className="w-5 h-5" />
                   </span>
                 </div>
-                <p className="text-3xl font-extrabold text-[#3B2B00] mt-3 tabular-nums">
+                <p className="text-3xl font-extrabold text-[#2B2000] mt-3 tabular-nums">
                   {counts.pending}
                 </p>
-                <p className="text-xs text-[#4A3600]/90 mt-1">Awaiting review or action</p>
+                <p className="text-xs text-[#382A00]/90 mt-1">Awaiting review or action</p>
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#ED8533_0%,#F29B50_100%)] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
+              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#C85C16_0%,#DE7224_100%)] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                     In Process
@@ -907,7 +907,7 @@ export const HodDashboard: React.FC<HodDashboardProps> = ({ hodRole }) => {
                 <p className="text-xs text-white/85 mt-1">Currently under work</p>
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#16A765_0%,#28B982_100%)] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
+              <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#087A45_0%,#0E9657_100%)] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                     Solved &amp; Confirmed

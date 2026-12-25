@@ -31,7 +31,7 @@ import {
 } from './utils/router';
 
 const ROUTE_TITLES: Record<AppRoute, string> = {
-  '/': 'BrightMove – Smart College Grievance Management & Resolution System | SJCET Yemmiganur',
+  '/': 'BrightMove – Student Complaint Portal | St. Johns College of Engineering & Technology (Autonomous)',
   '/student-login': 'Student Login | BrightMove',
   '/student-dashboard': 'Student Dashboard | BrightMove',
   '/civil-hod-login': 'Civil HOD Login | BrightMove',
@@ -133,16 +133,16 @@ const AppRouter: React.FC = () => {
   // Keep browser title synchronized with current BrightMove portal view
   useEffect(() => {
     if (activeLegalPage === 'privacy') {
-      document.title = 'Privacy Policy | BrightMove – Smart College Grievance System';
+      document.title = 'Privacy Policy | BrightMove – St. Johns College of Engineering & Technology (Autonomous)';
       return;
     }
     if (activeLegalPage === 'terms') {
-      document.title = 'Terms & Conditions | BrightMove – Smart College Grievance System';
+      document.title = 'Terms & Conditions | BrightMove – St. Johns College of Engineering & Technology (Autonomous)';
       return;
     }
 
     document.title =
-      ROUTE_TITLES[route] ?? 'BrightMove – Smart College Grievance Management & Resolution System';
+      ROUTE_TITLES[route] ?? 'BrightMove – Student Complaint Portal | St. Johns College of Engineering & Technology (Autonomous)';
   }, [route, activeLegalPage]);
 
   const goHome = () => {
@@ -158,11 +158,11 @@ const AppRouter: React.FC = () => {
           <div className="flex items-center justify-center mb-4">
             <CollegeLogo size="lg" className="shadow-sm" />
           </div>
-          <p className="text-xs font-semibold text-[#2857CC]">
-            Smart College Grievance Management &amp; Resolution System
+          <p className="text-xs font-semibold text-[#2048B5]">
+            St. Johns College of Engineering &amp; Technology (Autonomous)
           </p>
           <p className="text-xs text-[#334155] mt-1">
-            Verifying Firebase UID &amp; institutional role permissions…
+            Checking your sign-in session…
           </p>
         </div>
       );

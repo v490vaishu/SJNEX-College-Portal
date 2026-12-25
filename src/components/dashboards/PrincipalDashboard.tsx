@@ -355,10 +355,10 @@ export const PrincipalDashboard: React.FC = () => {
   ];
 
   const renderTable = (rows: ComplaintRecord[]) => (
-    <div className="bg-white border border-[#2857CC]/25 rounded-2xl shadow-sm overflow-hidden">
+    <div className="bg-white border border-[#2048B5]/25 rounded-2xl shadow-sm overflow-hidden">
       {rows.length === 0 ? (
         <div className="p-12 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-[#2857CC]/12 text-[#2857CC] flex items-center justify-center mx-auto mb-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#2048B5]/12 text-[#2048B5] flex items-center justify-center mx-auto mb-3">
             <Inbox className="w-6 h-6" />
           </div>
           <p className="text-sm font-bold text-[#1E293B]">No forwarded complaints match this view</p>
@@ -382,8 +382,8 @@ export const PrincipalDashboard: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
               {rows.map((c) => (
-                <tr key={c.complaintId} className="hover:bg-[#2857CC]/6 transition-colors">
-                  <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#2857CC] whitespace-nowrap">
+                <tr key={c.complaintId} className="hover:bg-[#2048B5]/6 transition-colors">
+                  <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#2048B5] whitespace-nowrap">
                     {c.ticketNumber}
                   </td>
                   <td className="py-3.5 px-4 text-xs font-semibold text-[#1E293B] whitespace-nowrap">
@@ -411,7 +411,7 @@ export const PrincipalDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openComplaintDetail(c.complaintId)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[linear-gradient(135deg,#2857CC,#128653)] text-white text-xs font-semibold hover:opacity-92 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                      className="px-3.5 py-1.5 rounded-lg bg-[linear-gradient(135deg,#2048B5,#087A45)] text-white text-xs font-semibold hover:opacity-92 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Review &amp; Act
                     </button>
@@ -436,13 +436,13 @@ export const PrincipalDashboard: React.FC = () => {
         <button
           type="button"
           onClick={() => setSelectedComplaintId(null)}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-[#2857CC] hover:text-[#128653] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-[#2048B5] hover:text-[#087A45] hover:underline cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Principal Queue
         </button>
 
-        <div className="bg-[linear-gradient(135deg,#2852C2_0%,#356AE6_48%,#356AE6_100%)] text-white rounded-2xl p-4 shadow-sm border border-[#2857CC]/40 flex items-center gap-3">
+        <div className="bg-[linear-gradient(135deg,#18378E_0%,#2048B5_48%,#2048B5_100%)] text-white rounded-2xl p-4 shadow-sm border border-[#2048B5]/40 flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-white/15 text-[#F2C94C] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
@@ -452,14 +452,14 @@ export const PrincipalDashboard: React.FC = () => {
         </div>
 
         {actionError && (
-          <div className="p-3.5 rounded-xl bg-[#D92D43]/10 border border-[#D92D43]/30 text-xs text-[#9E1D2F] font-semibold flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-[#D92D43]" />
+          <div className="p-3.5 rounded-xl bg-[#C9233A]/10 border border-[#C9233A]/30 text-xs text-[#9B182B] font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-[#C9233A]" />
             <span>{actionError}</span>
           </div>
         )}
         {actionSuccess && (
-          <div className="p-3.5 rounded-xl bg-[#128653]/12 border border-[#128653]/35 text-xs text-[#0B5D38] font-semibold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#128653]" />
+          <div className="p-3.5 rounded-xl bg-[#087A45]/12 border border-[#087A45]/35 text-xs text-[#065E35] font-semibold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#087A45]" />
             <span>{actionSuccess}</span>
           </div>
         )}
@@ -469,7 +469,7 @@ export const PrincipalDashboard: React.FC = () => {
             <div className="bg-white border border-[#D4E0F0]/85 rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-mono text-sm font-bold text-[#2857CC]">{c.ticketNumber}</p>
+                  <p className="font-mono text-sm font-bold text-[#2048B5]">{c.ticketNumber}</p>
                   <h2 className="text-xl font-extrabold text-[#1E293B] mt-1">{c.title}</h2>
                 </div>
                 <StatusBadge status={c.status} />
@@ -487,8 +487,8 @@ export const PrincipalDashboard: React.FC = () => {
                 <span className="font-mono tabular-nums">{formatTimestamp(c.createdAt)}</span>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#2857CC]/8 border border-[#2857CC]/25 space-y-1">
-                <p className="text-xs font-bold text-[#AD2263]">
+              <div className="p-4 rounded-xl bg-[#2048B5]/8 border border-[#2048B5]/25 space-y-1">
+                <p className="text-xs font-bold text-[#9A430D]">
                   HOD Forwarding Reason &amp; Notes
                 </p>
                 <p className="text-sm text-[#1E293B]">
@@ -519,9 +519,9 @@ export const PrincipalDashboard: React.FC = () => {
               <ComplaintPhotoCard complaintId={c.complaintId} />
 
               {(c.forwardedToManagement || relatedApproval) && (
-                <div className="p-4 rounded-xl bg-[#D97324]/10 border border-[#D97324]/30 space-y-2">
+                <div className="p-4 rounded-xl bg-[#C85C16]/10 border border-[#C85C16]/30 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-[#AD2263]">
+                    <p className="text-xs font-bold text-[#9A430D]">
                       Management Escalation &amp; Response Tracking
                     </p>
                     <StatusBadge
@@ -534,12 +534,12 @@ export const PrincipalDashboard: React.FC = () => {
                     </p>
                   )}
                   {(c.managementReplyToPrincipal || c.managementDecisionNotes) ? (
-                    <p className="text-sm text-[#1E293B] bg-white rounded-lg p-3 border border-[#D97324]/25">
-                      <strong className="text-[#AD2263]">Management Response:</strong>{' '}
+                    <p className="text-sm text-[#1E293B] bg-white rounded-lg p-3 border border-[#C85C16]/25">
+                      <strong className="text-[#9A430D]">Management Response:</strong>{' '}
                       {c.managementReplyToPrincipal || c.managementDecisionNotes}
                     </p>
                   ) : (
-                    <p className="text-xs font-medium text-[#AD2263]">
+                    <p className="text-xs font-medium text-[#9A430D]">
                       Awaiting response / decision from Management.
                     </p>
                   )}
@@ -547,11 +547,11 @@ export const PrincipalDashboard: React.FC = () => {
               )}
 
               {c.resolutionDetails && (
-                <div className="p-4 rounded-xl bg-[#128653]/10 border border-[#128653]/30 space-y-1">
-                  <p className="text-xs font-bold text-[#0B5D38]">Recorded Resolution</p>
+                <div className="p-4 rounded-xl bg-[#087A45]/10 border border-[#087A45]/30 space-y-1">
+                  <p className="text-xs font-bold text-[#065E35]">Recorded Resolution</p>
                   <p className="text-sm text-[#1E293B]">{c.resolutionDetails}</p>
                   {isStudentConfirmedStatus(c.status) && c.studentConfirmedAt && (
-                    <p className="text-[11px] font-mono text-[#0B5D38] pt-1">
+                    <p className="text-[11px] font-mono text-[#065E35] pt-1">
                       Student confirmed on {formatTimestamp(c.studentConfirmedAt)}
                     </p>
                   )}
@@ -559,18 +559,18 @@ export const PrincipalDashboard: React.FC = () => {
               )}
             </div>
 
-            <div className="bg-white border border-[#238DBB]/25 rounded-2xl p-6 shadow-sm">
-              <h3 className="text-base font-bold text-[#2857CC] mb-4">Complete Timeline</h3>
+            <div className="bg-white border border-[#167DA8]/25 rounded-2xl p-6 shadow-sm">
+              <h3 className="text-base font-bold text-[#2048B5] mb-4">Complete Timeline</h3>
               <WorkflowTimeline events={selectedTimeline} loading={loadingTimeline} />
             </div>
           </div>
 
           <div className="lg:col-span-5 space-y-5">
             {isTerminal ? (
-              <div className="bg-white border border-[#128653]/35 rounded-2xl overflow-hidden shadow-sm">
-                <div className="h-1 bg-[#128653]" />
+              <div className="bg-white border border-[#087A45]/35 rounded-2xl overflow-hidden shadow-sm">
+                <div className="h-1 bg-[#087A45]" />
                 <div className="p-6 space-y-1.5">
-                  <h3 className="text-base font-bold text-[#0B5D38]">
+                  <h3 className="text-base font-bold text-[#065E35]">
                     {isStudentConfirmedStatus(c.status)
                       ? 'Closed — Student Confirmed'
                       : 'Ticket Closed'}
@@ -581,11 +581,11 @@ export const PrincipalDashboard: React.FC = () => {
                 </div>
               </div>
             ) : awaitingConfirm ? (
-              <div className="bg-[#EBC130]/18 border border-[#D4A900]/65 rounded-2xl p-6 shadow-sm space-y-2">
-                <h3 className="text-base font-bold text-[#0B5D38]">
+              <div className="bg-[#DDA800]/18 border border-[#C49A00]/65 rounded-2xl p-6 shadow-sm space-y-2">
+                <h3 className="text-base font-bold text-[#065E35]">
                   Marked Solved — Awaiting Student Confirmation
                 </h3>
-                <p className="text-sm text-[#AD2263] leading-relaxed">
+                <p className="text-sm text-[#9A430D] leading-relaxed">
                   The student has been notified to confirm resolution or reopen this complaint.
                 </p>
               </div>
@@ -593,7 +593,7 @@ export const PrincipalDashboard: React.FC = () => {
               canAct && (
                 <>
                   {!c.principalAcknowledged && (
-                    <div className="bg-gradient-to-br from-[#2857CC] to-[#128653] border border-[#2857CC]/40 rounded-2xl p-6 shadow-md space-y-3 text-white">
+                    <div className="bg-gradient-to-br from-[#2048B5] to-[#087A45] border border-[#2048B5]/40 rounded-2xl p-6 shadow-md space-y-3 text-white">
                       <h3 className="text-base font-bold text-white">
                         Acknowledge Forwarded Complaint
                       </h3>
@@ -608,7 +608,7 @@ export const PrincipalDashboard: React.FC = () => {
                         <button
                           type="submit"
                           disabled={actionBusy}
-                          className="w-full py-2.5 px-4 rounded-xl bg-[#EBC130] text-[#3B2B00] text-sm font-bold hover:bg-white shadow-sm cursor-pointer disabled:opacity-60 transition-colors"
+                          className="w-full py-2.5 px-4 rounded-xl bg-[#DDA800] text-[#2B2000] text-sm font-bold hover:bg-white shadow-sm cursor-pointer disabled:opacity-60 transition-colors"
                         >
                           {actionBusy ? 'Acknowledging...' : 'Acknowledge Receipt'}
                         </button>
@@ -616,12 +616,12 @@ export const PrincipalDashboard: React.FC = () => {
                     </div>
                   )}
 
-                  <div className="bg-white border border-[#238DBB]/30 rounded-2xl overflow-hidden shadow-sm">
-                    <div className="h-1 bg-gradient-to-r from-[#238DBB] to-[#2857CC]" />
+                  <div className="bg-white border border-[#167DA8]/30 rounded-2xl overflow-hidden shadow-sm">
+                    <div className="h-1 bg-gradient-to-r from-[#167DA8] to-[#2048B5]" />
                     <div className="p-6 space-y-3">
                       <div>
-                        <h3 className="text-base font-bold text-[#2857CC] flex items-center gap-2">
-                          <MessageSquare className="w-4 h-4 text-[#238DBB]" />
+                        <h3 className="text-base font-bold text-[#2048B5] flex items-center gap-2">
+                          <MessageSquare className="w-4 h-4 text-[#167DA8]" />
                           Reply &amp; Instructions to {c.category} HOD
                         </h3>
                         <p className="text-xs text-[#475569] mt-0.5">
@@ -637,12 +637,12 @@ export const PrincipalDashboard: React.FC = () => {
                           value={hodReplyText}
                           onChange={(e) => setHodReplyText(e.target.value)}
                           placeholder="Enter instructions or reply for the Branch HOD/Coordinator..."
-                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#238DBB]/35 focus:outline-none focus:ring-2 focus:ring-[#238DBB]/35"
+                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#167DA8]/35 focus:outline-none focus:ring-2 focus:ring-[#167DA8]/35"
                         />
                         <button
                           type="submit"
                           disabled={actionBusy}
-                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#238DBB] to-[#238DBB] text-white text-sm font-semibold hover:from-[#D97324] hover:to-[#128653] shadow-sm cursor-pointer disabled:opacity-60 transition-all"
+                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#167DA8] to-[#167DA8] text-white text-sm font-semibold hover:from-[#C85C16] hover:to-[#087A45] shadow-sm cursor-pointer disabled:opacity-60 transition-all"
                         >
                           {actionBusy ? 'Sending...' : 'Send Reply & Instructions to HOD'}
                         </button>
@@ -650,10 +650,10 @@ export const PrincipalDashboard: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="bg-white border border-[#2857CC]/20 rounded-2xl overflow-hidden shadow-sm">
-                    <div className="h-1 bg-gradient-to-r from-[#D4A900] to-[#D97324]" />
+                  <div className="bg-white border border-[#2048B5]/20 rounded-2xl overflow-hidden shadow-sm">
+                    <div className="h-1 bg-gradient-to-r from-[#C49A00] to-[#C85C16]" />
                     <div className="p-6 space-y-3">
-                      <h3 className="text-base font-bold text-[#2857CC]">Update Status &amp; Remarks</h3>
+                      <h3 className="text-base font-bold text-[#2048B5]">Update Status &amp; Remarks</h3>
                       <form onSubmit={handleStatusUpdate} className="space-y-3">
                         <div className="grid grid-cols-2 gap-2">
                           {(['Pending', 'In Process'] as const).map((st) => (
@@ -664,9 +664,9 @@ export const PrincipalDashboard: React.FC = () => {
                               className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                                 statusChoice === st
                                   ? st === 'In Process'
-                                    ? 'bg-[#D97324] text-white border-[#D97324] shadow-xs'
-                                    : 'bg-[#EBC130] text-[#3B2B00] border-[#D97324] shadow-xs'
-                                  : 'bg-[#EBF1F9] text-[#334155] border-[#D4E0F0] hover:bg-[#238DBB]/10'
+                                    ? 'bg-[#C85C16] text-white border-[#C85C16] shadow-xs'
+                                    : 'bg-[#DDA800] text-[#2B2000] border-[#C85C16] shadow-xs'
+                                  : 'bg-[#EBF1F9] text-[#334155] border-[#D4E0F0] hover:bg-[#167DA8]/10'
                               }`}
                             >
                               {st}
@@ -679,12 +679,12 @@ export const PrincipalDashboard: React.FC = () => {
                           value={statusRemarks}
                           onChange={(e) => setStatusRemarks(e.target.value)}
                           placeholder="Enter remarks explaining Principal update..."
-                          className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#2857CC]/20 focus:outline-none focus:ring-2 focus:ring-[#2857CC]/25"
+                          className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#2048B5]/20 focus:outline-none focus:ring-2 focus:ring-[#2048B5]/25"
                         />
                         <button
                           type="submit"
                           disabled={actionBusy}
-                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#2857CC] to-[#128653] text-white text-sm font-semibold hover:from-[#128653] hover:to-[#AD2263] shadow-sm cursor-pointer disabled:opacity-60 transition-all"
+                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#2048B5] to-[#087A45] text-white text-sm font-semibold hover:from-[#087A45] hover:to-[#18378E] shadow-sm cursor-pointer disabled:opacity-60 transition-all"
                         >
                           {actionBusy ? 'Updating...' : `Save Status as ${statusChoice}`}
                         </button>
@@ -692,10 +692,10 @@ export const PrincipalDashboard: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="bg-white border border-[#128653]/30 rounded-2xl overflow-hidden shadow-sm">
-                    <div className="h-1 bg-[#128653]" />
+                  <div className="bg-white border border-[#087A45]/30 rounded-2xl overflow-hidden shadow-sm">
+                    <div className="h-1 bg-[#087A45]" />
                     <div className="p-6 space-y-3">
-                      <h3 className="text-base font-bold text-[#0B5D38]">
+                      <h3 className="text-base font-bold text-[#065E35]">
                         Resolve Complaint Directly
                       </h3>
                       <form onSubmit={handleMarkSolved} className="space-y-3">
@@ -707,12 +707,12 @@ export const PrincipalDashboard: React.FC = () => {
                           value={resolutionText}
                           onChange={(e) => setResolutionText(e.target.value)}
                           placeholder="Enter resolution summary (min 10 chars)..."
-                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#128653]/30 focus:outline-none focus:ring-2 focus:ring-[#128653]/30"
+                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#087A45]/30 focus:outline-none focus:ring-2 focus:ring-[#087A45]/30"
                         />
                         <button
                           type="submit"
                           disabled={actionBusy}
-                          className="w-full py-2.5 px-4 rounded-xl bg-[#128653] text-white text-sm font-semibold hover:bg-[#2857CC] shadow-sm cursor-pointer disabled:opacity-60 transition-colors"
+                          className="w-full py-2.5 px-4 rounded-xl bg-[#087A45] text-white text-sm font-semibold hover:bg-[#2048B5] shadow-sm cursor-pointer disabled:opacity-60 transition-colors"
                         >
                           {actionBusy ? 'Saving...' : 'Mark as Solved'}
                         </button>
@@ -721,12 +721,12 @@ export const PrincipalDashboard: React.FC = () => {
                   </div>
 
                   {!c.forwardedToManagement && (
-                    <div className="bg-white border border-[#D97324]/35 rounded-2xl overflow-hidden shadow-sm">
-                      <div className="h-1 bg-gradient-to-r from-[#D97324] to-[#2857CC]" />
+                    <div className="bg-white border border-[#C85C16]/35 rounded-2xl overflow-hidden shadow-sm">
+                      <div className="h-1 bg-gradient-to-r from-[#C85C16] to-[#2048B5]" />
                       <div className="p-6 space-y-3">
                         <div>
-                          <h3 className="text-base font-bold text-[#AD2263] flex items-center gap-2">
-                            <Send className="w-4 h-4 text-[#D97324]" />
+                          <h3 className="text-base font-bold text-[#9A430D] flex items-center gap-2">
+                            <Send className="w-4 h-4 text-[#C85C16]" />
                             Forward Matter to Management
                           </h3>
                           <p className="text-xs text-[#475569] mt-0.5">
@@ -742,7 +742,7 @@ export const PrincipalDashboard: React.FC = () => {
                             value={mgmtReason}
                             onChange={(e) => setMgmtReason(e.target.value)}
                             placeholder="Mandatory justification for Management (min 10 chars)..."
-                            className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#D97324]/35 focus:outline-none focus:ring-2 focus:ring-[#D97324]/35"
+                            className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-[#C85C16]/35 focus:outline-none focus:ring-2 focus:ring-[#C85C16]/35"
                           />
                           <textarea
                             rows={2}
@@ -750,12 +750,12 @@ export const PrincipalDashboard: React.FC = () => {
                             value={mgmtRemarks}
                             onChange={(e) => setMgmtRemarks(e.target.value)}
                             placeholder="Optional supporting notes for Management..."
-                            className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D97324]/35 focus:outline-none focus:ring-2 focus:ring-[#D97324]/35"
+                            className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#C85C16]/35 focus:outline-none focus:ring-2 focus:ring-[#C85C16]/35"
                           />
                           <button
                             type="submit"
                             disabled={actionBusy}
-                            className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#D97324] to-[#238DBB] text-white text-sm font-semibold hover:from-[#238DBB] hover:to-[#128653] shadow-sm cursor-pointer disabled:opacity-60 transition-all"
+                            className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#C85C16] to-[#167DA8] text-white text-sm font-semibold hover:from-[#167DA8] hover:to-[#087A45] shadow-sm cursor-pointer disabled:opacity-60 transition-all"
                           >
                             {actionBusy ? 'Forwarding...' : 'Forward to Management'}
                           </button>
@@ -776,7 +776,7 @@ export const PrincipalDashboard: React.FC = () => {
     <DashboardShell
       role="principal"
       portalTitle="Principal Portal"
-      welcomeSubtitle="Office of the Principal · SJCET"
+      welcomeSubtitle="Office of the Principal · SJCET (Autonomous)"
       userName={profile?.fullName || 'Principal'}
       navItems={navItems}
       activeTab={activeTab}
@@ -808,7 +808,7 @@ export const PrincipalDashboard: React.FC = () => {
         />
       ) : (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-[linear-gradient(135deg,#E83E8C_0%,#F064A6_46%,#356AE6_100%)] p-6 text-white shadow-md border border-white/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="rounded-2xl bg-[linear-gradient(135deg,#087A45_0%,#0E9657_46%,#2048B5_100%)] p-6 text-white shadow-md border border-white/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-[#F2C94C]">
                 HOD-Forwarded Complaints Only · All 8 Categories
@@ -832,7 +832,7 @@ export const PrincipalDashboard: React.FC = () => {
             </div>
             <div className="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto">
               <div className="relative flex items-center">
-                <Filter className="w-4 h-4 text-[#2857CC] absolute left-3 pointer-events-none" />
+                <Filter className="w-4 h-4 text-[#2048B5] absolute left-3 pointer-events-none" />
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
@@ -847,7 +847,7 @@ export const PrincipalDashboard: React.FC = () => {
                 </select>
               </div>
               <div className="relative w-full sm:w-64">
-                <Search className="w-4 h-4 text-[#2857CC]/60 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#2048B5]/60 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -861,7 +861,7 @@ export const PrincipalDashboard: React.FC = () => {
 
           {activeTab === 'dashboard' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="rounded-2xl bg-[linear-gradient(135deg,#E83E8C_0%,#F064A6_100%)] text-white p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+              <div className="rounded-2xl bg-[linear-gradient(135deg,#2048B5_0%,#2F5ED4_100%)] text-white p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                   HOD-Forwarded
                 </p>
@@ -871,15 +871,15 @@ export const PrincipalDashboard: React.FC = () => {
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-[linear-gradient(135deg,#E6B800_0%,#EBC130_100%)] text-[#3B2B00] p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#4A3600]">
+              <div className="rounded-2xl bg-[linear-gradient(135deg,#C49A00_0%,#DDA800_100%)] text-[#2B2000] p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#382A00]">
                   Pending / Reopened
                 </p>
-                <p className="text-3xl font-extrabold mt-2 tabular-nums text-[#3B2B00]">{counts.pending}</p>
-                <p className="text-xs text-[#4A3600]/90 mt-1">Active review queue</p>
+                <p className="text-3xl font-extrabold mt-2 tabular-nums text-[#2B2000]">{counts.pending}</p>
+                <p className="text-xs text-[#382A00]/90 mt-1">Active review queue</p>
               </div>
 
-              <div className="rounded-2xl bg-[linear-gradient(135deg,#ED8533_0%,#E53950_100%)] text-white p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+              <div className="rounded-2xl bg-[linear-gradient(135deg,#C85C16_0%,#C9233A_100%)] text-white p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                   At Management
                 </p>
@@ -887,7 +887,7 @@ export const PrincipalDashboard: React.FC = () => {
                 <p className="text-xs text-white/85 mt-1">Escalated for decision / reply</p>
               </div>
 
-              <div className="rounded-2xl bg-[linear-gradient(135deg,#16A765_0%,#28B982_100%)] text-white p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
+              <div className="rounded-2xl bg-[linear-gradient(135deg,#087A45_0%,#0E9657_100%)] text-white p-5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200">
                 <p className="text-xs font-bold uppercase tracking-wider text-white/90">
                   Solved &amp; Confirmed
                 </p>

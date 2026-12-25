@@ -77,37 +77,37 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
   const theme = isHod
     ? {
         pageBg: 'bg-[#EBF1F9]',
-        headerBg: 'bg-[linear-gradient(135deg,#238DBB,#128653)]',
+        headerBg: 'bg-[linear-gradient(135deg,#167DA8,#087A45)]',
         headerBorder: 'border-white/20',
-        cardBorder: 'border-[#238DBB]/35',
-        bannerBg: 'bg-[linear-gradient(135deg,#32A9D6_0%,#55BDE3_48%,#16A765_100%)]',
+        cardBorder: 'border-[#167DA8]/35',
+        bannerBg: 'bg-[linear-gradient(135deg,#167DA8_0%,#2196C4_48%,#087A45_100%)]',
         eyebrowText: 'text-[#F2C94C]',
-        ringFocus: 'focus:ring-[#238DBB]/40 focus:border-[#238DBB]',
-        primaryBtn: 'bg-[linear-gradient(135deg,#238DBB,#128653)] hover:opacity-90 text-white shadow-sm',
-        linkText: 'text-[#156A8B]',
-        tabContainer: 'bg-[#238DBB]/12 border-[#238DBB]/30',
-        tabActive: 'bg-[#238DBB] text-white',
-        tabInactive: 'text-[#156A8B] hover:bg-[#238DBB]/20',
-        infoBox: 'bg-[#238DBB]/12 border-[#238DBB]/35 text-[#156A8B]',
-        iconTint: 'text-[#238DBB]',
-        googleBtn: 'border-[#238DBB]/50 text-[#156A8B] hover:bg-[#238DBB]/10',
+        ringFocus: 'focus:ring-[#167DA8]/40 focus:border-[#167DA8]',
+        primaryBtn: 'bg-[linear-gradient(135deg,#167DA8,#087A45)] hover:opacity-90 text-white shadow-sm',
+        linkText: 'text-[#0F5F82]',
+        tabContainer: 'bg-[#167DA8]/12 border-[#167DA8]/30',
+        tabActive: 'bg-[#167DA8] text-white',
+        tabInactive: 'text-[#0F5F82] hover:bg-[#167DA8]/20',
+        infoBox: 'bg-[#167DA8]/12 border-[#167DA8]/35 text-[#0F5F82]',
+        iconTint: 'text-[#167DA8]',
+        googleBtn: 'border-[#167DA8]/50 text-[#0F5F82] hover:bg-[#167DA8]/10',
       }
     : {
         pageBg: 'bg-[#EBF1F9]',
-        headerBg: 'bg-[linear-gradient(135deg,#D92E7A,#2857CC)]',
+        headerBg: 'bg-[linear-gradient(135deg,#087A45,#2048B5)]',
         headerBorder: 'border-white/20',
-        cardBorder: 'border-[#D92E7A]/30',
-        bannerBg: 'bg-[linear-gradient(135deg,#E83E8C_0%,#F064A6_45%,#356AE6_100%)]',
+        cardBorder: 'border-[#087A45]/35',
+        bannerBg: 'bg-[linear-gradient(135deg,#087A45_0%,#0E9657_45%,#2048B5_100%)]',
         eyebrowText: 'text-[#F2C94C]',
-        ringFocus: 'focus:ring-[#D92E7A]/35 focus:border-[#D92E7A]',
-        primaryBtn: 'bg-[linear-gradient(135deg,#D92E7A,#2857CC)] hover:opacity-90 text-white shadow-sm',
-        linkText: 'text-[#AD2263]',
-        tabContainer: 'bg-[#D92E7A]/10 border-[#D92E7A]/25',
-        tabActive: 'bg-[#D92E7A] text-white',
-        tabInactive: 'text-[#AD2263] hover:bg-[#D92E7A]/15',
-        infoBox: 'bg-[#D92E7A]/10 border-[#D92E7A]/30 text-[#AD2263]',
-        iconTint: 'text-[#D92E7A]',
-        googleBtn: 'border-[#D92E7A]/40 text-[#AD2263] hover:bg-[#D92E7A]/8',
+        ringFocus: 'focus:ring-[#087A45]/35 focus:border-[#087A45]',
+        primaryBtn: 'bg-[linear-gradient(135deg,#087A45,#2048B5)] hover:opacity-90 text-white shadow-sm',
+        linkText: 'text-[#065E35]',
+        tabContainer: 'bg-[#087A45]/10 border-[#087A45]/25',
+        tabActive: 'bg-[#087A45] text-white',
+        tabInactive: 'text-[#065E35] hover:bg-[#087A45]/15',
+        infoBox: 'bg-[#087A45]/10 border-[#087A45]/30 text-[#065E35]',
+        iconTint: 'text-[#087A45]',
+        googleBtn: 'border-[#087A45]/40 text-[#065E35] hover:bg-[#087A45]/8',
       };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -235,7 +235,7 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
 
   return (
     <div className={`min-h-screen ${theme.pageBg} flex flex-col`}>
-      <div className="h-1 bg-[linear-gradient(to_right,#2857CC,#238DBB,#128653,#D4A900,#D97324,#D92D43,#D92E7A)]" />
+      <div className="h-1 bg-[linear-gradient(to_right,#2048B5,#167DA8,#087A45,#C49A00,#C85C16,#C9233A)]" />
       <header
         className={`px-4 sm:px-8 py-3.5 ${theme.headerBg} text-white border-b ${theme.headerBorder} flex items-center justify-between shadow-sm`}
       >
@@ -284,7 +284,7 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
 
           <div className="p-6 sm:p-8">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#2857CC]/8 border border-[#2857CC]/20 text-[#2857CC] font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#2048B5]/8 border border-[#2048B5]/20 text-[#2048B5] font-semibold">
                 <ShieldCheck className={`w-3.5 h-3.5 ${theme.iconTint}`} />
                 {portalScopeText}
               </span>
@@ -302,15 +302,15 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
             </p>
 
             {displayError && (
-              <div className="mb-4 p-3 rounded-xl bg-[#D92D43]/10 border border-[#D92D43]/30 text-xs font-medium text-[#9E1D2F] flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#D92D43]" />
+              <div className="mb-4 p-3 rounded-xl bg-[#C9233A]/10 border border-[#C9233A]/30 text-xs font-medium text-[#9B182B] flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#C9233A]" />
                 <span>{displayError}</span>
               </div>
             )}
 
             {infoMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-[#128653]/12 border border-[#128653]/35 text-xs font-medium text-[#0B5D38] flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#128653]" />
+              <div className="mb-4 p-3 rounded-xl bg-[#087A45]/12 border border-[#087A45]/35 text-xs font-medium text-[#065E35] flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#087A45]" />
                 <span>{infoMsg}</span>
               </div>
             )}
@@ -446,10 +446,10 @@ export const RolePortalLoginPage: React.FC<RolePortalLoginPageProps> = ({
                     type="checkbox"
                     checked={confirmAuthority}
                     onChange={(e) => setConfirmAuthority(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-[#238DBB] shrink-0 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded border-[#167DA8] shrink-0 cursor-pointer"
                   />
                   <span>
-                    I confirm I am the authorized SJCET officer for <strong>{roleTitle}</strong>. Only one active account is allowed for this role slot.
+                    I confirm I am the authorized officer of St. Johns College of Engineering &amp; Technology (Autonomous) for <strong>{roleTitle}</strong>. Only one active account is allowed for this role slot.
                   </span>
                 </label>
 
