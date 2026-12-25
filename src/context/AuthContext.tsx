@@ -7,7 +7,6 @@ import {
   signInWithPopup,
   signOut,
   sendPasswordResetEmail,
-  sendEmailVerification,
   updateProfile,
   EmailAuthProvider,
   reauthenticateWithCredential,
@@ -22,6 +21,8 @@ import {
   googleProvider,
   handleFirestoreError,
   OperationType,
+  sendVerificationEmailWithFallback,
+  sendEmailChangeVerificationWithFallback,
 } from '../firebase/config';
 import {
   ActivePrivilegedRoleType,
@@ -60,6 +61,8 @@ interface PendingPrivilegedRegistration {
   fullName: string;
 }
 
+export type EmailVerificationSendStatus = 'sent' | 'failed' | 'unknown';
+
 interface AuthContextValue {
   user: User | null;
   authReady: boolean;
@@ -68,7 +71,10 @@ interface AuthContextValue {
   roleRecord: UserRoleRecord | null;
   roleSlot: RoleSlotRecord | null;
   role: UserRoleType | null;
+  emailVerified: boolean;
   needsEmailVerification: boolean;
+  emailVerificationStatus: EmailVerificationSendStatus;
+  emailVerificationError: string | null;
   needsProfileCompletion: boolean;
   pendingPrivilegedRole: ActivePrivilegedRoleType | null;
   authError: string | null;
@@ -95,13 +101,20 @@ interface AuthContextValue {
     options?: { allowInitialSetup?: boolean }
   ) => Promise<void>;
   sendResetEmail: (email: string) => Promise<void>;
-  resendVerificationEmail: () => Promise<void>;
-  refreshVerificationStatus: () => Promise<boolean>;
+  resendVerificationEmail: (continueRoute?: AppRoute) => Promise<void>;
+  refreshVerificationStatus: (options?: { silent?: boolean }) => Promise<boolean>;
   completeStudentProfile: (details: PendingStudentDetails) => Promise<void>;
   refreshProfile: () => Promise<void>;
   hasPasswordProvider: boolean;
+  emailSyncWarning: string | null;
+  clearEmailSyncWarning: () => void;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   setPasswordForGoogleAccount: (newPassword: string) => Promise<void>;
+  requestEmailChange: (
+    newEmail: string,
+    options?: { currentPassword?: string; continueRoute?: AppRoute }
+  ) => Promise<{ newEmail: string; usedGoogleReauth: boolean }>;
+  syncVerifiedEmailToFirestore: () => Promise<{ synced: boolean; email: string | null }>;
   logout: (redirectTo?: AppRoute) => Promise<void>;
 }
 
@@ -126,12 +139,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [roleSlot, setRoleSlot] = useState<RoleSlotRecord | null>(null);
   const [needsProfileCompletion, setNeedsProfileCompletion] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [emailVerificationStatus, setEmailVerificationStatus] =
+    useState<EmailVerificationSendStatus>('unknown');
+  const [emailVerificationError, setEmailVerificationError] = useState<string | null>(null);
+  const [emailSyncWarning, setEmailSyncWarning] = useState<string | null>(null);
   const [providerVersion, setProviderVersion] = useState(0);
   const [pendingPrivilegedReg, setPendingPrivilegedReg] =
     useState<PendingPrivilegedRegistration | null>(null);
 
   const portalCheckInFlightRef = useRef(false);
   const pendingPrivilegedRegRef = useRef<PendingPrivilegedRegistration | null>(null);
+  const verificationCheckInFlightRef = useRef(false);
+  const lastSilentVerifyCheckRef = useRef(0);
 
   const setPendingReg = useCallback((next: PendingPrivilegedRegistration | null) => {
     pendingPrivilegedRegRef.current = next;
@@ -338,10 +358,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return null;
         }
 
+        let finalRole = loadedRole;
+        let finalSlot: RoleSlotRecord | null = null;
+
         if (isActivePrivilegedRole(loadedRole.role)) {
           const slotCheck = await checkRoleSlotForUser(loadedRole.role, firebaseUser.uid);
           if (slotCheck.status === 'owned') {
-            setRoleSlot(slotCheck.slot);
+            finalSlot = slotCheck.slot;
           } else if (slotCheck.status === 'vacant') {
             try {
               const boundSlot = await claimInitialRoleSlotAtomically(
@@ -349,7 +372,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 firebaseUser,
                 { fullName: loadedRole.displayName }
               );
-              setRoleSlot(boundSlot);
+              finalSlot = boundSlot;
             } catch (bindErr) {
               await signOut(auth);
               setRoleRecord(null);
@@ -369,39 +392,96 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setAuthError(getDeniedRoleMessage(loadedRole.role));
             return null;
           }
-        } else {
-          setRoleSlot(null);
         }
 
-        setRoleRecord(loadedRole);
-        if (profileSnap.exists()) {
-          const loadedProfile = profileSnap.data() as UserProfile;
-          const normalizedProfile: UserProfile = {
-            ...loadedProfile,
-            collegeEmail: loadedProfile.collegeEmail || '',
-          };
-          setProfile(normalizedProfile);
+        const hasProfileDoc = profileSnap.exists();
+        let finalProfile: UserProfile = hasProfileDoc
+          ? {
+              ...(profileSnap.data() as UserProfile),
+              collegeEmail: (profileSnap.data() as UserProfile).collegeEmail || '',
+            }
+          : {
+              uid: firebaseUser.uid,
+              fullName: loadedRole.displayName || firebaseUser.displayName || 'BrightMove User',
+              email: firebaseUser.email || loadedRole.email,
+              collegeEmail: '',
+              rollNumber: '',
+              department: loadedRole.role === 'student' ? 'General' : 'Administration',
+              academicYear: '',
+              section: '',
+              designation: '',
+              role: loadedRole.role,
+              createdAt: loadedRole.createdAt,
+              updatedAt: loadedRole.updatedAt,
+            };
+
+        // Synchronize verified Firebase Auth email to permitted Firestore records
+        // without changing UID, role, permissions, complaints, or history.
+        const verifiedAuthEmail = firebaseUser.email?.trim() || '';
+        const authEmailLower = verifiedAuthEmail.toLowerCase();
+        if (firebaseUser.emailVerified && verifiedAuthEmail) {
+          const needsRoleSync = (finalRole.email || '').trim().toLowerCase() !== authEmailLower;
+          const needsProfileSync =
+            hasProfileDoc && (finalProfile.email || '').trim().toLowerCase() !== authEmailLower;
+          const needsSlotSync = Boolean(
+            finalSlot &&
+              finalSlot.activeUid === firebaseUser.uid &&
+              (finalSlot.activeEmail || '').trim().toLowerCase() !== authEmailLower
+          );
+
+          if (needsRoleSync || needsProfileSync || needsSlotSync) {
+            try {
+              const batch = writeBatch(db);
+              if (needsProfileSync) {
+                batch.update(profileRef, {
+                  email: verifiedAuthEmail,
+                  updatedAt: serverTimestamp(),
+                });
+              }
+              if (needsRoleSync) {
+                batch.update(roleRef, {
+                  email: verifiedAuthEmail,
+                  updatedAt: serverTimestamp(),
+                });
+              }
+              if (needsSlotSync && finalSlot) {
+                batch.update(doc(db, 'roleSlots', finalSlot.role), {
+                  activeEmail: verifiedAuthEmail,
+                  updatedAt: serverTimestamp(),
+                });
+              }
+              await batch.commit();
+              if (needsProfileSync) {
+                finalProfile = { ...finalProfile, email: verifiedAuthEmail };
+              }
+              if (needsRoleSync) {
+                finalRole = { ...finalRole, email: verifiedAuthEmail };
+              }
+              if (needsSlotSync && finalSlot) {
+                finalSlot = { ...finalSlot, activeEmail: verifiedAuthEmail };
+              }
+              setEmailSyncWarning(null);
+            } catch {
+              setEmailSyncWarning(
+                'Your sign-in email was verified, but synchronizing it to your BrightMove profile record failed. Please retry from Change Email Address in your account settings.'
+              );
+            }
+          } else {
+            setEmailSyncWarning(null);
+          }
+        }
+
+        setRoleSlot(finalSlot);
+        setRoleRecord(finalRole);
+        setProfile(finalProfile);
+        if (hasProfileDoc) {
           setNeedsProfileCompletion(
-            loadedRole.role === 'student' &&
-              (!isValidCollegeEmail(normalizedProfile.collegeEmail) ||
-                normalizedProfile.privacyPolicyAccepted !== true ||
-                normalizedProfile.termsAccepted !== true)
+            finalRole.role === 'student' &&
+              (!isValidCollegeEmail(finalProfile.collegeEmail) ||
+                finalProfile.privacyPolicyAccepted !== true ||
+                finalProfile.termsAccepted !== true)
           );
         } else {
-          setProfile({
-            uid: firebaseUser.uid,
-            fullName: loadedRole.displayName || firebaseUser.displayName || 'BrightMove User',
-            email: firebaseUser.email || loadedRole.email,
-            collegeEmail: '',
-            rollNumber: '',
-            department: loadedRole.role === 'student' ? 'General' : 'Administration',
-            academicYear: '',
-            section: '',
-            designation: '',
-            role: loadedRole.role,
-            createdAt: loadedRole.createdAt,
-            updatedAt: loadedRole.updatedAt,
-          });
           setNeedsProfileCompletion(loadedRole.role === 'student');
         }
         return loadedRole.role;
@@ -422,14 +502,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
       setUser(firebaseUser);
+      setEmailVerified(Boolean(firebaseUser?.emailVerified));
       setAuthReady(true);
       if (firebaseUser) {
+        if (firebaseUser.emailVerified) {
+          setEmailVerificationStatus('unknown');
+          setEmailVerificationError(null);
+        }
         await loadUserIdentity(firebaseUser);
       } else {
         setProfile(null);
         setRoleRecord(null);
         setRoleSlot(null);
         setNeedsProfileCompletion(false);
+        setEmailVerificationStatus('unknown');
+        setEmailVerificationError(null);
         setLoadingProfile(false);
       }
     });
@@ -439,7 +526,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const uid = user?.uid;
     const currentRole = roleRecord?.role;
-    if (!uid || !currentRole || !user?.emailVerified) return;
+    if (!uid || !currentRole || !emailVerified) return;
 
     const unsubRole = onSnapshot(
       doc(db, 'userRoles', uid),
@@ -488,7 +575,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unsubRole();
       if (unsubSlot) unsubSlot();
     };
-  }, [user?.uid, user?.emailVerified, roleRecord?.role]);
+  }, [user?.uid, emailVerified, roleRecord?.role]);
 
   useEffect(() => {
     if (!user) return;
@@ -529,7 +616,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const code = (err as { code?: string })?.code || '';
     const msg = err instanceof Error ? err.message : '';
     if (code === 'auth/network-request-failed' || msg.includes('auth/network-request-failed')) {
-      return 'Network connection to Firebase failed. Please check your internet (or disable VPN/Ad-blocker) and try again.';
+      return 'Network connection failed. Please check your internet connection (or disable VPN/Ad-blocker) and try again.';
+    }
+    if (code === 'auth/account-exists-with-different-credential') {
+      return 'An account with this email already exists using a different sign-in method. Please sign in with your Email & Password first (or use Forgot Password), then link your Google account from account settings.';
+    }
+    if (code === 'auth/invalid-email') {
+      return 'Please enter a valid email address.';
+    }
+    if (code === 'auth/user-disabled') {
+      return 'This account has been disabled. Please contact the St. Johns College of Engineering & Technology (Autonomous) office for assistance.';
+    }
+    if (code === 'auth/weak-password') {
+      return 'Password is too weak. Please choose a password with at least 6 characters.';
     }
     if (
       code === 'auth/invalid-credential' ||
@@ -537,32 +636,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       code === 'auth/user-not-found' ||
       code === 'auth/invalid-login-credentials'
     ) {
-      return 'Invalid email or password. If you have not created an account for this email yet, use First-Time Registration below (or click "Sign In with Google" if you previously signed in with Google).';
+      return 'Invalid email or password. If you have not created an account yet, use Registration below (or click "Continue with Google" if you previously signed in with Google).';
     }
     if (code === 'auth/email-already-in-use') {
-      return 'An account with this email already exists in Firebase. Please switch to Sign In (or click "Sign In with Google" / "Forgot Password").';
+      return 'An account with this email already exists. Please switch to Sign In, use "Forgot Password?", or click "Continue with Google".';
     }
     if (code === 'auth/operation-not-allowed') {
-      return 'Email/Password sign-in is currently disabled in Firebase Console. Enable Authentication → Sign-in method → Email/Password in project sjnex-1a8b9, or use "Sign In with Google".';
+      return 'Email/Password sign-in is currently disabled for this portal. Please enable Email/Password under Firebase Console → Authentication → Sign-in method, or use "Continue with Google".';
     }
     if (code === 'auth/popup-blocked') {
-      return 'Google Sign-In popup was blocked by your browser. Please allow popups and try again.';
+      return 'Google Sign-In popup was blocked by your browser. Please allow popups for this site and try again.';
     }
     if (code === 'auth/popup-closed-by-user') {
-      return 'Google Sign-In window was closed before completing login. Please try again.';
+      return 'Google Sign-In window was closed before completing sign-in. Please try again.';
     }
     if (code === 'auth/too-many-requests') {
-      return 'Too many failed attempts. Please wait a few minutes or reset your password.';
+      return 'Too many requests in a short time. Please wait a couple of minutes before trying again.';
     }
     if (code === 'auth/unauthorized-domain') {
-      return 'This domain is not yet authorized in Firebase Console → Authentication → Settings → Authorized domains.';
+      return 'This site domain is not yet listed under Firebase Console → Authentication → Settings → Authorized domains.';
     }
     if (
       code === 'auth/internal-error' ||
       msg.includes('auth/internal-error') ||
       msg.includes('DB_TIMEOUT')
     ) {
-      return 'Firebase Authentication server temporarily timed out (DB_TIMEOUT). Please wait a few seconds and click Sign In again.';
+      return 'The authentication service timed out briefly. Please wait a few seconds and try again.';
     }
     return msg || fallback;
   }, []);
@@ -643,14 +742,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error(getDeniedRoleMessage(expectedPortal));
       }
 
-      if (
-        expectedPortal === 'management' &&
-        !existingRoleDoc &&
-        !options?.allowInitialSetup
-      ) {
+      if (!existingRoleDoc && !options?.allowInitialSetup) {
         await signOut(auth);
+        if (expectedPortal === 'management') {
+          throw new Error(
+            'Management is not initialized yet. Use "Secure Initial Management Setup" below to register the first authorized Management account.'
+          );
+        }
         throw new Error(
-          'Management is not initialized yet. Use "Secure Initial Management Setup" below to register the first authorized Management account.'
+          `The ${roleLabel(expectedPortal)} slot is not registered to this account. Authorized first-time officers must use "Activate Vacant Slot" below.`
         );
       }
 
@@ -695,6 +795,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         await verifyAndAuthorizePortal(cred.user, expectedPortal, options);
         setUser(cred.user);
+        setEmailVerified(Boolean(cred.user.emailVerified));
+        if (!cred.user.emailVerified) {
+          setEmailVerificationStatus('unknown');
+          setEmailVerificationError(null);
+        }
         setAuthReady(true);
         const resolvedRole = await loadUserIdentity(cred.user);
         if (resolvedRole) {
@@ -727,11 +832,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await updateProfile(cred.user, { displayName: details.fullName.trim() }).catch(() => {});
       let verificationSent = false;
       try {
-        await sendEmailVerification(cred.user);
+        await sendVerificationEmailWithFallback(cred.user, getRoleLoginRoute('student'));
         verificationSent = true;
-      } catch {
+        setEmailVerificationStatus('sent');
+        setEmailVerificationError(null);
+      } catch (err) {
         verificationSent = false;
+        setEmailVerificationStatus('failed');
+        setEmailVerificationError(
+          formatAuthError(
+            err,
+            'We could not send the verification email right now. Please tap "Resend Verification Email" below.'
+          )
+        );
       }
+      setUser(cred.user);
+      setEmailVerified(Boolean(cred.user.emailVerified));
+      setAuthReady(true);
       return { verificationSent };
     },
     [formatAuthError, setPendingReg, withNetworkRetry]
@@ -764,13 +881,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         let verificationSent = false;
         try {
-          await sendEmailVerification(cred.user);
+          await sendVerificationEmailWithFallback(cred.user, getRoleLoginRoute(role));
           verificationSent = true;
-        } catch {
+          setEmailVerificationStatus('sent');
+          setEmailVerificationError(null);
+        } catch (err) {
           verificationSent = false;
+          setEmailVerificationStatus('failed');
+          setEmailVerificationError(
+            formatAuthError(
+              err,
+              'We could not send the verification email right now. Please tap "Resend Verification Email" below.'
+            )
+          );
         }
 
         setUser(cred.user);
+        setEmailVerified(Boolean(cred.user.emailVerified));
         setAuthReady(true);
         setProfile(null);
         setRoleRecord(null);
@@ -798,6 +925,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         await verifyAndAuthorizePortal(cred.user, expectedPortal, options);
         setUser(cred.user);
+        setEmailVerified(Boolean(cred.user.emailVerified));
+        if (cred.user.emailVerified) {
+          setEmailVerificationStatus('unknown');
+          setEmailVerificationError(null);
+        }
         setAuthReady(true);
         const resolvedRole = await loadUserIdentity(cred.user);
         if (resolvedRole) {
@@ -821,30 +953,84 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [formatAuthError, withNetworkRetry]
   );
 
-  const resendVerificationEmail = useCallback(async () => {
-    if (!auth.currentUser) throw new Error('No active user session.');
-    try {
-      await withNetworkRetry(() => sendEmailVerification(auth.currentUser!));
-    } catch (err) {
-      throw new Error(formatAuthError(err, 'Could not resend verification email.'));
-    }
-  }, [formatAuthError, withNetworkRetry]);
-
-  const refreshVerificationStatus = useCallback(async (): Promise<boolean> => {
-    if (!auth.currentUser) return false;
-    await auth.currentUser.reload();
-    await auth.currentUser.getIdToken(true);
-    const verified = auth.currentUser.emailVerified;
-    setUser(auth.currentUser);
-    setProviderVersion((v) => v + 1);
-    if (verified) {
-      const resolvedRole = await loadUserIdentity(auth.currentUser);
-      if (resolvedRole) {
-        navigateToRoute(getRoleDashboardRoute(resolvedRole), { replace: true });
+  const resendVerificationEmail = useCallback(
+    async (continueRoute?: AppRoute) => {
+      if (!auth.currentUser) throw new Error('No active user session. Please sign in again.');
+      try {
+        await withNetworkRetry(() =>
+          sendVerificationEmailWithFallback(auth.currentUser!, continueRoute)
+        );
+        setEmailVerificationStatus('sent');
+        setEmailVerificationError(null);
+      } catch (err) {
+        const message = formatAuthError(
+          err,
+          'Could not resend verification email right now. Please wait a moment and try again.'
+        );
+        setEmailVerificationStatus('failed');
+        setEmailVerificationError(message);
+        throw new Error(message);
       }
-    }
-    return verified;
-  }, [loadUserIdentity]);
+    },
+    [formatAuthError, withNetworkRetry]
+  );
+
+  const refreshVerificationStatus = useCallback(
+    async (options?: { silent?: boolean }): Promise<boolean> => {
+      if (!auth.currentUser) return false;
+      if (verificationCheckInFlightRef.current) return Boolean(auth.currentUser.emailVerified);
+      verificationCheckInFlightRef.current = true;
+      try {
+        await auth.currentUser.reload();
+        const verified = Boolean(auth.currentUser.emailVerified);
+        if (verified) {
+          await auth.currentUser.getIdToken(true);
+        }
+        setUser(auth.currentUser);
+        setEmailVerified(verified);
+        setProviderVersion((v) => v + 1);
+        if (verified) {
+          setEmailVerificationStatus('unknown');
+          setEmailVerificationError(null);
+          const resolvedRole = await loadUserIdentity(auth.currentUser);
+          if (resolvedRole) {
+            navigateToRoute(getRoleDashboardRoute(resolvedRole), { replace: true });
+          }
+        }
+        return verified;
+      } catch (err) {
+        if (options?.silent) {
+          return false;
+        }
+        throw new Error(
+          formatAuthError(err, 'Unable to check email verification status. Please try again.')
+        );
+      } finally {
+        verificationCheckInFlightRef.current = false;
+      }
+    },
+    [formatAuthError, loadUserIdentity]
+  );
+
+  // Automatically re-check verification when returning from the email inbox tab
+  useEffect(() => {
+    if (!user || emailVerified) return;
+
+    const handleReturnToTab = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastSilentVerifyCheckRef.current < 4000) return;
+      lastSilentVerifyCheckRef.current = now;
+      void refreshVerificationStatus({ silent: true });
+    };
+
+    document.addEventListener('visibilitychange', handleReturnToTab);
+    window.addEventListener('focus', handleReturnToTab);
+    return () => {
+      document.removeEventListener('visibilitychange', handleReturnToTab);
+      window.removeEventListener('focus', handleReturnToTab);
+    };
+  }, [user, emailVerified, refreshVerificationStatus]);
 
   const completeStudentProfile = useCallback(
     async (details: PendingStudentDetails) => {
@@ -966,6 +1152,157 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProviderVersion((v) => v + 1);
   }, []);
 
+  const requestEmailChange = useCallback(
+    async (
+      newEmail: string,
+      options?: { currentPassword?: string; continueRoute?: AppRoute }
+    ): Promise<{ newEmail: string; usedGoogleReauth: boolean }> => {
+      await auth.authStateReady();
+      const currentUser = auth.currentUser;
+      if (!currentUser || !currentUser.email) {
+        throw new Error('You must be signed in to change your email address.');
+      }
+      if (!currentUser.emailVerified) {
+        throw new Error('Please verify your current email address before requesting an email change.');
+      }
+
+      const cleanNewEmail = newEmail.trim().toLowerCase();
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (
+        !cleanNewEmail ||
+        cleanNewEmail.length < BLUEPRINT_LIMITS.email.min ||
+        cleanNewEmail.length > BLUEPRINT_LIMITS.email.max ||
+        !emailPattern.test(cleanNewEmail)
+      ) {
+        throw new Error('Please enter a valid new email address.');
+      }
+      if (cleanNewEmail === currentUser.email.trim().toLowerCase()) {
+        throw new Error('The new email address must be different from your current email address.');
+      }
+
+      const hasPassword = currentUser.providerData.some((p) => p.providerId === 'password');
+
+      try {
+        if (hasPassword) {
+          const currentPassword = options?.currentPassword || '';
+          if (!currentPassword) {
+            throw new Error('Please enter your current password to verify your identity.');
+          }
+          const credential = EmailAuthProvider.credential(currentUser.email, currentPassword);
+          await reauthenticateWithCredential(currentUser, credential);
+        } else {
+          const reauthCred = await reauthenticateWithPopup(currentUser, googleProvider);
+          if (reauthCred.user.uid !== currentUser.uid) {
+            throw new Error('Google verification must use your currently signed-in account.');
+          }
+        }
+
+        await sendEmailChangeVerificationWithFallback(
+          currentUser,
+          cleanNewEmail,
+          options?.continueRoute
+        );
+
+        return { newEmail: cleanNewEmail, usedGoogleReauth: !hasPassword };
+      } catch (err: unknown) {
+        const code = (err as { code?: string })?.code || '';
+        if (
+          code === 'auth/wrong-password' ||
+          code === 'auth/invalid-credential' ||
+          code === 'auth/invalid-login-credentials'
+        ) {
+          throw new Error('Current password is incorrect. Please try again.');
+        }
+        if (code === 'auth/email-already-in-use') {
+          throw new Error(
+            'This email address is already registered to another account. Please use a different email address.'
+          );
+        }
+        if (code === 'auth/invalid-email' || code === 'auth/invalid-new-email') {
+          throw new Error('Please enter a valid email address.');
+        }
+        if (code === 'auth/requires-recent-login') {
+          throw new Error(
+            'For security, please sign out and sign in again before changing your email address.'
+          );
+        }
+        if (code === 'auth/too-many-requests') {
+          throw new Error(
+            'Too many attempts. Please wait a few minutes before requesting another email change.'
+          );
+        }
+        if (code === 'auth/network-request-failed') {
+          throw new Error(
+            'Network error while contacting authentication servers. Please check your connection and try again.'
+          );
+        }
+        if (code === 'auth/expired-action-code' || code === 'auth/invalid-action-code') {
+          throw new Error(
+            'The verification link has expired or is no longer valid. Please request a new email change.'
+          );
+        }
+        if (code === 'auth/operation-not-allowed') {
+          throw new Error(
+            'Email address change is currently unavailable. Please verify Email/Password authentication settings in Firebase Console.'
+          );
+        }
+        if (code === 'auth/popup-blocked') {
+          throw new Error(
+            'Google verification popup was blocked. Please allow popups in your browser and try again.'
+          );
+        }
+        if (code === 'auth/popup-closed-by-user') {
+          throw new Error('Google verification window was closed before completing. Please try again.');
+        }
+        if (code === 'auth/user-mismatch') {
+          throw new Error(
+            'Please verify using the exact Google account currently signed in to BrightMove.'
+          );
+        }
+        throw new Error(
+          err instanceof Error
+            ? err.message
+            : 'Unable to request email address change. Please try again.'
+        );
+      }
+    },
+    []
+  );
+
+  const syncVerifiedEmailToFirestore = useCallback(async (): Promise<{
+    synced: boolean;
+    email: string | null;
+  }> => {
+    await auth.authStateReady();
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      throw new Error('Your session expired. Please sign in again with your verified email address.');
+    }
+
+    try {
+      await currentUser.reload();
+      await currentUser.getIdToken(true);
+    } catch {
+      throw new Error(
+        'Your email may have changed already. Please sign out and sign back in using your new verified email address.'
+      );
+    }
+
+    const refreshedEmail = currentUser.email?.trim() || null;
+    if (!currentUser.emailVerified || !refreshedEmail) {
+      setEmailVerified(Boolean(currentUser.emailVerified));
+      return { synced: false, email: refreshedEmail };
+    }
+
+    setUser(currentUser);
+    setEmailVerified(true);
+    setProviderVersion((v) => v + 1);
+    const resolved = await loadUserIdentity(currentUser);
+    return { synced: Boolean(resolved), email: refreshedEmail };
+  }, [loadUserIdentity]);
+
+  const clearEmailSyncWarning = useCallback(() => setEmailSyncWarning(null), []);
+
   const logout = useCallback(
     async (redirectTo?: AppRoute) => {
       const lastRole = roleRecord?.role ?? pendingPrivilegedRegRef.current?.role ?? null;
@@ -975,6 +1312,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setRoleRecord(null);
       setRoleSlot(null);
       setNeedsProfileCompletion(false);
+      setEmailVerified(false);
+      setEmailVerificationStatus('unknown');
+      setEmailVerificationError(null);
+      setEmailSyncWarning(null);
       await signOut(auth);
       if (redirectTo) {
         navigateToRoute(redirectTo, { replace: true });
@@ -987,7 +1328,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [roleRecord?.role, setPendingReg]
   );
 
-  const needsEmailVerification = Boolean(user && !user.emailVerified);
+  const needsEmailVerification = Boolean(user && !emailVerified);
   const role: UserRoleType | null = roleRecord?.role ?? null;
   const hasPasswordProvider =
     providerVersion >= 0 &&
@@ -1006,7 +1347,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         roleRecord,
         roleSlot,
         role,
+        emailVerified,
         needsEmailVerification,
+        emailVerificationStatus,
+        emailVerificationError,
         needsProfileCompletion,
         pendingPrivilegedRole: pendingPrivilegedReg?.role ?? null,
         authError,
@@ -1021,8 +1365,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         completeStudentProfile,
         refreshProfile,
         hasPasswordProvider,
+        emailSyncWarning,
+        clearEmailSyncWarning,
         changePassword,
         setPasswordForGoogleAccount,
+        requestEmailChange,
+        syncVerifiedEmailToFirestore,
         logout,
       }}
     >

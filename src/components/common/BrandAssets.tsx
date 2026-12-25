@@ -12,6 +12,7 @@ import {
   X,
   LogOut,
   CheckCheck,
+  Mail,
   MailOpen,
   Circle,
   User as UserIcon,
@@ -20,6 +21,7 @@ import {
   Scale,
 } from 'lucide-react';
 import { ChangePasswordModal } from './ChangePasswordModal';
+import { ChangeEmailModal } from './ChangeEmailModal';
 import { useAuth } from '../../context/AuthContext';
 import { useLegalNavigation } from '../../context/LegalContext';
 import {
@@ -538,6 +540,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const { openLegalPage } = useLegalNavigation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
   const dashboardReturnLabel = `Back to ${portalTitle}`;
   const theme = ROLE_THEMES[role];
 
@@ -710,6 +713,16 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
             <button
               type="button"
+              onClick={() => setEmailModalOpen(true)}
+              className="p-2.5 rounded-xl border border-[#D4E0F0] bg-white text-[#1E293B] hover:bg-[#167DA8]/10 hover:border-[#167DA8]/40 transition-colors cursor-pointer"
+              aria-label="Change Email Address"
+              title="Change Email Address"
+            >
+              <Mail className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
               onClick={onOpenNotifications}
               className="relative p-2.5 rounded-xl border border-[#D4E0F0] bg-white text-[#1E293B] hover:bg-[#DDA800]/16 hover:border-[#C49A00]/65 transition-colors cursor-pointer"
               aria-label={`Notifications (${unreadNotifications} unread)`}
@@ -781,6 +794,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       </div>
 
       <ChangePasswordModal open={passwordModalOpen} onClose={() => setPasswordModalOpen(false)} />
+      <ChangeEmailModal open={emailModalOpen} onClose={() => setEmailModalOpen(false)} />
     </div>
   );
 };

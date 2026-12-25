@@ -18,21 +18,15 @@ import path from 'node:path';
 
 import {
   assertPrivacySafeAdminEmail,
-  buildAdmin1EscalationNoticeEmail,
-  buildAdmin1ForwardConfirmationEmail,
-  buildAdmin1NewComplaintEmail,
-  buildAdmin2AutoEscalationEmail,
-  buildAdmin2ManualForwardEmail,
-  buildAdminManagementForwardNoticeEmail,
+  buildHodNewComplaintEmail,
   buildManagementForwardEmail,
+  buildPrincipalForwardEmail,
+  buildPrincipalInstructionToHodEmail,
+  buildPrincipalManagementResponseEmail,
+  buildSolvedNotificationEmails,
   buildStudentAcknowledgementEmail,
-  buildStudentAdmin2ForwardEmail,
-  buildStudentEscalationEmail,
-  buildStudentInProcessEmail,
-  buildStudentManagementForwardEmail,
-  buildStudentPendingEmail,
   buildStudentRegistrationEmail,
-  buildUniversalResolutionEmails,
+  buildStudentStatusUpdateEmail,
 } from '../src/services/emailTemplates';
 
 import {
@@ -158,44 +152,50 @@ async function main() {
   const nowMs = Date.UTC(2026, 11, 15, 12, 0, 0);
 
   // Scenario 1
-  await runScenario(1, 'Student complaint registration generates Student Email 1 + Admin 1 privacy-safe email', () => {
+  await runScenario(1, 'Student complaint registration generates Student Email + HOD privacy-safe email', () => {
     const studentEmail = buildStudentRegistrationEmail({
       ticketId: 'SJNEX-2026-0101',
       subject: 'Broken ceiling fan in Block B Room 204',
+      category: 'EEE',
+      assignedAuthorityLabel: 'EEE HOD',
     });
-    assert.equal(studentEmail.subject, 'SJNEX – Your Complaint Has Been Registered Successfully');
+    assert.equal(studentEmail.subject, 'BrightMove – Your Complaint Has Been Registered Successfully');
     assert.ok(studentEmail.bodyText.includes('Ticket ID: SJNEX-2026-0101'));
     assert.ok(studentEmail.bodyText.includes('Complaint Subject: Broken ceiling fan in Block B Room 204'));
     assert.ok(studentEmail.bodyText.includes('Current Status: Pending'));
-    assert.ok(studentEmail.bodyText.includes('forwarded to Admin 1 for initial review'));
+    assert.ok(studentEmail.bodyText.includes('routed to EEE HOD for review'));
 
-    const admin1Email = buildAdmin1NewComplaintEmail({
+    const hodEmail = buildHodNewComplaintEmail({
+      recipientRole: 'hod_eee',
       ticketId: 'SJNEX-2026-0101',
       subject: 'Broken ceiling fan in Block B Room 204',
-      category: 'Electrical',
+      category: 'EEE',
       location: 'Block B Room 204',
       description: 'Fan regulator sparks when turned on.',
     });
-    assert.equal(admin1Email.recipientRole, 'admin1');
-    assert.ok(admin1Email.bodyText.includes('Ticket ID: SJNEX-2026-0101'));
-    assert.ok(!/student name/i.test(admin1Email.bodyText));
-    assert.ok(!/roll number/i.test(admin1Email.bodyText));
+    assert.equal(hodEmail.recipientRole, 'hod_eee');
+    assert.ok(hodEmail.bodyText.includes('Ticket ID: SJNEX-2026-0101'));
+    assert.ok(!/student name/i.test(hodEmail.bodyText));
+    assert.ok(!/roll number/i.test(hodEmail.bodyText));
   });
 
   // Scenario 2
-  await runScenario(2, 'Admin 1 view tracking preserves student privacy and keeps escalation active until acknowledged', () => {
+  await runScenario(2, 'HOD view tracking records viewed timestamp without exposing student identity', () => {
     const complaintServiceSrc = fs.readFileSync(path.join(ROOT, 'src/services/complaintService.ts'), 'utf8');
-    assert.ok(complaintServiceSrc.includes('export async function recordAdmin1Viewed'));
-    assert.ok(complaintServiceSrc.includes('admin1Viewed: true'));
-    const admin1DashSrc = fs.readFileSync(path.join(ROOT, 'src/components/dashboards/Admin1Dashboard.tsx'), 'utf8');
-    assert.ok(admin1DashSrc.includes('recordAdmin1Viewed('));
+    assert.ok(complaintServiceSrc.includes('export async function recordHodViewed'));
+    assert.ok(complaintServiceSrc.includes('hodViewed: true'));
+    const hodDashSrc = fs.readFileSync(path.join(ROOT, 'src/components/dashboards/HodDashboard.tsx'), 'utf8');
+    assert.ok(hodDashSrc.includes('recordHodViewed('));
   });
 
   // Scenario 3
   await runScenario(3, 'Admin 1 Approve/Acknowledge generates Student Email 2 and cancels 72h escalation without auto-resolving', () => {
-    const studentAck = buildStudentAcknowledgementEmail({ ticketId: 'SJNEX-2026-0102' });
-    assert.equal(studentAck.subject, 'SJNEX – Your Complaint Has Been Approved');
-    assert.ok(studentAck.bodyText.includes('Your complaint has been reviewed and acknowledged by Admin 1.'));
+    const studentAck = buildStudentAcknowledgementEmail({
+      ticketId: 'SJNEX-2026-0102',
+      authorityLabel: 'CSE HOD',
+    });
+    assert.equal(studentAck.subject, 'BrightMove – Your Complaint Has Been Acknowledged (SJNEX-2026-0102)');
+    assert.ok(studentAck.bodyText.includes('Your complaint has been reviewed and acknowledged by CSE HOD.'));
     assert.ok(studentAck.bodyText.includes('Ticket ID: SJNEX-2026-0102'));
 
     const ackedTicket: EscalationCandidateComplaint = {
@@ -327,45 +327,32 @@ async function main() {
     assert.equal(studentServer.subject, 'SJNEX – Your Complaint Has Been Forwarded for Further Review');
     assert.ok(studentServer.bodyText.includes('Your complaint remains active.'));
     assert.equal(admin1Server.subject, 'SJNEX – Automatic Ticket Escalation Notice');
-
-    // Also verify frontend mirror templates match verbatim subjects
-    assert.equal(
-      buildAdmin2AutoEscalationEmail({ ticketId: 'SJNEX-2026-0107', subject: 'Canteen hygiene complaint', status: 'Pending' }).subject,
-      admin2Server.subject
-    );
-    assert.equal(buildStudentEscalationEmail({ ticketId: 'SJNEX-2026-0107' }).subject, studentServer.subject);
-    assert.equal(
-      buildAdmin1EscalationNoticeEmail({ ticketId: 'SJNEX-2026-0107', subject: 'Canteen hygiene complaint', status: 'Pending' }).subject,
-      admin1Server.subject
-    );
   });
 
   // Scenario 9
-  await runScenario(9, 'Admin 1 manual forward to Admin 2 generates Admin 2 Email 2, Student Email 4, and Admin 1 copy', () => {
-    const admin2 = buildAdmin2ManualForwardEmail({
+  await runScenario(9, 'HOD manual forward to Principal generates Principal forward email + instruction reply email', () => {
+    const principalEmail = buildPrincipalForwardEmail({
       ticketId: 'SJNEX-2026-0108',
       subject: 'Electrical panel fault',
-      complaintUpdate: 'Requires maintenance budget approval.',
+      category: 'EEE',
+      forwardedByLabel: 'EEE HOD',
       status: 'In Process',
+      reason: 'Requires maintenance budget approval.',
       remarks: 'Checked with campus electrician; high-voltage replacement required.',
     });
-    assert.equal(admin2.subject, 'SJNEX – Ticket Forwarded by Admin 1');
-    assert.ok(admin2.bodyText.includes('Forwarding Remarks: Checked with campus electrician'));
+    assert.equal(principalEmail.recipientRole, 'principal');
+    assert.equal(principalEmail.subject, 'BrightMove – Ticket Forwarded to Principal (SJNEX-2026-0108)');
+    assert.ok(principalEmail.bodyText.includes('Additional Remarks: Checked with campus electrician'));
 
-    const student = buildStudentAdmin2ForwardEmail({
-      ticketId: 'SJNEX-2026-0108',
-      reason: 'Requires maintenance budget approval.',
-    });
-    assert.equal(student.subject, 'SJNEX – Your Complaint Has Been Forwarded to Admin 2');
-    assert.ok(student.bodyText.includes('Forwarding Reason: Requires maintenance budget approval.'));
-
-    const admin1Copy = buildAdmin1ForwardConfirmationEmail({
+    const hodInstruction = buildPrincipalInstructionToHodEmail({
+      hodRole: 'hod_eee',
       ticketId: 'SJNEX-2026-0108',
       subject: 'Electrical panel fault',
-      status: 'In Process',
-      remarks: 'Forwarded to Admin 2.',
+      instruction: 'Coordinate replacement estimate with maintenance.',
     });
-    assert.equal(admin1Copy.recipientRole, 'admin1');
+    assert.equal(hodInstruction.recipientRole, 'hod_eee');
+    assert.equal(hodInstruction.subject, 'BrightMove – Principal Instructions Received (SJNEX-2026-0108)');
+    assert.ok(hodInstruction.bodyText.includes('Principal Instructions: Coordinate replacement estimate'));
   });
 
   // Scenario 10
@@ -385,125 +372,117 @@ async function main() {
   });
 
   // Scenario 11
-  await runScenario(11, 'Admin 2 dashboard displays both auto-escalated and manually forwarded complaints', () => {
-    const admin2DashSrc = fs.readFileSync(path.join(ROOT, 'src/components/dashboards/Admin2Dashboard.tsx'), 'utf8');
-    assert.ok(admin2DashSrc.includes("escalationStatus === 'Escalated'"));
-    assert.ok(admin2DashSrc.includes('forwardedToAdmin2'));
-    assert.ok(admin2DashSrc.includes('Auto-Escalated (72h)'));
+  await runScenario(11, 'Principal dashboard displays HOD-forwarded complaints with forwarding reason and notes', () => {
+    const principalDashSrc = fs.readFileSync(path.join(ROOT, 'src/components/dashboards/PrincipalDashboard.tsx'), 'utf8');
+    assert.ok(principalDashSrc.includes("where('forwardedToPrincipal', '==', true)"));
+    assert.ok(principalDashSrc.includes('principalForwardReason'));
+    assert.ok(principalDashSrc.includes('principalForwardNote'));
   });
 
   // Scenario 12
-  await runScenario(12, 'Admin 2 forward to Management generates Management Email, Student Email 5, and Admin 1/2 notices', () => {
+  await runScenario(12, 'Principal forward to Management generates Management Email + Principal response email', () => {
     const mgmt = buildManagementForwardEmail({
       ticketId: 'SJNEX-2026-0109',
       subject: 'Campus security lighting expansion',
+      category: 'Others',
       description: 'Back gate pathway needs 6 LED poles.',
       status: 'In Process',
       remarks: 'Capital expenditure approval required from Management.',
     });
-    assert.equal(mgmt.subject, 'SJNEX – Ticket Forwarded for Management Review');
-    assert.ok(mgmt.bodyText.includes('Forwarded By: Admin 2'));
+    assert.equal(mgmt.subject, 'BrightMove – Matter Forwarded by Principal (SJNEX-2026-0109)');
+    assert.ok(mgmt.bodyText.includes('Forwarded By: Principal'));
 
-    const student = buildStudentManagementForwardEmail({ ticketId: 'SJNEX-2026-0109' });
-    assert.equal(student.subject, 'SJNEX – Your Complaint Has Been Forwarded to Management');
-    assert.ok(student.bodyText.includes('Your complaint is still under review.'));
-
-    const admin1Notice = buildAdminManagementForwardNoticeEmail({
-      recipientRole: 'admin1',
+    const principalResp = buildPrincipalManagementResponseEmail({
       ticketId: 'SJNEX-2026-0109',
       subject: 'Campus security lighting expansion',
-      status: 'In Process',
-      remarks: 'Forwarded to Management.',
+      decisionOrReply: 'Approved',
+      notes: 'Proceed with lighting installation.',
     });
-    const admin2Notice = buildAdminManagementForwardNoticeEmail({
-      recipientRole: 'admin2',
-      ticketId: 'SJNEX-2026-0109',
-      subject: 'Campus security lighting expansion',
-      status: 'In Process',
-      remarks: 'Forwarded to Management.',
-    });
-    assert.equal(admin1Notice.recipientRole, 'admin1');
-    assert.equal(admin2Notice.recipientRole, 'admin2');
+    assert.equal(principalResp.recipientRole, 'principal');
+    assert.equal(principalResp.subject, 'BrightMove – Management Response Recorded (SJNEX-2026-0109)');
   });
 
   // Scenario 13
-  await runScenario(13, 'Status change to In Process generates exact Student In Process email', () => {
-    const email = buildStudentInProcessEmail({
+  await runScenario(13, 'Status change to In Process generates exact Student status update email', () => {
+    const email = buildStudentStatusUpdateEmail({
       ticketId: 'SJNEX-2026-0110',
+      status: 'In Process',
+      authorityLabel: 'EEE HOD',
       remarks: 'Technician assigned and spare parts ordered.',
     });
-    assert.equal(email.subject, 'SJNEX – Your Complaint Is Now In Process');
+    assert.equal(email.subject, 'BrightMove – Complaint Status Updated to In Process (SJNEX-2026-0110)');
     assert.ok(email.bodyText.includes('Current Status: In Process'));
     assert.ok(email.bodyText.includes('Remarks: Technician assigned and spare parts ordered.'));
   });
 
   // Scenario 14
-  await runScenario(14, 'Status change to Pending generates exact Student Pending email', () => {
-    const email = buildStudentPendingEmail({
+  await runScenario(14, 'Status change to Pending generates exact Student status update email', () => {
+    const email = buildStudentStatusUpdateEmail({
       ticketId: 'SJNEX-2026-0111',
+      status: 'Pending',
+      authorityLabel: 'CSE HOD',
       remarks: 'Awaiting lab schedule slot for inspection.',
     });
-    assert.equal(email.subject, 'SJNEX – Your Complaint Status Has Been Updated');
+    assert.equal(email.subject, 'BrightMove – Complaint Status Updated to Pending (SJNEX-2026-0111)');
     assert.ok(email.bodyText.includes('Current Status: Pending'));
     assert.ok(email.bodyText.includes('Remarks: Awaiting lab schedule slot for inspection.'));
   });
 
   // Scenario 15
-  await runScenario(15, 'Universal Resolution by Admin 1 generates ALL 3 emails (Student + Admin 1 + Admin 2)', () => {
-    const [student, admin1, admin2] = buildUniversalResolutionEmails({
+  await runScenario(15, 'Solved notification by HOD generates Student + HOD emails', () => {
+    const { studentEmail, hodEmail } = buildSolvedNotificationEmails({
       ticketId: 'SJNEX-2026-0112',
       subject: 'Washroom tap leakage',
-      resolverRoleLabel: 'Admin 1',
+      resolverRoleLabel: 'Civil HOD',
+      responsibleHodRole: 'hod_civil',
       remarks: 'Replaced faulty valve and tested water pressure.',
     });
-    assert.equal(student.recipientRole, 'student');
-    assert.equal(admin1.recipientRole, 'admin1');
-    assert.equal(admin2.recipientRole, 'admin2');
-    assert.equal(student.subject, 'SJNEX – Your Complaint Has Been Resolved Successfully');
-    assert.equal(admin1.subject, 'SJNEX – Ticket Resolution Update');
-    assert.equal(admin2.subject, 'SJNEX – Ticket Resolution Update');
-    assert.ok(student.bodyText.includes('Resolved By: Admin 1'));
-    assert.ok(admin1.bodyText.includes('Resolved By: Admin 1'));
-    assert.ok(admin2.bodyText.includes('Resolved By: Admin 1'));
+    assert.equal(studentEmail.recipientRole, 'student');
+    assert.equal(hodEmail.recipientRole, 'hod_civil');
+    assert.equal(studentEmail.subject, 'BrightMove – Complaint Marked Solved: Please Confirm Resolution (SJNEX-2026-0112)');
+    assert.equal(hodEmail.subject, 'BrightMove – Ticket Marked Solved (SJNEX-2026-0112)');
+    assert.ok(studentEmail.bodyText.includes('marked as Solved by Civil HOD'));
+    assert.ok(hodEmail.bodyText.includes('Resolved By: Civil HOD'));
   });
 
   // Scenario 16
-  await runScenario(16, 'Universal Resolution by Admin 2 generates ALL 3 emails (Student + Admin 1 + Admin 2)', () => {
-    const [student, admin1, admin2] = buildUniversalResolutionEmails({
+  await runScenario(16, 'Solved notification by Principal generates Student + HOD emails', () => {
+    const { studentEmail, hodEmail } = buildSolvedNotificationEmails({
       ticketId: 'SJNEX-2026-0113',
       subject: 'Library printer offline',
-      resolverRoleLabel: 'Admin 2',
+      resolverRoleLabel: 'Principal',
+      responsibleHodRole: 'coordinator_others',
       remarks: 'Network driver restored and toner replaced.',
     });
-    assert.equal(student.recipientRole, 'student');
-    assert.equal(admin1.recipientRole, 'admin1');
-    assert.equal(admin2.recipientRole, 'admin2');
-    assert.ok(student.bodyText.includes('Resolved By: Admin 2'));
-    assert.ok(admin1.bodyText.includes('Resolved By: Admin 2'));
-    assert.ok(admin2.bodyText.includes('Resolved By: Admin 2'));
+    assert.equal(studentEmail.recipientRole, 'student');
+    assert.equal(hodEmail.recipientRole, 'coordinator_others');
+    assert.ok(studentEmail.bodyText.includes('marked as Solved by Principal'));
+    assert.ok(hodEmail.bodyText.includes('Resolved By: Principal'));
   });
 
   // Scenario 17
-  await runScenario(17, 'Universal Resolution by Management generates ALL 3 emails (Student + Admin 1 + Admin 2)', () => {
-    const [student, admin1, admin2] = buildUniversalResolutionEmails({
+  await runScenario(17, 'Solved notification by Management generates Student + HOD emails', () => {
+    const { studentEmail, hodEmail } = buildSolvedNotificationEmails({
       ticketId: 'SJNEX-2026-0114',
       subject: 'Additional bus for Yemmiganur route',
       resolverRoleLabel: 'Management',
+      responsibleHodRole: 'coordinator_others',
       remarks: 'New morning shuttle approved and scheduled starting Monday.',
     });
-    assert.equal(student.recipientRole, 'student');
-    assert.equal(admin1.recipientRole, 'admin1');
-    assert.equal(admin2.recipientRole, 'admin2');
-    assert.ok(student.bodyText.includes('Resolved By: Management'));
-    assert.ok(admin1.bodyText.includes('Resolved By: Management'));
-    assert.ok(admin2.bodyText.includes('Resolved By: Management'));
+    assert.equal(studentEmail.recipientRole, 'student');
+    assert.equal(hodEmail.recipientRole, 'coordinator_others');
+    assert.ok(studentEmail.bodyText.includes('marked as Solved by Management'));
+    assert.ok(hodEmail.bodyText.includes('Resolved By: Management'));
   });
 
   // Scenario 18
-  await runScenario(18, 'Universal resolution in complaintService uses deterministic res_${complaintId} idempotency keys', () => {
+  await runScenario(18, 'Resolution workflow in complaintService records resolutionEventId, Solved history, and role notifications', () => {
     const complaintServiceSrc = fs.readFileSync(path.join(ROOT, 'src/services/complaintService.ts'), 'utf8');
-    assert.ok(complaintServiceSrc.includes('const resolutionEventId = makeDeterministicId(`res_${complaint.complaintId}`)'));
-    assert.ok(complaintServiceSrc.includes('buildUniversalResolutionEmails'));
+    assert.ok(complaintServiceSrc.includes("const resolutionEventId = makeSafeId('res');"));
+    assert.ok(complaintServiceSrc.includes("eventType: 'COMPLAINT_SOLVED'"));
+    assert.ok(complaintServiceSrc.includes("targetRole: 'student'"));
+    assert.ok(complaintServiceSrc.includes("targetRole: 'principal'"));
+    assert.ok(complaintServiceSrc.includes("targetRole: 'management'"));
   });
 
   // Scenario 19
@@ -632,14 +611,14 @@ async function main() {
     assert.ok(rules.includes('match /emailQueue/{jobId}'));
     assert.ok(rules.includes("incoming().deliveryStatus == 'Queued'"));
     assert.ok(rules.includes('match /roleSlots/{roleId}'));
-    assert.ok(rules.includes("existing().escalationStatus != 'Escalated'"));
+    assert.ok(rules.includes("data.status != 'Student Confirmed'"));
     assert.ok(rules.includes("data.status != 'Resolved'"));
     assert.ok(rules.includes("data.status != 'Solved'"));
     assert.ok(rules.includes("data.status != 'Removed'"));
   });
 
   // Scenario 25
-  await runScenario(25, 'Preserves Firebase project sjnex-1a8b9, named DB ID, and 4 separate login/dashboard routes', () => {
+  await runScenario(25, 'Preserves Firebase project sjnex-1a8b9, named DB ID, and current HOD/Principal/Student/Management routes', () => {
     const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'firebase-applet-config.json'), 'utf8'));
     assert.equal(cfg.projectId, 'sjnex-1a8b9');
     assert.equal(cfg.firestoreDatabaseId, 'ai-studio-sjnexcollegecomp-09e97da6-601d-4263-9202-332b7f4b1ebc');
@@ -650,12 +629,26 @@ async function main() {
     const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
     for (const route of [
       '/student-login',
-      '/admin1-login',
-      '/admin2-login',
-      '/management-login',
       '/student-dashboard',
-      '/admin1-dashboard',
-      '/admin2-dashboard',
+      '/civil-hod-login',
+      '/civil-hod-dashboard',
+      '/cai-hod-login',
+      '/cai-hod-dashboard',
+      '/cse-hod-login',
+      '/cse-hod-dashboard',
+      '/ece-hod-login',
+      '/ece-hod-dashboard',
+      '/cse-ds-hod-login',
+      '/cse-ds-hod-dashboard',
+      '/eee-hod-login',
+      '/eee-hod-dashboard',
+      '/mechanical-hod-login',
+      '/mechanical-hod-dashboard',
+      '/others-coordinator-login',
+      '/others-coordinator-dashboard',
+      '/principal-login',
+      '/principal-dashboard',
+      '/management-login',
       '/management-dashboard',
     ]) {
       assert.ok(appSrc.includes(route), `Missing preserved route ${route} in src/App.tsx`);

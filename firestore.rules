@@ -624,25 +624,31 @@ service cloud.firestore {
         && incoming().role == existing().role
         && existing().activeUid == request.auth.uid
         && hasActiveUserRole(roleId)
-        && incoming().activeUid != existing().activeUid
-        && incoming().previousUid == request.auth.uid
-        && incoming().previousEmail == existing().activeEmail
-        && incoming().transferVersion == existing().transferVersion + 1
-        && incoming().assignedByUid == request.auth.uid
-        && incoming().assignedAt == request.time
         && incoming().updatedAt == request.time
-        && uidHoldsNoOtherPrivilegedSlot(incoming().activeUid, roleId)
-        && existsAfter(/databases/$(database)/documents/userRoles/$(request.auth.uid))
-        && getAfter(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.isActive == false
-        && existsAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid))
-        && getAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid)).data.role == roleId
-        && getAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid)).data.isActive == true
-        && existsAfter(/databases/$(database)/documents/auditLogs/$(incoming().lastTransferAuditId))
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'activeUid', 'activeEmail', 'activeDisplayName', 'transferVersion',
-          'previousUid', 'previousEmail', 'lastTransferAuditId',
-          'assignedByUid', 'assignedAt', 'updatedAt'
-        ]);
+        && (
+          (incoming().activeUid == existing().activeUid
+            && incoming().activeEmail == request.auth.token.email
+            && incoming().activeEmail != existing().activeEmail
+            && incoming().diff(existing()).affectedKeys().hasOnly(['activeEmail', 'updatedAt'])) ||
+          (incoming().activeUid != existing().activeUid
+            && incoming().previousUid == request.auth.uid
+            && incoming().previousEmail == existing().activeEmail
+            && incoming().transferVersion == existing().transferVersion + 1
+            && incoming().assignedByUid == request.auth.uid
+            && incoming().assignedAt == request.time
+            && uidHoldsNoOtherPrivilegedSlot(incoming().activeUid, roleId)
+            && existsAfter(/databases/$(database)/documents/userRoles/$(request.auth.uid))
+            && getAfter(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.isActive == false
+            && existsAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid))
+            && getAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid)).data.role == roleId
+            && getAfter(/databases/$(database)/documents/userRoles/$(incoming().activeUid)).data.isActive == true
+            && existsAfter(/databases/$(database)/documents/auditLogs/$(incoming().lastTransferAuditId))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'activeUid', 'activeEmail', 'activeDisplayName', 'transferVersion',
+              'previousUid', 'previousEmail', 'lastTransferAuditId',
+              'assignedByUid', 'assignedAt', 'updatedAt'
+            ]))
+        );
 
       allow delete: if false;
     }
@@ -688,30 +694,37 @@ service cloud.firestore {
         && isValidId(uid)
         && isValidUserProfile(incoming())
         && incoming().uid == existing().uid
-        && incoming().email == existing().email
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
           (isOwner(uid)
             && incoming().role == existing().role
+            && incoming().email == request.auth.token.email
+            && incoming().email != existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])) ||
+          (incoming().email == existing().email
             && (
-              incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'updatedAt']) ||
-              (incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'privacyPolicyAccepted', 'termsAccepted', 'policyAcceptedAt', 'policyVersion', 'updatedAt'])
-                && incoming().privacyPolicyAccepted == true
-                && incoming().termsAccepted == true
-                && incoming().policyAcceptedAt == request.time
-                && incoming().policyVersion is string
-                && incoming().policyVersion.size() >= 1)
-            )) ||
-          (isManagement()
-            && (
-              incoming().role == existing().role ||
-              incoming().role == 'student' ||
-              (isPrivilegedRoleId(incoming().role)
-                && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
-                && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid)
-            )
-            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'designation', 'role', 'updatedAt']))
+              (isOwner(uid)
+                && incoming().role == existing().role
+                && (
+                  incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'updatedAt']) ||
+                  (incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'privacyPolicyAccepted', 'termsAccepted', 'policyAcceptedAt', 'policyVersion', 'updatedAt'])
+                    && incoming().privacyPolicyAccepted == true
+                    && incoming().termsAccepted == true
+                    && incoming().policyAcceptedAt == request.time
+                    && incoming().policyVersion is string
+                    && incoming().policyVersion.size() >= 1)
+                )) ||
+              (isManagement()
+                && (
+                  incoming().role == existing().role ||
+                  incoming().role == 'student' ||
+                  (isPrivilegedRoleId(incoming().role)
+                    && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
+                    && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid)
+                )
+                && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'collegeEmail', 'rollNumber', 'department', 'academicYear', 'section', 'designation', 'role', 'updatedAt']))
+            ))
         );
 
       allow delete: if false;
@@ -760,24 +773,35 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().assignedBy == request.auth.uid
-        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'isActive', 'assignedBy', 'updatedAt'])
         && (
-          (isManagement()
-            && existing().role == 'student'
-            && incoming().role == 'student') ||
-          (isManagement()
-            && (isHodRoleId(incoming().role) || incoming().role == 'principal')
-            && incoming().isActive == true
-            && !exists(/databases/$(database)/documents/roleSlots/$(incoming().role))
-            && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
-            && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid) ||
-          (isManagement()
-            && (isPrivilegedRoleId(existing().role) || existing().role in ['admin1', 'admin2'])
+          (isOwner(uid)
             && incoming().role == existing().role
-            && incoming().isActive == false
-            && (!exists(/databases/$(database)/documents/roleSlots/$(existing().role))
-              || get(/databases/$(database)/documents/roleSlots/$(existing().role)).data.activeUid != uid))
+            && incoming().displayName == existing().displayName
+            && incoming().isActive == existing().isActive
+            && incoming().assignedBy == existing().assignedBy
+            && incoming().email == request.auth.token.email
+            && incoming().email != existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])) ||
+          (incoming().email == existing().email
+            && incoming().assignedBy == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'isActive', 'assignedBy', 'updatedAt'])
+            && (
+              (isManagement()
+                && existing().role == 'student'
+                && incoming().role == 'student') ||
+              (isManagement()
+                && (isHodRoleId(incoming().role) || incoming().role == 'principal')
+                && incoming().isActive == true
+                && !exists(/databases/$(database)/documents/roleSlots/$(incoming().role))
+                && existsAfter(/databases/$(database)/documents/roleSlots/$(incoming().role))
+                && getAfter(/databases/$(database)/documents/roleSlots/$(incoming().role)).data.activeUid == uid) ||
+              (isManagement()
+                && (isPrivilegedRoleId(existing().role) || existing().role in ['admin1', 'admin2'])
+                && incoming().role == existing().role
+                && incoming().isActive == false
+                && (!exists(/databases/$(database)/documents/roleSlots/$(existing().role))
+                  || get(/databases/$(database)/documents/roleSlots/$(existing().role)).data.activeUid != uid))
+            ))
         );
 
       allow delete: if false;

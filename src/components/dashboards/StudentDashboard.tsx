@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   ArrowRight,
   KeyRound,
+  Mail,
   Camera,
   Image as ImageIcon,
   Trash2,
@@ -73,6 +74,7 @@ import {
   WorkflowTimeline,
 } from '../common/BrandAssets';
 import { ChangePasswordModal } from '../common/ChangePasswordModal';
+import { ChangeEmailModal } from '../common/ChangeEmailModal';
 import { ComplaintPhotoCard } from '../common/ComplaintPhotoCard';
 
 type StudentTab =
@@ -89,6 +91,7 @@ export const StudentDashboard: React.FC = () => {
   const { openLegalPage } = useLegalNavigation();
   const uid = user?.uid ?? '';
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
 
   const [activeTab, setActiveTab] = useState<StudentTab>('dashboard');
   const [complaints, setComplaints] = useState<ComplaintRecord[]>([]);
@@ -1676,14 +1679,24 @@ export const StudentDashboard: React.FC = () => {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setPasswordModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#2048B5]/40 text-[#2048B5] text-xs font-semibold hover:bg-[#2048B5] hover:text-white transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              {hasPasswordProvider ? 'Change Password' : 'Set Portal Password'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setEmailModalOpen(true)}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#167DA8]/40 text-[#0F5F82] text-xs font-semibold hover:bg-[#167DA8] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                Change Email
+              </button>
+              <button
+                type="button"
+                onClick={() => setPasswordModalOpen(true)}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#2048B5]/40 text-[#2048B5] text-xs font-semibold hover:bg-[#2048B5] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                {hasPasswordProvider ? 'Change Password' : 'Set Portal Password'}
+              </button>
+            </div>
           </div>
 
           <div className="bg-white border border-[#087A45]/30 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1775,6 +1788,7 @@ export const StudentDashboard: React.FC = () => {
       )}
 
       <ChangePasswordModal open={passwordModalOpen} onClose={() => setPasswordModalOpen(false)} />
+      <ChangeEmailModal open={emailModalOpen} onClose={() => setEmailModalOpen(false)} />
     </DashboardShell>
   );
 };

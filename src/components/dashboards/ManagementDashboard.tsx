@@ -465,13 +465,17 @@ export const ManagementDashboard: React.FC = () => {
         department: staffDepartment,
         designation: staffDesignation,
       });
-      setSuccessMsg(
-        `Provisioned ${roleLabel(staffRole)} account for ${staffEmail} (UID: ${result.uid.slice(0, 8)}…). ${
-          result.verificationSent
-            ? 'Verification email dispatched so they can sign in immediately after verifying.'
-            : 'Ask them to verify their email on first sign-in.'
-        }`
-      );
+      if (result.verificationSent) {
+        setSuccessMsg(
+          `Provisioned ${roleLabel(staffRole)} account for ${staffEmail} (UID: ${result.uid.slice(0, 8)}…). Verification email sent so they can sign in after verifying (remind them to check Spam/Junk or Promotions if needed).`
+        );
+      } else {
+        setSuccessMsg(
+          `Provisioned ${roleLabel(staffRole)} account for ${staffEmail} (UID: ${result.uid.slice(0, 8)}…), but the verification email could not be sent automatically. ${
+            result.verificationError || 'Please ask them to sign in and tap Resend Verification Email.'
+          }`
+        );
+      }
       setStaffName('');
       setStaffEmail('');
       setStaffPassword('');

@@ -33,6 +33,7 @@ import {
   normalizeCollegeEmail,
   roleLabel,
 } from '../types/sjnex';
+import { getRoleLoginRoute } from '../utils/router';
 
 function makeSafeId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 10);
@@ -2108,7 +2109,7 @@ export async function provisionStaffMemberByManagement(input: {
   role: ProvisionableStaffRole;
   department?: string;
   designation?: string;
-}): Promise<{ uid: string; verificationSent: boolean }> {
+}): Promise<{ uid: string; verificationSent: boolean; verificationError?: string }> {
   const { uid: managerUid } = await requireAuthenticatedUser();
 
   if (!isHodRole(input.role) && input.role !== 'principal') {
@@ -2134,7 +2135,11 @@ export async function provisionStaffMemberByManagement(input: {
   const cleanDept = clampText(input.department || defaultDept, BLUEPRINT_LIMITS.department.max);
   const cleanDesig = clampText(input.designation || defaultDesig, BLUEPRINT_LIMITS.designation.max);
 
-  const { uid, verificationSent } = await createStaffAuthAccountWithoutSignOut(cleanEmail, input.password);
+  const { uid, verificationSent, verificationError } = await createStaffAuthAccountWithoutSignOut(
+    cleanEmail,
+    input.password,
+    getRoleLoginRoute(input.role)
+  );
 
   const batch = writeBatch(db);
   const auditId = makeSafeId('aud');
@@ -2193,7 +2198,7 @@ export async function provisionStaffMemberByManagement(input: {
 
   try {
     await batch.commit();
-    return { uid, verificationSent };
+    return { uid, verificationSent, verificationError };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `roleSlots/${input.role}`);
   }

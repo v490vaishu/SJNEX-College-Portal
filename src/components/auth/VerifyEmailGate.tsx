@@ -1,5 +1,13 @@
-import React, { useState } from 'react';
-import { MailCheck, RefreshCw, AlertCircle, CheckCircle2, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Inbox,
+  MailCheck,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { LoginPortalType, roleLabel } from '../../types/sjnex';
 import { AppRoute, getRoleLoginRoute } from '../../utils/router';
@@ -8,6 +16,8 @@ import { CollegeLogo } from '../common/BrandAssets';
 interface VerifyEmailGateProps {
   portal: LoginPortalType;
 }
+
+const RESEND_COOLDOWN_SECONDS = 60;
 
 const HOD_STRIP = 'bg-[linear-gradient(135deg,#167DA8,#2196C4,#087A45)]';
 const HOD_BUTTON = 'bg-[linear-gradient(135deg,#167DA8,#087A45)] hover:opacity-90 text-white';
@@ -45,18 +55,46 @@ export const VerifyEmailGate: React.FC<VerifyEmailGateProps> = ({ portal }) => {
     user,
     pendingPrivilegedRole,
     authError,
+    emailVerificationStatus,
+    emailVerificationError,
     refreshVerificationStatus,
     resendVerificationEmail,
     logout,
   } = useAuth();
 
   const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(
+    emailVerificationStatus === 'sent' ? RESEND_COOLDOWN_SECONDS : 0
+  );
   const [localError, setLocalError] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds]);
+
   const effectivePortal: LoginPortalType = pendingPrivilegedRole ?? portal;
   const returnRoute: AppRoute = getRoleLoginRoute(effectivePortal);
-  const displayError = localError || authError;
+  const displayError = localError || authError || (emailVerificationStatus === 'failed' ? emailVerificationError : null);
+
+  const statusHeadline =
+    emailVerificationStatus === 'sent'
+      ? 'Verification email sent to:'
+      : emailVerificationStatus === 'failed'
+        ? 'Verification email not sent yet for:'
+        : 'Email verification required for:';
+
+  const statusDescription =
+    emailVerificationStatus === 'sent'
+      ? `Open the message from BrightMove, click the verification link, and return here to continue to your ${roleLabel(effectivePortal)} portal.`
+      : emailVerificationStatus === 'failed'
+        ? `We could not confirm sending the verification link automatically. Please click "Resend Verification Email" below to receive a fresh link for your ${roleLabel(effectivePortal)} account.`
+        : `Verify this email address to unlock your ${roleLabel(effectivePortal)} portal. If you haven't received a link yet, click "Resend Verification Email" below.`;
 
   return (
     <div className="min-h-screen bg-[#EBF1F9] flex items-center justify-center p-4">
@@ -68,30 +106,55 @@ export const VerifyEmailGate: React.FC<VerifyEmailGateProps> = ({ portal }) => {
             <div>
               <h1 className="text-lg font-extrabold text-[#2048B5]">Verify Your Email</h1>
               <p className="text-xs text-[#475569]">
-                {roleLabel(effectivePortal)} · BrightMove Security Gate
+                BrightMove · {roleLabel(effectivePortal)} Verification
               </p>
             </div>
           </div>
 
-          <div className="bg-[#167DA8]/10 border border-[#167DA8]/30 rounded-xl p-4 mb-5 flex gap-3">
-            <MailCheck className="w-5 h-5 text-[#167DA8] shrink-0 mt-0.5" />
-            <div className="text-sm text-[#1E293B]">
-              <p className="font-bold text-[#2048B5]">Verification link sent to:</p>
+          <div
+            className={`rounded-xl p-4 mb-4 flex gap-3 border ${
+              emailVerificationStatus === 'failed'
+                ? 'bg-[#C9233A]/8 border-[#C9233A]/30'
+                : 'bg-[#167DA8]/10 border-[#167DA8]/30'
+            }`}
+          >
+            {emailVerificationStatus === 'failed' ? (
+              <AlertCircle className="w-5 h-5 text-[#C9233A] shrink-0 mt-0.5" />
+            ) : (
+              <MailCheck className="w-5 h-5 text-[#167DA8] shrink-0 mt-0.5" />
+            )}
+            <div className="text-sm text-[#1E293B] min-w-0">
+              <p
+                className={`font-bold ${
+                  emailVerificationStatus === 'failed' ? 'text-[#9B182B]' : 'text-[#2048B5]'
+                }`}
+              >
+                {statusHeadline}
+              </p>
               <p className="font-mono text-xs text-[#087A45] mt-0.5 break-all">{user?.email}</p>
-              <p className="text-xs text-[#334155] mt-2 leading-relaxed">
-                Open your email inbox (and check Spam), click the Firebase verification link, and then tap the button below to complete your{' '}
-                <span className="font-semibold text-[#1E293B]">{roleLabel(effectivePortal)}</span>{' '}
-                authorization.
+              <p className="text-xs text-[#334155] mt-2 leading-relaxed">{statusDescription}</p>
+            </div>
+          </div>
+
+          <div className="mb-4 p-3.5 rounded-xl bg-[#DDA800]/18 border border-[#C49A00]/50 text-xs text-[#382A00] flex items-start gap-2.5 leading-relaxed">
+            <Inbox className="w-4 h-4 shrink-0 mt-0.5 text-[#8A6C00]" />
+            <div>
+              <p className="font-bold text-[#523E00] mb-0.5">Not seeing the email in your Inbox?</p>
+              <p>
+                Please check your <strong>Spam</strong>, <strong>Junk</strong>, or{' '}
+                <strong>Promotions</strong> folder, confirm the email spelling above, and allow
+                1–2 minutes for delivery before clicking Resend.
               </p>
             </div>
           </div>
 
           {effectivePortal !== 'student' && (
-            <div className="mb-4 p-3 rounded-xl bg-[#DDA800]/22 border border-[#C49A00]/55 text-xs text-[#382A00] flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#6E5500]" />
+            <div className="mb-4 p-3 rounded-xl bg-[#2048B5]/8 border border-[#2048B5]/25 text-xs text-[#1E293B] flex items-start gap-2 leading-relaxed">
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#2048B5]" />
               <span>
-                Firestore Security Rules enforce verified-email atomic registration. Once verified, this email and UID will be locked exclusively to the{' '}
-                <strong>{roleLabel(effectivePortal)}</strong> role slot if it is still unclaimed.
+                Only verified accounts can access the{' '}
+                <strong>{roleLabel(effectivePortal)}</strong> portal at St. Johns College of
+                Engineering &amp; Technology (Autonomous).
               </span>
             </div>
           )}
@@ -112,7 +175,7 @@ export const VerifyEmailGate: React.FC<VerifyEmailGateProps> = ({ portal }) => {
           <div className="space-y-3">
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || resending}
               onClick={async () => {
                 setBusy(true);
                 setLocalError(null);
@@ -121,11 +184,13 @@ export const VerifyEmailGate: React.FC<VerifyEmailGateProps> = ({ portal }) => {
                   const verified = await refreshVerificationStatus();
                   if (!verified) {
                     setLocalError(
-                      'Email is not verified yet. Please click the verification link in your inbox first.'
+                      'Your email is not verified yet. Please open the link in your Inbox (or Spam/Junk/Promotions folder), then try again.'
                     );
                   }
                 } catch (err) {
-                  setLocalError(err instanceof Error ? err.message : 'Unable to refresh verification status.');
+                  setLocalError(
+                    err instanceof Error ? err.message : 'Unable to refresh verification status.'
+                  );
                 } finally {
                   setBusy(false);
                 }
@@ -133,28 +198,53 @@ export const VerifyEmailGate: React.FC<VerifyEmailGateProps> = ({ portal }) => {
               className={`w-full py-2.5 px-4 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${BUTTON_BY_PORTAL[effectivePortal]}`}
             >
               <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
-              I&apos;ve Verified My Email — Continue
+              {busy ? 'Checking Verification…' : "I've Verified My Email — Continue"}
             </button>
 
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || resending || cooldownSeconds > 0}
               onClick={async () => {
-                setBusy(true);
+                setResending(true);
                 setLocalError(null);
+                setInfoMsg(null);
                 try {
-                  await resendVerificationEmail();
-                  setInfoMsg('Verification email resent! Please check your inbox and spam folder.');
+                  await resendVerificationEmail(returnRoute);
+                  setCooldownSeconds(RESEND_COOLDOWN_SECONDS);
+                  setInfoMsg(
+                    `A fresh verification link has been sent to ${user?.email || 'your email'}. Check your Inbox, Spam, Junk, or Promotions folder.`
+                  );
                 } catch (err) {
-                  setLocalError(err instanceof Error ? err.message : 'Could not resend verification email.');
+                  const msg =
+                    err instanceof Error ? err.message : 'Could not resend verification email.';
+                  setLocalError(msg);
+                  if (msg.toLowerCase().includes('too many')) {
+                    setCooldownSeconds(RESEND_COOLDOWN_SECONDS);
+                  }
                 } finally {
-                  setBusy(false);
+                  setResending(false);
                 }
               }}
-              className="w-full py-2.5 px-4 rounded-xl border border-[#2048B5]/25 text-[#2048B5] text-sm font-semibold hover:bg-[#2048B5]/6 transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full py-2.5 px-4 rounded-xl border border-[#2048B5]/25 text-[#2048B5] text-sm font-semibold hover:bg-[#2048B5]/6 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Resend Verification Email
+              {cooldownSeconds > 0 ? (
+                <>
+                  <Clock className="w-4 h-4" />
+                  Resend Available in {cooldownSeconds}s
+                </>
+              ) : resending ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  Sending Verification Email…
+                </>
+              ) : (
+                'Resend Verification Email'
+              )}
             </button>
+
+            <p className="text-center text-[11px] text-[#475569]">
+              BrightMove also checks automatically when you return to this tab after verifying.
+            </p>
 
             <button
               type="button"

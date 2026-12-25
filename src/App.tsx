@@ -63,6 +63,7 @@ const AppRouter: React.FC = () => {
     loadingProfile,
     role,
     roleSlot,
+    emailVerified,
     needsEmailVerification,
     needsProfileCompletion,
     pendingPrivilegedRole,
@@ -75,7 +76,7 @@ const AppRouter: React.FC = () => {
   const [guardMessage, setGuardMessage] = useState<string | null>(null);
 
   const isAuthorizedForRole = (targetRole: LoginPortalType): boolean => {
-    if (!user || !user.emailVerified || role !== targetRole) return false;
+    if (!user || !emailVerified || role !== targetRole) return false;
     if (targetRole === 'student') {
       return !needsProfileCompletion;
     }
@@ -89,7 +90,7 @@ const AppRouter: React.FC = () => {
     const requiredDashboardRole = getDashboardRequiredRole(route);
     if (requiredDashboardRole) {
       if (!isAuthorizedForRole(requiredDashboardRole)) {
-        if (user && !user.emailVerified) {
+        if (user && !emailVerified) {
           return;
         }
         if (user && requiredDashboardRole === 'student' && needsProfileCompletion) {
@@ -126,6 +127,7 @@ const AppRouter: React.FC = () => {
     replaceRoute,
     role,
     roleSlot,
+    emailVerified,
     route,
     user,
   ]);
